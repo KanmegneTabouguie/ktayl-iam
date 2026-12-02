@@ -2,10 +2,7 @@
 
 > **A custom-built access-governance platform** for the ktayl-solution IS — on top of **Authentik** (the IdP/directory, our "Entra"), it manages **per-application roles + user assignments**, runs **dual-approval (manager + role owner) access requests**, and **provisions Authentik groups** so login enforces them. Role/entitlement management, certification, SoD. Design: [`docs/`](docs/) (brief · PRD · architecture · access-role-model · ADRs).
 
-**Product board:** https://github.com/orgs/andrelair-platform/projects/17
-**Initiative:** IS Foundations · **Layer:** ktayl-solution IS · **Platform docs:** https://andrelair-platform.github.io/minicloud-platform-docs/
-
-BMAD stories live in `bmad/stories/` and sync to Issues on **Project #17** via the org-shared reusable workflow.
+**Initiative:** IS Foundations · **Layer:** ktayl-solution IS
 
 ## Repository structure
 
