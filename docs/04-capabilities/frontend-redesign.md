@@ -2,7 +2,7 @@
 
 > **Status: AS-BUILT · 2026-11-19.** All phases shipped — Phase 0 foundation + Phases 1–5 (PRs #94–#98) and
 > Phase 4 external collaborators (#111). Written before the build as a clean follow-up; now the as-built spec. Authorization/personas are the
-> companion [`operation-authorization-model.md`](./operation-authorization-model.md) (read it first — this
+> companion [`operation-authorization-model.md`](../03-access-model/operation-authorization-model.md) (read it first — this
 > doc renders that model as UI). Design system = **shadcn/ui + Tailwind v4** (foundation scaffolded; see
 > *Phase 0*). Accessibility target = **RGAA** (axe-gated, like Retrieva).
 
@@ -22,7 +22,7 @@ The v1 console shipped to get the capability live, not as a product surface. Obs
 
 ## 2. Goals & principles
 - **Persona-first IA** — the console adapts to the signed-in persona (employee vs IT/Admin); users see only
-  what they can do (no "click → 403"). Driven by [`operation-authorization-model.md`](./operation-authorization-model.md).
+  what they can do (no "click → 403"). Driven by [`operation-authorization-model.md`](../03-access-model/operation-authorization-model.md).
 - **Lifecycle over lists** — requests and accounts are shown as *journeys with state*, not rows.
 - **People, not matricules** — resolve identities to **name · matricule** everywhere (keep both — the
   matricule is the key, the name is the human). Source: `GET /api/directory/users`.
@@ -159,5 +159,5 @@ The detail view surfaces an **expiry countdown** + a **renew** action, and a ban
 - Self-service **delegated approval** — deferred; the in-scope fallback is the admin **Reassign/Override** of a
   stuck leg (§5.4), reason-logged.
 
-Related: [`operation-authorization-model.md`](./operation-authorization-model.md), [`prd.md`](./prd.md),
-[`access-role-model.md`](./access-role-model.md), [`architecture/solution-architecture.md`](./architecture/solution-architecture.md).
+Related: [`operation-authorization-model.md`](../03-access-model/operation-authorization-model.md), [`prd.md`](../01-product/prd.md),
+[`access-role-model.md`](../03-access-model/access-role-model.md), [`architecture/solution-architecture.md`](../02-architecture/solution-architecture.md).

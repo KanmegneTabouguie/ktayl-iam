@@ -21,7 +21,7 @@ decision into Authentik so login enforces it.
 
 Today, once a user is through Authentik SSO they can reach **every tool** — there is authentication but no
 **per-application authorization by role**. We fixed the visible symptom on the Homer dashboard (the
-[two-portal split](./homer-rbac-spec.md)), but the real need is a **governed way to say, for every app,
+[two-portal split](../03-access-model/homer-rbac-spec.md)), but the real need is a **governed way to say, for every app,
 who has which role and why** — and to grant/revoke it in one place. That is **access governance (IGA)**,
 and #17 owns it.
 
@@ -33,7 +33,7 @@ and #17 owns it.
 - **We are NOT** installing an off-the-shelf enterprise IGA suite (e.g. MidPoint). We build our own — it
   fits how the rest of the IS is built, it's a strong portfolio piece, and it's exactly the "make an
   application role-aware and give users the rights they need" capability we want. (MidPoint is recorded as
-  the buy-instead alternative in [ADR-006](./architecture/adr/000-index.md#adr-006).)
+  the buy-instead alternative in [ADR-006](../02-architecture/adr/000-index.md#adr-006).)
 
 ## Why identity is the control here (BYOD)
 
@@ -45,10 +45,10 @@ governed role model at the identity layer is the **primary** control, not a nice
 **Register an app + its roles → a user requests a role → it is _double-validated_ (the user's manager AND
 the role owner) → only then the platform creates/updates the matching Authentik group + membership → login
 now enforces it**, with a **"who has what"** view and a full audit trail. The **Homer portals + per-app
-access** ([app-authz-bindings](./app-authz-bindings.md)) are the **first apps it governs**.
+access** ([app-authz-bindings](../03-access-model/app-authz-bindings.md)) are the **first apps it governs**.
 
 > **Dual approval is a core control, not a nice-to-have** — no role reaches Authentik on a single sign-off
-> (four-eyes: manager + role owner). See [ADR-007](./architecture/adr/000-index.md#adr-007).
+> (four-eyes: manager + role owner). See [ADR-007](../02-architecture/adr/000-index.md#adr-007).
 
 ## Out of scope (v1)
 Full request-workflow bells & whistles · SoD analytics (IGA-05) · SCIM to every business app (IGA-04, later)

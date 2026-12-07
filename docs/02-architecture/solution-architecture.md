@@ -70,7 +70,7 @@ CRUD+workflow+integration admin app.
 ## 5. Where enforcement lives (important)
 
 - **Authentik enforces** (login time, per app — the same group→application policy from
-  [app-authz-bindings](../app-authz-bindings.md)). The platform **does not** sit in the request path.
+  [app-authz-bindings](../03-access-model/app-authz-bindings.md)). The platform **does not** sit in the request path.
 - **The platform decides + records** (the system of record for entitlements) and **provisions** Authentik.
 - So if the platform is down, **already-granted access still works** (Authentik holds the groups); only
   *new* grants/changes pause until it's back. No availability coupling to live traffic.
@@ -83,6 +83,7 @@ CRUD+workflow+integration admin app.
 - **Deployment** = GAP wrapper chart (dev+prod), Kargo promotion, like the other custom services.
 
 ## 7. Cross-references
-[Brief](../brief.md) · [PRD](../prd.md) · [Access Role & Tier Model](../access-role-model.md) (the data it
-manages) · [Homer RBAC](../homer-rbac-spec.md) + [App authz bindings](../app-authz-bindings.md) (first apps
+[Brief](../01-product/brief.md) · [PRD](../01-product/prd.md) · [Access Role & Tier Model](../03-access-model/access-role-model.md) (the data it
+manages) · [Business exchanges (5 échanges)](./business-exchanges.md) (the key consumer↔capability flows,
+C4-C2 + per-exchange sequences) · [Homer RBAC](../03-access-model/homer-rbac-spec.md) + [App authz bindings](../03-access-model/app-authz-bindings.md) (first apps
 governed) · [NFR](./nfr-register.md) · [Threat Model](./threat-model.md) · [ADRs](./adr/000-index.md).

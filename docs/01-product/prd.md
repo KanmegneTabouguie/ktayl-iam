@@ -25,7 +25,7 @@ Application  (e.g. Grafana, ktayl-claims, Homer-eng)
 - **User + manager** — users come from **Authentik** (directory, read). Each user has an immutable
   **matricule** — a **6-digit employee ID** (from **ERPNext HR**), which **is the Authentik username**
   (login = the matricule) and the platform's **business key**; the technical PK stays the Authentik `sub`
-  (see [ADR-008](./architecture/adr/000-index.md#adr-008)). Email + display name stay human-readable. Each
+  (see [ADR-008](../02-architecture/adr/000-index.md#adr-008)). Email + display name stay human-readable. Each
   user's **manager** (approver #1) comes from **ERPNext** (the org hierarchy), so the platform can route manager approval.
 - **Directory** — the platform does **not** re-implement authentication; Authentik owns login.
 
@@ -39,11 +39,22 @@ Application  (e.g. Grafana, ktayl-claims, Homer-eng)
 | **Authentik sync** | on grant/revoke, create/update the Authentik **group + membership** via the Authentik API |
 | Access request → **dual approval** | a user requests a role → **manager AND role owner** both approve (four-eyes) → then it provisions; either denial stops it |
 | Who-has-what view | per-user and per-app views; export for audit |
-| Governs Homer + apps | the Homer portals + per-app gates ([app-authz-bindings](./app-authz-bindings.md)) are the first managed apps |
+| Governs Homer + apps | the Homer portals + per-app gates ([app-authz-bindings](../03-access-model/app-authz-bindings.md)) are the first managed apps |
 
-## 4. Out of scope (v1)
-Recertification campaigns (IGA-03) · SCIM to business apps beyond Authentik (IGA-04) · SoD rules engine
-(IGA-05) · PAM · data-level authz inside apps · a public self-service portal (admin-first v1).
+## 4. Out of scope (v1) — on the roadmap
+
+Deferred past v1, each a feature-epic on the backlog (benchmarked against the modern IAM/IGA reference
+model — HR→provision→SSO/MFA→request→recertify→leaver→agent-identity; see
+[SPRINT-OVERVIEW *Reference-model mapping*](https://github.com/KanmegneTabouguie/ktayl-iam/blob/main/bmad/stories/iam/SPRINT-OVERVIEW.md)):
+
+- Recertification / Access-Review campaigns — **IGA-03**
+- SCIM provisioning to business apps beyond Authentik — **IGA-04**
+- SoD (toxic-combination) rules engine + access audit — **IGA-05**
+- PIM / Just-In-Time privileged-access elevation (was "PAM") — **IGA-07** ([ADR-018](../02-architecture/adr/000-index.md#adr-018))
+- Conditional Access / risk-based authentication (MFA/geo/session, orchestrated over Authentik) — **IGA-08** ([ADR-019](../02-architecture/adr/000-index.md#adr-019))
+- AI-agent / workload-identity fine-grained authorization (scoped client-credentials) — **IGA-09** ([ADR-020](../02-architecture/adr/000-index.md#adr-020))
+
+Still out of scope entirely: data-level authz *inside* apps; a public self-service portal (admin-first v1).
 
 ## 5. Functional requirements
 - **FR-1** Read the employee directory from **Authentik** (OIDC login for the platform's own admins; users listed from Authentik).
@@ -62,7 +73,7 @@ Recertification campaigns (IGA-03) · SCIM to business apps beyond Authentik (IG
 - **FR-6** Every grant/revoke/approval is **audit-logged** (who, what, when, why) — immutable.
 - **FR-7** **Reconcile**: detect drift between the platform's assignments and Authentik groups; re-apply.
 
-## 6. Non-functional ([NFR register](./architecture/nfr-register.md))
+## 6. Non-functional ([NFR register](../02-architecture/nfr-register.md))
 Security (the platform holds authz decisions → hardened, least-privilege Authentik API token, audit),
 availability (a grant should provision in seconds), correctness (idempotent sync, no lost membership),
 observability, backup/DR of the assignment DB (the source of truth).
@@ -86,4 +97,4 @@ Homer + ≥3 apps governed through the platform; a who-has-what export exists; e
 ## 10. Dependencies
 Authentik (directory + API + enforcement) · **ERPNext / HR (manager ↔ report org hierarchy, for manager
 approval — FR-4)** · Vault/ESO (the Authentik API token + DB creds) · `minicloud-gitops` (deployment) ·
-the [access role model](./access-role-model.md) (the entitlement data it manages).
+the [access role model](../03-access-model/access-role-model.md) (the entitlement data it manages).

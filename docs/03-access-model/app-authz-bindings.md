@@ -72,7 +72,7 @@ Apply in waves; verify each before the next (a mis-scoped policy locks *you* out
 2. **Create one reusable Group-membership policy per allowed-set** (e.g. `require-engineer`,
    `require-devops-admin`, `require-data-eng`) — *Customisation → Policies → Group Membership* (or an
    Expression policy `return ak_is_group_member(request.user, name="ktayl-devops") or …`).
-3. **Bind** the policy to each app's **Application** (*Applications → <app> → Policy/Group/User Bindings →
+3. **Bind** the policy to each app's **Application** (*Applications → `<app>` → Policy/Group/User Bindings →
    Bind existing policy*). For native-OIDC apps this gates the authorize step; for forward-auth apps the
    outpost enforces it.
 4. Leave `ktayl-admin` in **every** allowed set (break-glass).

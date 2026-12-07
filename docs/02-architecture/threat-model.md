@@ -8,7 +8,7 @@
 2. **Platform → Authentik API** (writes groups/memberships — the privileged action).
 3. **Platform → Postgres** (the entitlement source of truth).
 4. **Platform → ERPNext/HR** (reads the manager hierarchy).
-5. **Authentik → apps** (the actual enforcement, already covered by [app-authz-bindings](../app-authz-bindings.md)).
+5. **Authentik → apps** (the actual enforcement, already covered by [app-authz-bindings](../03-access-model/app-authz-bindings.md)).
 
 ## Top threats + mitigations
 | # | STRIDE | Threat | Mitigation | NFR |
