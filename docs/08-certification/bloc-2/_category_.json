@@ -1,0 +1,8 @@
+{
+  "label": "Bloc 2 — Concevoir & développer",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "Livrables du Bloc 2 (dossier 30 p + code) — conception, tests, sécurité OWASP, accessibilité RGAA, versioning, cahier de recettes, correction de bogues, manuels."
+  }
+}
