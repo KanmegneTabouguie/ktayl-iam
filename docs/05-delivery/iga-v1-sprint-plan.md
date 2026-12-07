@@ -53,7 +53,7 @@ The evidence layer.
 
 ### S007 — Govern the first real apps (cutover)  · [IGA-01 / adoption] · P2 · 3
 Make it real: the platform takes over the manual steps.
-- **AC** ✓ import **Homer-eng** + Grafana + ArgoCD roles/groups into the catalog; ✓ manage their access **through the platform** (grants now flow request→dual-approval→sync) — replacing the by-hand Authentik steps from [homer-rbac-spec](./homer-rbac-spec.md) / [app-authz-bindings](./app-authz-bindings.md).
+- **AC** ✓ import **Homer-eng** + Grafana + ArgoCD roles/groups into the catalog; ✓ manage their access **through the platform** (grants now flow request→dual-approval→sync) — replacing the by-hand Authentik steps from [homer-rbac-spec](../03-access-model/homer-rbac-spec.md) / [app-authz-bindings](../03-access-model/app-authz-bindings.md).
 - **DoD** a real engineer's `homer-eng` access is granted via the platform, not by hand.
 
 > **Later (not v1):** recertification campaigns (IGA-03) · SCIM to business apps (IGA-04) · SoD rules engine (IGA-05) · leaver auto-deprovision · self-service portal polish.
@@ -64,10 +64,10 @@ Make it real: the platform takes over the manual steps.
 
 | Check | Verdict |
 |---|---|
-| Business need grounded | ✅ [Brief](./brief.md) — governed per-app roles; BYOD = identity is the perimeter |
-| Product contract (PRD/NFR/compliance) | ✅ [PRD](./prd.md) + [NFR](./architecture/nfr-register.md) (DORA/ISO/GDPR) |
-| Architecture + C4 + ADRs | ✅ [Solution Architecture](./architecture/solution-architecture.md) + [ADRs](./architecture/adr/000-index.md) (001 · 006 custom-build · 007 dual-approval) |
-| Threat model (grants access → high value) | ✅ [Threat Model](./architecture/threat-model.md) — T1/T4 (dual approval + least-priv token), T3 (manager from HR), T5 (reconcile), T8/T9 (audit + break-glass) = security-gate blockers |
+| Business need grounded | ✅ [Brief](../01-product/brief.md) — governed per-app roles; BYOD = identity is the perimeter |
+| Product contract (PRD/NFR/compliance) | ✅ [PRD](../01-product/prd.md) + [NFR](../02-architecture/nfr-register.md) (DORA/ISO/GDPR) |
+| Architecture + C4 + ADRs | ✅ [Solution Architecture](../02-architecture/solution-architecture.md) + [ADRs](../02-architecture/adr/000-index.md) (001 · 006 custom-build · 007 dual-approval) |
+| Threat model (grants access → high value) | ✅ [Threat Model](../02-architecture/threat-model.md) — T1/T4 (dual approval + least-priv token), T3 (manager from HR), T5 (reconcile), T8/T9 (audit + break-glass) = security-gate blockers |
 | Stack decided | ✅ NestJS + Next.js + PostgreSQL (ADR-006) |
 | Core control decided | ✅ dual approval — manager + role owner (ADR-007) |
 | Scope disciplined | ✅ thin slice (catalog→request→dual-approval→sync→evidence); recert/SCIM/SoD-engine deferred |

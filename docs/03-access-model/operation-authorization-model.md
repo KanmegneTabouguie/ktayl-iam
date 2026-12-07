@@ -1,10 +1,10 @@
 # IAM Console — Operation Authorization Model (who can *do* what)
 
 > **Status: DESIGN (for review) · 2026-11-19.** Companion to [`access-role-model.md`](./access-role-model.md)
-> (IGA-02) and the [PRD](./prd.md). This doc is the authority for **what operations a signed-in user may
+> (IGA-02) and the [PRD](../01-product/prd.md). This doc is the authority for **what operations a signed-in user may
 > perform *inside the IAM console itself*** — the console's own least-privilege RBAC. It evolves the PRD's
 > *"admin-first v1"* posture into an **all-employees, least-privilege-by-persona** model and draws the
-> **HR boundary** explicitly. It drives the role-aware UI in [`frontend-redesign.md`](./frontend-redesign.md).
+> **HR boundary** explicitly. It drives the role-aware UI in [`frontend-redesign.md`](../04-capabilities/frontend-redesign.md).
 
 ## Two different "role" questions — don't conflate them
 | Question | Answered by |
@@ -144,6 +144,6 @@ accounts but can't edit governance config) a **config change**, not a codebase r
    "manager on 3 weeks PTO, urgent onboarding blocked" without a delegation engine (no chains, no mid-flight
    revocation edge cases; the audit records who actually clicked and on whose behalf).
 
-Related: [`access-role-model.md`](./access-role-model.md), [`prd.md`](./prd.md),
-[`app-authz-bindings.md`](./app-authz-bindings.md), [`architecture/solution-architecture.md`](./architecture/solution-architecture.md),
-[`frontend-redesign.md`](./frontend-redesign.md).
+Related: [`access-role-model.md`](./access-role-model.md), [`prd.md`](../01-product/prd.md),
+[`app-authz-bindings.md`](./app-authz-bindings.md), [`architecture/solution-architecture.md`](../02-architecture/solution-architecture.md),
+[`frontend-redesign.md`](../04-capabilities/frontend-redesign.md).

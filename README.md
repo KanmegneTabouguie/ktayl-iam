@@ -1,6 +1,6 @@
 # ktayl-iam
 
-> **A custom-built access-governance platform** for the ktayl-solution IS — on top of **Authentik** (the IdP/directory, our "Entra"), it manages **per-application roles + user assignments**, runs **dual-approval (manager + role owner) access requests**, and **provisions Authentik groups** so login enforces them. Role/entitlement management, certification, SoD. Design: [`docs/`](docs/) (brief · PRD · architecture · access-role-model · ADRs).
+> **A custom-built access-governance platform** for the ktayl-solution IS — on top of **Authentik** (the IdP/directory, our "Entra"), it manages **per-application roles + user assignments**, runs **dual-approval (manager + role owner) access requests**, and **provisions Authentik groups** so login enforces them. Role/entitlement management, certification, SoD. Design: [`docs/`](docs/intro.md) (brief · PRD · architecture · access-role-model · ADRs).
 
 **Initiative:** IS Foundations · **Layer:** ktayl-solution IS
 

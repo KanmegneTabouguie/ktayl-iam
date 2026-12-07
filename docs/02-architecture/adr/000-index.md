@@ -20,6 +20,9 @@
 | [014](#adr-014) | **Internal-employee engagement mirroring + contract-end access-expiry**: mirror `employment_type` + `contract_end_date` into the IAM identity; a fixed-term engagement (CDD/Alternance/Stage) ties its **access-expiry to the contract end** by **reusing the existing leaver sweep** (scheduled revocation), not a new sentinel. **BUILT + LIVE on dev+prod (2026-11-20)** — IAM mirror + catch-up revoke + extended sweep (ktayl-iam #124) + ERPNext producer emit (minicloud-erpnext #29); end-to-end prod QA green. | **Accepted · built · live** | SA/TL |
 | [015](#adr-015) | **Workplace birthright for external collaborators**: an external collaborator, at provision time, gets the **same workplace tier as an employee** — added to the birthright `Workplace Users` group + a company mailbox (`firstname.lastname@devandre.sbs`) — while **business/LOB apps stay request→dual-approval**. Relaxes the ADR-009 "never birthright-plus" rule for the *workplace* tier only; least-privilege is preserved at the **data** tier. Time-boxed by the external's hard expiry (ADR-009/012). **n8n unchanged (ERPNext worker only); mailbox+group = IAM-direct.** **BUILT + LIVE dev+prod (ktayl-iam #126).** | **Accepted · built · live** | SA/SEC |
 | [016](#adr-016) | **Mailbox provisioning under LDAP federation + an Authentik recovery flow** (closes the ADR-015 live-acceptance gaps #3/#4): under the Mail↔Authentik LDAP federation a user's mailbox **IS their Authentik email** (Stalwart auto-creates the store on first delivery), so IAM **stops calling Stalwart `createMailbox`** (forbidden for external-directory accounts + redundant) and instead sets the **Authentik user email = the company mailbox** (externals: `firstname.lastname@devandre.sbs`, contact email kept IAM-only). **Build a token-path Authentik recovery flow** + assign it to the brand so the external invite link works (self-set credential, ADR-009) + admins gain a reset-link for any user. **BUILT + LIVE dev+prod — full external onboarding verified e2e on prod.** Email self-service reset needs Authentik→Stalwart SMTP (follow-up). | **Accepted · built · live** | SA/SEC |
+| [018](#adr-018) | **PIM — Just-In-Time privileged access** (IGA-07): a role can be *privileged/JIT* → users are *eligible*, not standing; they **activate** for a bounded window (reason + optional approval + optional step-up MFA); **auto-expiry reuses the leaver sweep** to remove the Authentik membership; standing membership in a JIT role = reported drift | Proposed | SA/SEC |
+| [019](#adr-019) | **Conditional Access = Authentik-orchestrated, tier-bound** (IGA-08): the risk/MFA/geo/session policy layer lives in **Authentik flows**, NOT re-implemented; the platform stays the **binding authority** — an app's `tier` (public/internal/restricted) selects which Authentik policy/flow binds when its group is provisioned; mandatory admin MFA | Proposed | SA/SEC |
+| [020](#adr-020) | **Workload-identity authorization = scoped client-credentials** (IGA-09): extends IGA-06 service accounts with a **least-privilege policy** (allowed actions × resource scopes); the agent gets a **short-lived OAuth client-credentials token** (Authentik) whose scopes match the policy — never a static secret; scope enforced + audited at the protected API | Proposed | SA/SEC |
 | [017](#adr-017) | **Self-service "My Access" + batch access-requests with a trackable instance**: (A) `GET /access/me` (self-scoped) + a `/me/access` table showing the **complete** picture — governed grants (assignments) **merged with live Authentik groups** incl. the Workplace Users birthright, each row tagged by source; (B) a nullable **`batch_id` instance** groups N single-role requests into one "demande" — **each role keeps its own two-leg (manager + owner) four-eyes** — + a batch tracking view that shows per-role leg state so you see exactly **which role is blocked and on which leg**. Per-leg tracking + the stable request id already exist; this adds self-view + batch grouping. | **Accepted** | SA/SEC |
 
 ## ADR-001 — Authentik = IdP + enforcement; a custom platform = the governance layer {#adr-001}
@@ -38,7 +41,7 @@ request path, so already-granted access survives it being down. Cost: it's a rea
 **Context.** BYOD → identity is the perimeter; need a legible model, not ad-hoc groups.
 **Decision.** Personas (**business · developer · devops · data · sre · admin**) × access tiers
 (**Public · Internal(Tailscale) · Restricted**), with an explicit entitlement matrix
-([access-role-model.md](../../access-role-model.md)).
+([access-role-model.md](../../03-access-model/access-role-model.md)).
 **Consequences.** Every app maps to the matrix; new apps get an entitlement by construction. Auditable.
 
 ## ADR-003 — Authorize at the Authentik Application↔group binding {#adr-003}
@@ -53,7 +56,7 @@ RBAC (Grafana/ArgoCD/ERPNext) layers underneath.
 **Decision.** Split into a **business Company Portal** (birthright, all staff) and an **Engineering Platform
 Portal** (`homer-eng`, Tailscale + engineer-group policy). Not a runtime filter, not one shared config.
 **Consequences.** Robust, GitOps-able, defense-in-depth (network + role). Cost: two ConfigMaps/workloads.
-Full spec: [homer-rbac-spec.md](../../homer-rbac-spec.md).
+Full spec: [homer-rbac-spec.md](../../03-access-model/homer-rbac-spec.md).
 
 ## ADR-005 — Least privilege + birthright {#adr-005}
 **Context.** Default-allow (everyone sees everything) is the current gap.
@@ -124,7 +127,7 @@ New users get a matricule at onboarding.
 auditors, partners. They are **not in ERPNext** (not on payroll), so they cannot arrive via the HR
 Joiner/Mover/Leaver flow, and an ordinary employee must not be able to mint one. Left ungoverned they are the
 classic **orphaned-access** vector (access that outlives the engagement, no lifecycle owner). This is the
-**architecture + security review gate** for the IGA-07 epic ([spec](../../external-collaborator-onboarding.md)).
+**architecture + security review gate** for the IGA-07 epic ([spec](../../04-capabilities/external-collaborator-onboarding.md)).
 
 **Decision (SA + SEC, accepted 2026-11-19).** Build external-collaborator onboarding as an **IT/Admin-only**
 capability (`collaborators:manage`) **inside the IAM console**, as a close **adaptation of the IGA-06 service
@@ -731,3 +734,67 @@ four-eyes guarantee** (still per role). Backend: 2–3 new endpoints (`/access/m
 `/requests/batch/:id`) + a migration (batch columns). Frontend: a `/me/access` page + multi-select on the
 request form + batch grouping on `/me/requests`. Path B → the full L0–L4 tests + the live QA gate apply before
 prod promotion.
+
+## ADR-018 — PIM: Just-In-Time privileged access elevation {#adr-018}
+**Status: Proposed** (2026-12-04, epic IGA-07). From the IAM reference-model gap analysis (Entra PIM).
+
+**Context.** Privileged access is **standing**: `ktayl-admin` is a sealed, audited break-glass group and the
+workflow has a break-glass override, but there is no time-boxed elevation. Standing admin is the largest
+residual risk in the model and a direct audit/DORA finding. The reference model's Level-3 *PIM / Privileged
+Access* is the "eligible → active" pattern (a user holds *eligibility*, not the live privilege).
+
+**Decision.** Introduce an **eligible-vs-active** distinction on privileged roles. A role flagged
+*privileged/JIT* is never granted standing; an eligible user **activates** it for a bounded window (e.g. 1–8 h)
+with a mandatory reason, an **optional activation approval** (reuse the ADR-007 four-eyes approver resolution)
+and **optional step-up MFA** (ADR-019). Activation writes the Authentik group membership; the window's expiry
+**reuses the existing scheduled-revocation sweep** (ADR-014) to remove it — no new sentinel. Standing membership
+in a JIT role is surfaced as **drift** by the reconcile loop (FR-7).
+
+**Consequences.** Removes standing admin; every elevation is reason-logged + time-boxed (strong audit/DORA
+evidence). Cost: an activation entity/state on the assignment model, an activation UI, and the sweep extended to
+JIT windows. Path B/C → full L0–L4 + the live QA gate before prod. *Rejected:* a standing "admin on request with
+no expiry" (that's the status quo); a separate PAM product (contradicts ADR-006 custom-build + the self-hosted
+scale).
+
+## ADR-019 — Conditional Access: Authentik-orchestrated, tier-bound {#adr-019}
+**Status: Proposed** (2026-12-04, epic IGA-08). From the IAM reference-model gap analysis (Workflow 2 /
+Identity Protection).
+
+**Context.** Authentication is correctly delegated to Authentik (ADR-001), but access is **static** — no MFA
+enforcement, device/geo/session/risk conditions. The reference model gates login on *password + MFA + device +
+location + risk level*. Authentik already provides flows, MFA, and policy primitives; re-implementing them in
+the governance platform would duplicate the IdP and split the enforcement point.
+
+**Decision.** Keep the **risk/MFA/geo/session policy in Authentik flows** — the platform does **not** re-implement
+authentication. The platform stays the **binding authority**: an application's **`tier`** (public / internal /
+restricted) selects **which Authentik policy/flow binds** when the app's group is provisioned (e.g. restricted
+→ require MFA + stricter session). Mandatory MFA enrollment for admins; privileged/JIT activation can require
+step-up (ADR-018). The applied policy is surfaced per app in the who-has-what / audit views.
+
+**Consequences.** Closes the Identity-Protection gap with mostly **configuration + a thin tier→flow binding
+layer**, no new auth stack, single enforcement point preserved. Cost: model the tier→policy mapping, wire the
+binding into the sync, author the Authentik flows. *Rejected:* a bespoke risk engine in the platform (duplicates
+Authentik, splits enforcement, large surface); per-app ad-hoc MFA toggles (not governed, not auditable centrally).
+
+## ADR-020 — Workload-identity authorization: scoped client-credentials {#adr-020}
+**Status: Proposed** (2026-12-04, epic IGA-09). From the IAM reference-model gap analysis (Workflow 6 / Level-5
+agent governance). **Depends on IGA-06** (service-account lifecycle, shipped).
+
+**Context.** Non-human identities (service accounts, AI agents) have a governed **lifecycle** (IGA-06: request →
+dual-approval → scoped group → Vault-ref credential → recertification) but only **coarse group-membership
+authorization**. There is no way to express "Assistant RH can *read contracts* ✅, *modify salaries* ❌,
+*delete employee* ❌", and the credential is a static Vault-ref secret, not a short-lived token. The reference
+model treats the agent as an identity that obtains a **scoped token**, not a password.
+
+**Decision.** Add a **least-privilege authorization policy** to a service account: *allowed actions × resource
+scopes*. The agent authenticates via **OAuth2 client-credentials (Authentik)** and receives a **short-lived
+token** whose scopes/claims match the policy — replacing the static secret for API access. The protected API
+**enforces the scope** (deny + audit out-of-scope calls). The agent's **purpose** is declared and re-reviewed at
+recertification (what it's for, what it may touch). Verified on a real agent (an n8n workflow or the
+dms-classifier).
+
+**Consequences.** Brings non-human authorization to least-privilege parity with humans (the AI-Security-Architect
+differentiator), short-lived tokens shrink the blast radius of a leaked credential. Cost: a policy model +
+evaluation, Authentik client-credentials wiring, scope enforcement at each protected API, agent-action audit.
+Path C → full lifecycle + security gate. *Rejected:* coarse group-only authz for agents (the status quo —
+can't express per-resource limits); long-lived static secrets (larger blast radius, no scoping).

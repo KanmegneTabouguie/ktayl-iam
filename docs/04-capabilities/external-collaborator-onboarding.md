@@ -3,7 +3,7 @@
 > **Status: AS-BUILT · 2026-11-19.** Shipped as **IGA-07** — ADR-009 governance gate + stories **S025–S030**
 > (PRs #107–#111), all merged. The design below is the as-built contract (one deviation: the sponsor-Leaver
 > safety net is a **self-contained daily sentinel sweep**, not a one-shot JML hook — more robust, see S029).
-> The backend capability that now powers **Phase 4** Governed by [`operation-authorization-model.md`](./operation-authorization-model.md)
+> The backend capability that now powers **Phase 4** Governed by [`operation-authorization-model.md`](../03-access-model/operation-authorization-model.md)
 > (*External collaborators*). Delivery path **B/C** (new boundary-crossing capability, identity + PII) →
 > the **architecture + security governance gate applies** before build (`bmad-compliance.md`).
 
@@ -76,7 +76,7 @@ making company a hard requirement that blocks a legitimate freelance engagement.
 **The request (owner):** *"when creating an external user of the IAM platform, does it also go to the RH
 system, because they need to be paid? A service/technical account does not need to go to the RH system."*
 
-**The answer + decision (see [ADR-010](./architecture/adr/000-index.md#adr-010)).** A **paid contractor is
+**The answer + decision (see [ADR-010](../02-architecture/adr/000-index.md#adr-010)).** A **paid contractor is
 NOT an HR Employee** (no payroll, no HR Joiner lifecycle) — they are a **Supplier/vendor paid via Accounts
 Payable / Buying** (ERPNext Buying + the **Procurement & Contract Management** domain, board #31). A
 **service/technical account is non-human and never paid** → correctly no finance record. IAM stays
@@ -149,5 +149,5 @@ requested ─(Sponsor + Security approve)→ approved ─(provision)→ active �
   (`service_account*`) as the template — this is largely an adaptation, not a greenfield.
 - Board: **#17 (Access Governance / IAM-IGA)**. Home repo: `ktayl-iam`.
 
-Related: [`operation-authorization-model.md`](./operation-authorization-model.md),
+Related: [`operation-authorization-model.md`](../03-access-model/operation-authorization-model.md),
 [`frontend-redesign.md`](./frontend-redesign.md) (§5.3), the IGA-06 service-account implementation.

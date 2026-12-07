@@ -2,7 +2,7 @@
 
 > **The governing artefact for who-can-access-what on the ktayl IS.** Personas → access tiers →
 > entitlements → **Authentik groups** (runtime enforcement) → managed by the **custom Access Governance
-> Platform** (the system of record we build — [PRD](./prd.md) / [architecture](./architecture/solution-architecture.md)).
+> Platform** (the system of record we build — [PRD](../01-product/prd.md) / [architecture](../02-architecture/solution-architecture.md)).
 > Every app's authorization — starting with the Homer portal — is an *application* of this model, never a
 > per-app invention. **Status: DRAFT for review.**
 
@@ -73,12 +73,12 @@ a truthful reflection of it (you only see what you can actually reach).
 ## 5. Governance lifecycle (Authentik enforces · the custom platform governs)
 
 - **Enforcement (always):** **Authentik groups** are the runtime enforcement point (forward-auth / OIDC per app).
-- **Governance (what we build):** the **custom Access Governance Platform** ([PRD](./prd.md)) is the
+- **Governance (what we build):** the **custom Access Governance Platform** ([PRD](../01-product/prd.md)) is the
   **system of record** for Applications→Roles→assignments. It runs **request → approval → provision**
   (IGA-01) and **writes the Authentik groups + memberships** (birthright `ktayl-business`; requestable
   engineering roles), later adding **recertification** (IGA-03), **SCIM to business apps** (IGA-04), and
   **SoD** (IGA-05). Authentik = IdP + PEP; the platform = PAP/source-of-truth. *(No MidPoint — we build our
-  own; see [ADR-006](./architecture/adr/000-index.md#adr-006).)*
+  own; see [ADR-006](../02-architecture/adr/000-index.md#adr-006).)*
 - **Interim (until the platform ships):** Authentik group membership is set **by hand** (the manual steps in
   [homer-rbac-spec](./homer-rbac-spec.md) + [app-authz-bindings](./app-authz-bindings.md)); the platform
   then automates exactly those grants.
@@ -93,5 +93,5 @@ a truthful reflection of it (you only see what you can actually reach).
   a direct URL** (ADR-003), with a per-app matrix + staged runbook.
 
 ## 7. Cross-references
-[Brief](./brief.md) · [ADRs](./architecture/adr/000-index.md) · [Homer RBAC spec](./homer-rbac-spec.md) ·
+[Brief](../01-product/brief.md) · [ADRs](../02-architecture/adr/000-index.md) · [Homer RBAC spec](./homer-rbac-spec.md) ·
 EA Blueprint *Enterprise IT / BYOD boundary* · `project-governance.md` *IS scope boundaries*.
