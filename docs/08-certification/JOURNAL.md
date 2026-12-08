@@ -41,5 +41,13 @@ title: JOURNAL de session
 des bogues (process + exemples réels) · `#16` manuels (déploiement/utilisation/MàJ) — tous produits. Le Bloc 2
 a tous ses livrables de contenu (#8–#16) ; reste l'**assemblage du dossier #17**.
 
-**Prochaine étape :** `#17` assembler le dossier Bloc 2 (≤ 30 p) + vérifier les 4 éliminatoires, puis
-démarrer le **Bloc 4** (écrit, réutilise beaucoup) ou le **Bloc 1** (cadrage, oral).
+**#17 Assemblage + polish du dossier (fait).** Dossier Word généré (`certificationdoc/Dossier-Bloc2-ktayl-iam.docx`,
+script `/tmp/build_dossier_bloc2.py`) et **professionnalisé** : page de garde encadrée, **sommaire cliquable**,
+tables stylées (en-tête vert), typographie (titres + filet), **0 emoji / 0 « § » / 0 em-dash / 0 jargon
+interne / 0 renvoi au site** → **100 % autonome** pour le jury. Enrichi de **preuves réelles** (rapport de
+couverture, CI verte), des **3 diagrammes rendus en images** (dont l'**architecture refaite en C4 avec
+légende**), de la **table des patterns d'architecture**, et du **code source rendu proéminent** (dépôt +
+arborescence, Annexe A). **Bloc 2 TERMINÉ.**
+
+**Prochaine étape :** démarrer le **Bloc 4 — MCO** (écrit 20 p, réutilise CI/CD + audit + supervision +
+roadmap) ou le **Bloc 1 — Cadrer** (oral). Reco : Bloc 4.

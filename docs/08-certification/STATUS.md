@@ -17,8 +17,8 @@ non-acquise → bloc raté).
 **Validation :** un bloc est validé si **≥ 50 % des compétences acquises ET aucune éliminatoire manquante**. Certification = 4 blocs validés.
 
 ## 🎯 Prochaine étape immédiate
-> **Bloc 2** — il ne reste que `#17` : **assemblage du dossier ≤ 30 p** + vérif des 4 éliminatoires. Tous
-> les livrables de contenu (#8–#16) sont faits. Ensuite : démarrer **Bloc 4** (écrit, réutilise beaucoup) ou **Bloc 1** (cadrage).
+> **Bloc 2 TERMINÉ** (dossier assemblé, `#17` ✅). Prochain : **Bloc 4 — MCO** (écrit 20 p, réutilise
+> beaucoup l'existant : CI/CD, audit, supervision, roadmap) — reco — ou **Bloc 1 — Cadrer** (oral).
 
 ## Vue d'ensemble
 
@@ -45,9 +45,10 @@ non-acquise → bloc raté).
 | C2.3.1 Cahier de recettes | ⛔ | [cahier-de-recettes](./bloc-2/cahier-de-recettes.md) | #14 | ✅ |
 | C2.3.2 Plan de correction des bogues | | [plan-correction-bogues](./bloc-2/plan-correction-bogues.md) | #15 | ✅ |
 | C2.4.1 Manuels (déploiement/utilisation/MàJ) | | [manuels](./bloc-2/manuels.md) | #16 | ✅ |
-| — Assemblage du dossier ≤ 30 p + vérif éliminatoires | | le dossier | #17 | ⬜ |
+| — Assemblage du dossier ≤ 30 p + vérif éliminatoires | | `certificationdoc/Dossier-Bloc2-ktayl-iam.docx` | #17 | ✅ |
 
-**Éliminatoires Bloc 2 : 4/4 ✅.**
+**Bloc 2 TERMINÉ — éliminatoires 4/4 ✅ + dossier assemblé** (page de garde encadrée · sommaire · 12 sections · annexes · pagination).
+*(⚠ candidat : vérifier ≤ 30 p dans Word + exporter en PDF pour le dépôt.)*
 
 ---
 

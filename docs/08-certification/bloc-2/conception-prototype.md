@@ -17,29 +17,12 @@ ktayl-IAM est un **monolithe modulaire** : **une** API NestJS + **une** base Pos
 **modules par domaine** (frontières logiques claires, pas d'imports croisés anarchiques). C'est le choix
 d'[ADR-006](../../02-architecture/adr/000-index.md) (construire sur mesure plutôt qu'adopter MidPoint).
 
-```mermaid
-flowchart LR
-    UI["Admin UI — Next.js\n(espaces /me et /admin)"]
-    subgraph API["API ktayl-IAM — NestJS (monolithe modulaire)"]
-      direction TB
-      CAT["catalog\n(applications · rôles · audit)"]
-      ACC["access\n(who-has-what)"]
-      WF["workflow\n(demande → double approbation)"]
-      SYNC["sync + directory\n(écrit les groupes Authentik)"]
-      LIFE["lifecycle\n(JML joiner/mover/leaver)"]
-      EXT["external-collaborators"]
-      SVC["service-accounts"]
-      WP["workplace"]
-      AUTH["auth (OIDC)"]
-    end
-    DB[("PostgreSQL\nTypeORM")]
-    AK[["Authentik\nIdP · annuaire · application"]]
+**Formalisme retenu : le modèle C4, vue « conteneurs »** — standard de facto de la description
+d'architecture logicielle. Le diagramme ci-dessous en respecte les règles : une **frontière de système**,
+des **conteneurs** (UI, API, base), les **systèmes externes** distingués, des **relations toutes
+labellisées** (technologie + but), et une **légende** explicitant formes, couleurs et flèches.
 
-    UI -->|HTTP / OIDC| API
-    API --> DB
-    SYNC -->|API REST| AK
-    AUTH -. OIDC .-> AK
-```
+![Architecture de ktayl-IAM — diagramme de conteneurs (modèle C4), légende incluse](./img/diagram-conception-prototype.png)
 
 **Pourquoi c'est maintenable :**
 - **Séparation des responsabilités** par module (un domaine = un module) → on fait évoluer un domaine sans
@@ -47,6 +30,20 @@ flowchart LR
 - **Une seule frontière d'écriture** vers Authentik : seul le module `sync` écrit les groupes/appartenances.
 - **Injection de dépendances** (NestJS) → modules testables en isolation, mocks aux frontières.
 - **Déploiement simple** (un build, une image, une base) — *couplage à surveiller* (frontières à tenir).
+
+### Patterns d'architecture mobilisés
+
+L'architecture combine plusieurs **patterns reconnus**, tous présents dans le code :
+
+| Pattern | Où dans le code | Bénéfice |
+|---|---|---|
+| **Monolithe modulaire** | modules par domaine (catalog, workflow, lifecycle…), un déployable, une base | simplicité de déploiement + frontières claires |
+| **Architecture en couches** (par module) | Controller → Service → Repository/Entity | séparation des responsabilités, testabilité |
+| **Ports & adaptateurs** (adapter / anti-corruption) | `authentik.client.ts`, `hr.client.ts`, `stalwart.client.ts` | isole les systèmes externes derrière des clients dédiés |
+| **Injection de dépendances / IoC** | NestJS `@Injectable` / `@Module` (28 services) | couplage faible, mocks aux frontières |
+| **Repository** | TypeORM `Repository<Entity>` | accès aux données découplé du métier |
+| **Guards** (préoccupation transverse) | `authenticated`, `admin`, `service-key`, `oidc-auth` | authentification/autorisation centralisée (aspect) |
+| **Seam événementiel** | `nats.consumer` (JML) + `event.publisher` (webhook) | découplage SIRH ↔ IAM |
 
 ## 2. Présentation du prototype fonctionnel
 
