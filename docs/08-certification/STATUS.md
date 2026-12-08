@@ -17,8 +17,8 @@ non-acquise → bloc raté).
 **Validation :** un bloc est validé si **≥ 50 % des compétences acquises ET aucune éliminatoire manquante**. Certification = 4 blocs validés.
 
 ## 🎯 Prochaine étape immédiate
-> **Bloc 2** — produire les **non-éliminatoires** : `#8` CI/CD → `#13` versioning → `#15` plan bogues →
-> `#16` manuels, puis `#17` assemblage du dossier (≤ 30 p). Tous les **éliminatoires du Bloc 2 sont faits**.
+> **Bloc 2** — non-éliminatoires restants : `#13` versioning → `#15` plan bogues → `#16` manuels, puis
+> `#17` assemblage du dossier (≤ 30 p). (`#8` CI/CD ✅ fait.) Tous les **éliminatoires du Bloc 2 sont faits**.
 
 ## Vue d'ensemble
 
@@ -35,8 +35,8 @@ non-acquise → bloc raté).
 
 | Compétence | ⛔ | Livrable | Issue | Statut |
 |---|:--:|---|---|---|
-| C2.1.1 Env. déploiement/test + perf/qualité | | CI/CD protocol | #8 | ⬜ |
-| C2.1.2 Intégration continue | | CI/CD protocol | #8 | ⬜ |
+| C2.1.1 Env. déploiement/test + perf/qualité | | [ci-cd-protocol](./bloc-2/ci-cd-protocol.md) | #8 | ✅ |
+| C2.1.2 Intégration continue | | [ci-cd-protocol](./bloc-2/ci-cd-protocol.md) | #8 | ✅ |
 | C2.2.1 Prototype (ergonomie, sécurité) | ⛔ | [conception-prototype](./bloc-2/conception-prototype.md) | #9 | ✅ |
 | C2.2.2 Tests unitaires | ⛔ | [tests-unitaires](./bloc-2/tests-unitaires.md) | #10 | ✅ |
 | C2.2.3 Dev sécurisé (OWASP) | ⛔ | [owasp-top10](./bloc-2/owasp-top10.md) | #11 | ✅ |
