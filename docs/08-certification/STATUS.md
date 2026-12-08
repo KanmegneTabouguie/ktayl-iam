@@ -17,15 +17,15 @@ non-acquise → bloc raté).
 **Validation :** un bloc est validé si **≥ 50 % des compétences acquises ET aucune éliminatoire manquante**. Certification = 4 blocs validés.
 
 ## 🎯 Prochaine étape immédiate
-> **Bloc 2** — non-éliminatoires restants : `#13` versioning → `#15` plan bogues → `#16` manuels, puis
-> `#17` assemblage du dossier (≤ 30 p). (`#8` CI/CD ✅ fait.) Tous les **éliminatoires du Bloc 2 sont faits**.
+> **Bloc 2** — il ne reste que `#17` : **assemblage du dossier ≤ 30 p** + vérif des 4 éliminatoires. Tous
+> les livrables de contenu (#8–#16) sont faits. Ensuite : démarrer **Bloc 4** (écrit, réutilise beaucoup) ou **Bloc 1** (cadrage).
 
 ## Vue d'ensemble
 
 | Bloc | Épreuve | Éliminatoires | Avancement |
 |---|---|---|---|
 | **1 — Cadrer** | 🎤 Oral 45' + support | 5 | ⬜ non démarré |
-| **2 — Concevoir & développer** | 📄 Écrit 30 p + code | 4 → **tous faits** | 🟦 ~50 % (éliminatoires ✅, reste non-élim.) |
+| **2 — Concevoir & développer** | 📄 Écrit 30 p + code | 4 → **tous faits** | 🟦 ~90 % (reste : assemblage #17) |
 | **3 — Coordonner & piloter** | 🎤 Oral 45' + démo | 3 | ⬜ non démarré |
 | **4 — MCO** | 📄 Écrit 20 p | 3 | ⬜ non démarré |
 
@@ -41,10 +41,10 @@ non-acquise → bloc raté).
 | C2.2.2 Tests unitaires | ⛔ | [tests-unitaires](./bloc-2/tests-unitaires.md) | #10 | ✅ |
 | C2.2.3 Dev sécurisé (OWASP) | ⛔ | [owasp-top10](./bloc-2/owasp-top10.md) | #11 | ✅ |
 | C2.2.3 Accessibilité (RGAA) | ⛔ | [accessibilite-rgaa](./bloc-2/accessibilite-rgaa.md) | #12 | ✅ |
-| C2.2.4 Déploiement progressif + historique versions | | versioning (release-please) | #13 | ⬜ |
+| C2.2.4 Déploiement progressif + historique versions | | [versioning](./bloc-2/versioning.md) | #13 | ✅ |
 | C2.3.1 Cahier de recettes | ⛔ | [cahier-de-recettes](./bloc-2/cahier-de-recettes.md) | #14 | ✅ |
-| C2.3.2 Plan de correction des bogues | | plan-correction-bogues | #15 | ⬜ |
-| C2.4.1 Manuels (déploiement/utilisation/MàJ) | | manuels/ | #16 | ⬜ |
+| C2.3.2 Plan de correction des bogues | | [plan-correction-bogues](./bloc-2/plan-correction-bogues.md) | #15 | ✅ |
+| C2.4.1 Manuels (déploiement/utilisation/MàJ) | | [manuels](./bloc-2/manuels.md) | #16 | ✅ |
 | — Assemblage du dossier ≤ 30 p + vérif éliminatoires | | le dossier | #17 | ⬜ |
 
 **Éliminatoires Bloc 2 : 4/4 ✅.**
