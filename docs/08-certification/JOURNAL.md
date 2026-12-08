@@ -34,5 +34,8 @@ title: JOURNAL de session
 - Incident résolu : un **run Deploy Docs zombie** (coincé en *queued*) bloquait ; fix = annuler + re-dispatcher
   (ce n'était **pas** un flag de compte). Pacer les opérations GitHub (règle anti-rafale).
 
-**Prochaine étape :** Bloc 2 non-éliminatoires — `#8` CI/CD → `#13` versioning → `#15` plan bogues →
-`#16` manuels → `#17` assemblage du dossier (≤ 30 p).
+**Suite (même session) :** `#8` CI/CD protocol produit (C2.1.1 + C2.1.2) — pipeline réel documenté
+(GitHub Actions ci.yml · GitLab CI → Gitea · critères qualité). 1ᵉʳ non-éliminatoire du Bloc 2.
+
+**Prochaine étape :** Bloc 2 non-éliminatoires — `#13` versioning → `#15` plan bogues → `#16` manuels →
+`#17` assemblage du dossier (≤ 30 p).
