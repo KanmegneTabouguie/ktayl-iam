@@ -4,6 +4,12 @@
 
 **Initiative:** IS Foundations · **Layer:** ktayl-solution IS
 
+> 🎓 **RNCP39583 certification — resume here (any agent or human):** read
+> [`docs/08-certification/STATUS.md`](docs/08-certification/STATUS.md) (the progress dashboard) + the last
+> entry of [`docs/08-certification/JOURNAL.md`](docs/08-certification/JOURNAL.md) **before** starting cert
+> work — so you know where things stand and don't restart from scratch. ktayl-iam is the certification
+> support project (4 blocs).
+
 ## Repository structure
 
 ```
