@@ -17,3 +17,5 @@ _bmad-output/
 # os
 .DS_Store
 AGENTS.md
+.playwright-mcp/
+backend/coverage/

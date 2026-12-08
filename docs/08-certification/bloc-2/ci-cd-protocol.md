@@ -61,6 +61,10 @@ flowchart LR
   6. **`test`** (Vitest — unitaires ; le frontend inclut le **gate axe / RGAA**)
 - **Ordre fail-fast** : lint → build → test (on ne teste pas si le code ne compile pas).
 
+**Preuve — les exécutions de CI réelles** (GitHub Actions, lint + build + test sur backend et frontend) :
+
+![Historique des exécutions de CI (GitHub Actions) — toutes au vert](./img/proof-ci.png)
+
 ## 4. Protocole de **déploiement** (C2.1.1) — GitLab CI `.gitlab-ci.yml`
 
 Build **souverain** de l'image (indépendant de GitHub) :

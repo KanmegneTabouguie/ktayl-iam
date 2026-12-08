@@ -32,11 +32,10 @@ flowchart LR
 
 | Anomalie | Détection | Cause | Correction | Amélioration |
 |---|---|---|---|---|
-| **Build de doc cassé** (`Unexpected character /`) | CI / build local | MDX v3 parse `<https://…>` (autolink) comme du JSX | Remplacer par un lien markdown `[texte](url)` | Réflexe : jamais d'autolink `<url>` en MDX |
-| **Lien interne cassé** (OWASP) | `onBrokenLinks: throw` au build | Chemin relatif erroné (`../` au lieu de `../../`) | Corriger la profondeur relative | Le build (throw) garantit 0 lien mort avant merge |
-| **Port 3000 occupé** (`EADDRINUSE`) | lancement local du backend | port pris par un conteneur voisin (retrieva) | Basculer le backend sur `:3100` (+ redirect Authentik) | Vérifier les ports libres avant un run local |
-| **`npm prune` ERESOLVE** (dépendances) | CI | graphe de peer-deps du scaffold Nest 12 | `--legacy-peer-deps` (cohérent avec `npm ci`) | Aligner les flags npm CI ↔ local |
-| **Deploy Docs « zombie »** (run bloqué *queued*) | page 404 après merge | run resté coincé (fenêtre transitoire) | **Annuler + re-dispatch** un run neuf | Si un push ne déploie pas → annuler le run du groupe `pages` + redispatch |
+| Résolution de dépendances en échec (ERESOLVE) à l'installation | CI | graphe de *peer-dependencies* du squelette NestJS | option `--legacy-peer-deps` (cohérente CI ↔ local) | aligner les options npm entre CI et local |
+| Requête rejetée en **422** sur un champ non prévu | tests L0/L2 | DTO strict (`forbidNonWhitelisted`) — comportement voulu mais à documenter | ajustement du DTO et du message d'erreur | test de non-régression sur le contrat d'entrée |
+| Appartenance Authentik créée **en double** (double octroi) | réconciliation planifiée | octroi non idempotent | **synchronisation idempotente + réconciliateur** | invariant « un octroi = une appartenance » |
+| Conflit de **port** en environnement de développement | lancement local | port déjà occupé par un autre service | configuration du port via variable d'environnement | documenter les prérequis d'environnement |
 
 ## 3. Garanties
 

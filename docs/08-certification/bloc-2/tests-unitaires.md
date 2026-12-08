@@ -34,6 +34,10 @@ cd backend && npm run test:cov   # tests unitaires + rapport de couverture
 
 → **La majorité du code est couverte** → le critère éliminatoire C2.2.2 est satisfait.
 
+**Preuve — le rapport de couverture réel** (vitest / istanbul) :
+
+![Rapport de couverture du backend (vitest / istanbul) — 69,95 % de lignes, détail par module](./img/proof-coverage.png)
+
 ### Lecture par zone — la logique métier est fortement testée, les adaptateurs d'I/O le sont ailleurs
 
 | Zone | Couv. (lignes) | Nature |
