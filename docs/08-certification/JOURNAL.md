@@ -37,5 +37,9 @@ title: JOURNAL de session
 **Suite (même session) :** `#8` CI/CD protocol produit (C2.1.1 + C2.1.2) — pipeline réel documenté
 (GitHub Actions ci.yml · GitLab CI → Gitea · critères qualité). 1ᵉʳ non-éliminatoire du Bloc 2.
 
-**Prochaine étape :** Bloc 2 non-éliminatoires — `#13` versioning → `#15` plan bogues → `#16` manuels →
-`#17` assemblage du dossier (≤ 30 p).
+**Suite (même session) :** `#13` versioning (release-please + CHANGELOG câblés) · `#15` plan de correction
+des bogues (process + exemples réels) · `#16` manuels (déploiement/utilisation/MàJ) — tous produits. Le Bloc 2
+a tous ses livrables de contenu (#8–#16) ; reste l'**assemblage du dossier #17**.
+
+**Prochaine étape :** `#17` assembler le dossier Bloc 2 (≤ 30 p) + vérifier les 4 éliminatoires, puis
+démarrer le **Bloc 4** (écrit, réutilise beaucoup) ou le **Bloc 1** (cadrage, oral).
