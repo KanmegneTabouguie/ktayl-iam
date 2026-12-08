@@ -16,3 +16,4 @@ _bmad-output/
 .claude/
 # os
 .DS_Store
+AGENTS.md

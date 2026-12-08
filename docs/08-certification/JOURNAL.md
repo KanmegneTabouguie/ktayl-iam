@@ -1,0 +1,38 @@
+---
+sidebar_position: 6
+title: JOURNAL de session
+---
+
+# JOURNAL de session (certification)
+
+> Journal **append-only** : une entrée par session de travail. Format : *date · ce qui a été fait ·
+> décisions clés · prochaine étape*. Complète le [STATUS](./STATUS.md) (lire les deux à la reprise).
+
+---
+
+## 2026-12-08 — Mise en place + Bloc 2 (éliminatoires)
+
+**Fait :**
+- **Cadre certification posé** : ktayl-IAM est le projet support RNCP39583 (les 3 docs officiels lus :
+  grille, règlement spécial, référentiel). 4 blocs : 2 oraux (1, 3) + 2 écrits (2, 4).
+- **Site de doc Docusaurus** monté + docs restructurées en catégories ; section `docs/08-certification/`.
+- **GitHub Project #1** créé + lié au repo ; **11 issues Bloc 2** `[CERT-B2-xx]` (#8–#18) + 6 issues
+  produit (#1–#6) sur le board.
+- **Bloc 2 — 4 compétences éliminatoires produites + mergées :**
+  - C2.2.1 Conception/prototype (#9) — avec **5 captures réelles** (login SSO Authentik réel via
+    shared-infra : DB `ktayl_iam` + app OIDC `ktayl-iam` + user `demo.admin`).
+  - C2.2.2 Tests + couverture (#10) — vitest, **lignes 69,95 %**.
+  - C2.2.3 OWASP Top 10 (#11) + Accessibilité RGAA (#12).
+  - C2.3.1 Cahier de recettes (#14).
+- **Système de continuité** mis en place : ce JOURNAL + [STATUS](./STATUS.md) + pointeur dans le README.
+
+**Décisions clés :**
+- Captures de l'app réelle **plutôt que** wireframe Figma (la grille veut un *prototype fonctionnel*).
+- GAP/Kargo **ne s'appliquent plus** à ktayl-iam (migration souveraine Gitea) — CI = GitHub Actions
+  (lint+build+test+axe) ; image = GitLab CI → registre Gitea.
+- `backend/.env` + le rewrite `next.config` de dev = **locaux, non committés**. `AGENTS.md` = **local-only**.
+- Incident résolu : un **run Deploy Docs zombie** (coincé en *queued*) bloquait ; fix = annuler + re-dispatcher
+  (ce n'était **pas** un flag de compte). Pacer les opérations GitHub (règle anti-rafale).
+
+**Prochaine étape :** Bloc 2 non-éliminatoires — `#8` CI/CD → `#13` versioning → `#15` plan bogues →
+`#16` manuels → `#17` assemblage du dossier (≤ 30 p).
