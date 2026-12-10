@@ -141,8 +141,10 @@ export class ActivationService {
     });
     await this.audit.record({ actor: activation.activatedBy, action: 'activation.activated', entityType: 'activation', entityId: activation.id, detail: {
       role: `${role.application.name} / ${role.name}`,
+      reason: activation.reason,
       hours: activation.requestedHours,
       expiresAt: expiresAt.toISOString(),
+      approvedBy: activation.approvedBy ?? null,
     } });
   }
 
@@ -207,6 +209,33 @@ export class ActivationService {
     if (approver === activation.activatedBy) throw new ForbiddenException('no self-approval: you cannot approve your own activation');
     const expected = role.owner && role.owner !== activation.activatedBy ? role.owner : this.backupApprover;
     if (approver !== expected) throw new ForbiddenException('you are not the designated approver for this activation');
+  }
+
+  /**
+   * S037 — the PIM who-has-what evidence (admin/auditor-only, T7). Every privileged-role holding with its
+   * **state (eligible vs active)** and, for a live window, the **remaining time + reason + approver**.
+   * The full lifecycle (activate/approve/expire/deactivate/drift) is in the append-only audit export.
+   */
+  async listAll(): Promise<Array<Record<string, unknown>>> {
+    const holdings = (
+      await this.assignments.find({ where: [{ status: 'eligible' }, { status: 'active' }], relations: { role: { application: true } } })
+    ).filter((a) => a.role?.privileged);
+    const liveByAssignment = new Map(
+      (await this.activations.find({ where: { status: 'active' } })).map((a) => [a.assignmentId, a]),
+    );
+    const now = Date.now();
+    return holdings.map((a) => {
+      const live = liveByAssignment.get(a.id);
+      return {
+        user: a.userId,
+        role: `${a.role.application.name} — ${a.role.name}`,
+        state: a.status, // 'eligible' | 'active'
+        reason: live?.reason ?? null,
+        approvedBy: live?.approvedBy ?? null,
+        expiresAt: live?.expiresAt ?? null,
+        remainingSeconds: live?.expiresAt ? Math.max(0, Math.floor((live.expiresAt.getTime() - now) / 1000)) : null,
+      };
+    });
   }
 
   /** The caller's **eligible** privileged roles — what they MAY activate (for the self-service UI, S036). */

@@ -4,6 +4,7 @@ import { ActivationService } from './activation.service.js';
 import { ActivateDto } from './dto/activate.dto.js';
 import { ApproveActivationDto } from './dto/approve-activation.dto.js';
 import type { AuthUser } from '../auth/oidc.strategy.js';
+import { AdminOnly } from '../auth/admin-only.decorator.js';
 
 /** matricule of the signed-in user (the global AuthenticatedGuard guarantees a session). */
 function actorOf(req: Request): string {
@@ -22,6 +23,12 @@ export class ActivationController {
   @Post()
   activate(@Body() dto: ActivateDto, @Req() req: Request) {
     return this.activation.activate(actorOf(req), dto.roleId, dto.reason, dto.hours);
+  }
+
+  @AdminOnly()
+  @Get()
+  all() {
+    return this.activation.listAll();
   }
 
   @Get('eligible')
