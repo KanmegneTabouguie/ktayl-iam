@@ -19,7 +19,9 @@ import {
 import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { AuditService } from '../catalog/audit.service.js';
 import { ManagerResolverService } from '../directory/manager-resolver.service.js';
+import { AuthentikClient, type DirectoryUser } from '../directory/authentik.client.js';
 import { SyncService } from '../sync/sync.service.js';
+import { MailerService } from '../mail/mailer.service.js';
 import { resolveApprovers } from './approver-resolution.js';
 
 export type Leg = 'manager' | 'owner';
@@ -35,6 +37,7 @@ export type Leg = 'manager' | 'owner';
 export class WorkflowService {
   private readonly log = new Logger(WorkflowService.name);
   private readonly backupApprover: string;
+  private readonly frontendUrl: string;
 
   // eslint-disable-next-line max-params -- NestJS DI constructor (injected dependencies, cannot be an options object)
   constructor(
@@ -47,9 +50,12 @@ export class WorkflowService {
     private readonly managerResolver: ManagerResolverService,
     private readonly audit: AuditService,
     private readonly sync: SyncService,
+    private readonly mailer: MailerService,
+    private readonly authentik: AuthentikClient,
     config: ConfigService,
   ) {
     this.backupApprover = config.get<AppConfig['directory']>('directory')!.fallbackApprover;
+    this.frontendUrl = (config.get<string>('frontendUrl') ?? '').replace(/\/$/, '');
   }
 
   /**
@@ -98,6 +104,8 @@ export class WorkflowService {
       reassignments: resolution.notes,
       needsManualReview: resolution.needsManualReview,
     } });
+    // #64 — best-effort: email the two frozen approvers that a decision awaits them (never throws).
+    await this.notifyApprovers(req, role);
     return req;
   }
 
@@ -191,6 +199,7 @@ export class WorkflowService {
       req.status = 'denied';
       await this.requests.save(req);
       await this.audit.record({ actor: actor, action: 'request.denied', entityType: 'request', entityId: req.id, detail: { by: approver, legs } });
+      await this.notifyRequester(req, 'denied'); // #64 — best-effort
       return req;
     }
 
@@ -215,6 +224,7 @@ export class WorkflowService {
     await this.sync.provision(assignment).catch((e) => {
       this.log.warn(`provision of assignment ${assignment.id} failed (will reconcile): ${e}`);
     });
+    await this.notifyRequester(req, 'approved'); // #64 — best-effort
     return req;
   }
 
@@ -281,6 +291,67 @@ export class WorkflowService {
     return this.assignments.save(
       this.assignments.create({ userId, roleId, status: 'active', grantedBy, syncedAt: null }),
     );
+  }
+
+  // ── #64 notifications (best-effort; a mail failure NEVER breaks the workflow) ─────────────────────
+
+  /** Resolve the directory users (email + display name) for the given matricules, in one read. Never throws. */
+  private async resolveUsers(matricules: string[]): Promise<Map<string, DirectoryUser>> {
+    const map = new Map<string, DirectoryUser>();
+    const want = new Set(matricules.filter(Boolean));
+    if (want.size === 0) return map;
+    try {
+      for (const u of await this.authentik.listUsers()) {
+        if (want.has(u.username)) map.set(u.username, u);
+      }
+    } catch (e) {
+      this.log.warn(`notify: directory lookup failed: ${String(e)}`);
+    }
+    return map;
+  }
+
+  /** Email the two frozen approvers that a role request awaits their decision. Never throws. */
+  private async notifyApprovers(req: AccessRequest, role: Role): Promise<void> {
+    if (!this.mailer.enabled) return;
+    try {
+      const approvers = [...new Set([req.managerApprover, req.ownerApprover].filter(Boolean) as string[])];
+      const users = await this.resolveUsers([...approvers, req.requesterId]);
+      const requesterLabel = users.get(req.requesterId)?.name || req.requesterId;
+      const appRole = `${role.application.name} — ${role.name}`;
+      const link = `${this.frontendUrl}/me/approvals`;
+      for (const approver of approvers) {
+        const email = users.get(approver)?.email;
+        if (!email) continue;
+        await this.mailer.send({
+          to: email,
+          subject: "[ktayl-IAM] Une demande d'accès attend votre validation",
+          html: approverEmailHtml(requesterLabel, appRole, link),
+        });
+      }
+    } catch (e) {
+      this.log.warn(`notifyApprovers failed: ${String(e)}`);
+    }
+  }
+
+  /** Email the requester the final decision (approved = "verte" / denied). Never throws. */
+  private async notifyRequester(req: AccessRequest, decision: 'approved' | 'denied'): Promise<void> {
+    if (!this.mailer.enabled) return;
+    try {
+      const email = (await this.resolveUsers([req.requesterId])).get(req.requesterId)?.email;
+      if (!email) return;
+      const appRole = req.role ? `${req.role.application.name} — ${req.role.name}` : 'votre demande';
+      const link = `${this.frontendUrl}/me/requests`;
+      const approved = decision === 'approved';
+      await this.mailer.send({
+        to: email,
+        subject: approved
+          ? "[ktayl-IAM] Votre demande d'accès est approuvée"
+          : "[ktayl-IAM] Votre demande d'accès a été refusée",
+        html: requesterEmailHtml(approved, appRole, link),
+      });
+    } catch (e) {
+      this.log.warn(`notifyRequester failed: ${String(e)}`);
+    }
   }
 
   listRequests(filter?: { approver?: string; requester?: string; status?: string }): Promise<AccessRequest[]> {
@@ -359,4 +430,46 @@ export class WorkflowService {
     });
     return a;
   }
+}
+
+// ── #64 email templates (plain, inline-styled HTML; FR, client-friendly) ────────────────────────
+
+function emailShell(title: string, bodyHtml: string, link: string, cta: string): string {
+  return `<!doctype html><html lang="fr"><body style="margin:0;background:#f4f6f5;font-family:Helvetica,Arial,sans-serif;color:#222">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
+    <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden">
+      <tr><td style="background:#2E8555;padding:16px 24px"><span style="color:#fff;font-size:18px;font-weight:bold">ktayl-IAM</span></td></tr>
+      <tr><td style="padding:24px">
+        <h1 style="margin:0 0 12px;font-size:17px;color:#205D3B">${title}</h1>
+        ${bodyHtml}
+        <p style="margin:24px 0 8px"><a href="${link}" style="background:#2E8555;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;display:inline-block;font-size:14px">${cta}</a></p>
+        <p style="margin:16px 0 0;font-size:12px;color:#888">Message automatique — plateforme de gouvernance des accès.</p>
+      </td></tr>
+    </table>
+  </td></tr></table></body></html>`;
+}
+
+/** Email to an approver (manager / role owner): a request awaits their decision. */
+function approverEmailHtml(requester: string, appRole: string, link: string): string {
+  return emailShell(
+    'Une demande à valider',
+    `<p style="margin:0 0 8px;font-size:14px"><strong>${requester}</strong> demande l'accès suivant&nbsp;:</p>
+     <p style="margin:0 0 8px;font-size:14px;background:#f0f7f3;border-left:3px solid #2E8555;padding:8px 12px">${appRole}</p>
+     <p style="margin:0;font-size:14px">Cette demande requiert <strong>deux validations</strong> (manager et responsable du rôle). Rien n'est accordé tant que les deux ne sont pas validées.</p>`,
+    link,
+    'Voir la demande',
+  );
+}
+
+/** Email to the requester: the final decision on their request. */
+function requesterEmailHtml(approved: boolean, appRole: string, link: string): string {
+  const verdict = approved
+    ? `<p style="margin:0 0 8px;font-size:14px;color:#2E8555"><strong>Votre demande est approuvée.</strong> L'accès est provisionné et s'appliquera à votre prochaine connexion.</p>`
+    : `<p style="margin:0 0 8px;font-size:14px;color:#b3261e"><strong>Votre demande a été refusée.</strong> Aucun accès n'a été accordé.</p>`;
+  return emailShell(
+    approved ? 'Demande approuvée' : 'Demande refusée',
+    `${verdict}<p style="margin:0;font-size:14px;background:#f0f7f3;border-left:3px solid #2E8555;padding:8px 12px">${appRole}</p>`,
+    link,
+    'Voir mes demandes',
+  );
 }
