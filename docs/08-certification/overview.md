@@ -34,6 +34,10 @@ le rôle de **commanditaire** ; les rôles de gouvernance de l'IS constituent l'
 candidat tient le rôle d'**Expert développeur** qui *cadre → développe → pilote → maintient* ktayl-IAM pour
 ce commanditaire.
 
+> **Le récit complet** (assureur régulé · IS on-premise souverain · identité-périmètre · pourquoi
+> construire plutôt qu'acheter) est la source de vérité du « pourquoi » →
+> **[Contexte & récit du projet](./contexte-recit.md)**.
+
 ## Suivi (GitHub Project)
 
 Le backlog de certification est suivi sur le **GitHub Project** du produit :
