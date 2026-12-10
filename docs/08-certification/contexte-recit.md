@@ -99,6 +99,39 @@ Domaine régulé (assurance, DORA/RGPD)
 | Protection des données personnelles (RGPD / CNIL) | Données d'identité **sous juridiction FR/UE**, minimisation, **aucune externalisation cloud** (pas d'exposition au US CLOUD Act) |
 | Maîtrise du risque ICT tiers (DORA / ACPR) | IAM **auto-hébergé** : pas de prestataire ICT critique externe, pas de concentration ni de *lock-in* |
 
+## Un incident d'accès type (ce qu'un auditeur ACPR relèverait)
+
+**La situation (avant ktayl-IAM).** Il y a huit mois, « Marc », développeur backend, a reçu un accès
+**administrateur** à la base de données **Sinistres** — qui contient des **données de santé et financières
+d'assurés** — pour résoudre un incident de production. L'octroi a été fait par un collègue sur un simple
+« ok » en message, sans validation formelle. L'incident résolu, **l'accès n'a jamais été retiré**.
+
+**Ce que l'auditeur ACPR relève** (revue des accès, cadre DORA / ISO 27001 / gouvernance Solvabilité II) :
+
+| Constat | Exigence enfreinte |
+|---|---|
+| **Accès à privilège permanent et dormant** (8 mois, inutilisé) sur des données régulées | Moindre privilège — DORA (gestion des accès ICT), ISO 27001 A.5.15 / A.8.2 |
+| **Octroi sur une seule validation**, par un pair, sans séparation des tâches | Four-eyes / SoD — DORA, ISO 27001 A.5.3 |
+| **Pas de revue périodique** des accès (recertification) | DORA, ISO 27001 A.5.18 |
+| **Pas de piste d'audit** : impossible de dire *qui a approuvé, quand, pourquoi* | Traçabilité / responsabilité — RGPD, ISO 27001 A.8.15 |
+
+**La conséquence.** Observation d'audit + plan de remédiation sous surveillance de l'ACPR. Et surtout un
+**risque réel** : si le compte de Marc est compromis, l'attaquant obtient directement la base Sinistres —
+une **fuite de données de santé** (notification CNIL sous 72 h + sanction RGPD potentielle).
+
+**Avec ktayl-IAM — le même scénario, gouverné :**
+
+| Le contrôle | Ce qui se passe |
+|---|---|
+| **PIM juste-à-temps** | Marc est *éligible*, pas admin permanent. Il **active** pour une fenêtre bornée (motif obligatoire), ça **s'auto-expire** → **zéro accès dormant**. |
+| **Double approbation (four-eyes)** | L'octroi exige le manager **et** le responsable du rôle ; jamais un pair seul ; **jamais soi-même**. |
+| **Balayage départ/mutation + recertification** | Un accès qui survit à son besoin est **révoqué ou revu** automatiquement. |
+| **Audit append-only + who-has-what** | *« Qui avait accès à Sinistres il y a 6 mois et qui l'a validé ? »* → **réponse immédiate, exportable**. |
+
+**Le retournement.** Le même incident devient un **non-événement** : l'accès n'existe que le temps
+nécessaire, il est **doublement validé**, **tracé**, et **expire seul**. C'est exactement ce que la
+plateforme **démontre** à l'auditeur — elle ne *raconte* pas la conformité, elle la **prouve**.
+
 ## Le pitch de 30 secondes (pour l'oral)
 
 > « Un assureur supervisé par l'**ACPR**, donc un domaine régulé, avec un système d'information
