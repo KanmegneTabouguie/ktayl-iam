@@ -19,6 +19,7 @@ import { IdentityEngagement1727001700000 } from './1727001700000-IdentityEngagem
 import { ExternalCollaboratorWorkplaceMailbox1727001800000 } from './1727001800000-ExternalCollaboratorWorkplaceMailbox.js';
 import { RequestBatch1727001900000 } from './1727001900000-RequestBatch.js';
 import { PrivilegedRolePim1727002000000 } from './1727002000000-PrivilegedRolePim.js';
+import { Activation1727002100000 } from './1727002100000-Activation.js';
 
 /** Ordered migration set (run on boot via TypeORM `migrationsRun`). Append new migrations here. */
 export const MIGRATIONS = [
@@ -43,4 +44,5 @@ export const MIGRATIONS = [
   ExternalCollaboratorWorkplaceMailbox1727001800000, // ADR-015 — external collaborator workplace mailbox + birthright
   RequestBatch1727001900000, // ADR-017 — batch access-requests (batch_id instance grouping single-role requests)
   PrivilegedRolePim1727002000000, // IGA-07/S031 (ADR-018) — privileged/JIT role flags + eligibility foundation
+  Activation1727002100000, // IGA-07/S032 (ADR-018) — JIT activation table (bounded window)
 ];
