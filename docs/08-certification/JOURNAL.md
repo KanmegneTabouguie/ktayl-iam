@@ -76,3 +76,44 @@ rendus en PNG** (Kroki). **100 % autonome** (0 emoji / 0 em-dash / 0 jargon / 0 
 **Prochaine étape :** les deux blocs **oraux** restants — **Bloc 1 (Cadrer)** et **Bloc 3 (Coordonner &
 piloter)** : chacun = un support de présentation + une répétition (45'), Bloc 3 ajoute une **démo live**.
 *(Rappel candidat : vérifier ≤ 20 p dans Word + export PDF pour le dépôt.)*
+
+---
+
+## Session — Bloc 1 (Cadrer) : artefacts + script + dossier (deck en pause)
+
+**Référentiel officiel relu** (17 p) : Bloc 1 = **ORAL 45'** (30' présentation + 15' échange), 11
+compétences, **5 éliminatoires** (C1.1.1, C1.2.2, C1.3.2, C1.4.1, C1.6).
+
+**Issues créées** : epic **#62** + 12 stories **#50→#61**, cadencées (anti-rafale), ajoutées au board.
+
+**11 artefacts de cadrage produits** dans `docs/08-certification/bloc-1/` : parties-prenantes (#50) ·
+analyse-demande (#51) · opportunites-menaces/SWOT (#52) · audit-existant (#53) · risques (#54) · veille
+(#55) · etude-comparative (#56) · cdcf-charge (#57) · budget (#58) · architecture (#59) · preconisation
+(#60). Chacun ancré sur le code/les docs réels (brief, PRD, threat-model, NFR, ADR-006) + table de
+couverture de la grille. **Script oral** (`script-oral.md`, #61) : 14 diapos minutées + banque de
+questions + checklist de répétition.
+
+**Correction archi (retour propriétaire)** : le diagramme C4 réutilisé du Bloc 2 sous-représentait
+**ERPNext HR** et **n8n**. → **C4 rebâti** (graphviz) montrant ERPNext HR comme **SoR RH** (matricule,
+manager pour le four-eyes, engagement/dates via événements JML), **n8n** comme seam bidirectionnel
+(émission `onboarded` + création worker non-payroll + writeback) et **Resend** (notifications, cible).
+n8n + Resend ajoutés à la cartographie des parties prenantes.
+
+**Dossier de cadrage** : `certificationdoc/Dossier-Bloc1-ktayl-iam.docx` (même chaîne que Bloc 2/4 : page
+de garde, sommaire cliquable, 14 sections + annexes, 6 schémas rendus — 5 mermaid Kroki + le C4
+graphviz). Support écrit de l'oral (pas de limite de pages, Bloc 1 étant oral). Build Docusaurus vert.
+
+**Mail / notifications (retour propriétaire)** : constat vérifié dans le code — le workflow de double
+approbation est **« pull »** (l'approbateur regarde `/me/approvals`), **aucune notification mail**
+n'est envoyée ; le **suivi demandeur** (état par leg + stepper + batch ADR-017) **existe** déjà.
+Directive : **pas de Stalwart** (Stalwart = provisioning de boîte), on réutilise le mail de shared-infra
+= **Resend** (sortant) + Cloudflare Email Routing (entrant). Issues créées : **#63** (MailerService
+Resend, env-gated) + **#64** (notifier manager + role owner à l'assignation, demandeur à la clôture).
+
+**Deck PowerPoint : EN PAUSE** (choix propriétaire) → à assembler quand tous les artefacts + le
+développement seront finis, avec **captures vidéo Playwright** des workflows (Authentik + Postgres up ;
+backend 3100/frontend à relancer ; navigateurs Playwright + ffmpeg déjà en cache → `recordVideo` possible
+via script node, le MCP ne faisant que des captures).
+
+**Prochaine étape :** Bloc 3 (Coordonner & piloter) — oral + démo live ; ou, quand le dev avance, le deck
+Bloc 1 + les vidéos.

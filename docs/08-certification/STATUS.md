@@ -17,15 +17,16 @@ non-acquise → bloc raté).
 **Validation :** un bloc est validé si **≥ 50 % des compétences acquises ET aucune éliminatoire manquante**. Certification = 4 blocs validés.
 
 ## 🎯 Prochaine étape immédiate
-> **Blocs 2 ET 4 TERMINÉS** (dossiers assemblés). Prochains : les deux blocs **oraux** — **Bloc 1 —
-> Cadrer** (45', réutilise brief/PRD/ADR/architecture) et **Bloc 3 — Coordonner & piloter** (45' + démo
-> live, réutilise board #1 + méthodo BMAD). Les deux demandent un deck + une répétition.
+> **Blocs 2 ET 4 TERMINÉS.** **Bloc 1 (Cadrer)** : les **11 artefacts de cadrage + le script oral + le
+> dossier de cadrage .docx** sont faits ; reste le **deck PowerPoint** (mis en pause par choix du
+> propriétaire — à assembler quand tous les artefacts/développements seront finis, avec captures vidéo
+> Playwright des workflows). Prochain bloc restant : **Bloc 3 — Coordonner & piloter** (oral + démo live).
 
 ## Vue d'ensemble
 
 | Bloc | Épreuve | Éliminatoires | Avancement |
 |---|---|---|---|
-| **1 — Cadrer** | 🎤 Oral 45' + support | 5 | ⬜ non démarré |
+| **1 — Cadrer** | 🎤 Oral 45' + support | 5 → **tous faits** | 🟦 artefacts + script + dossier .docx ✅ ; **deck en pause** |
 | **2 — Concevoir & développer** | 📄 Écrit 30 p + code | 4 → **tous faits** | ✅ terminé (dossier #17) |
 | **3 — Coordonner & piloter** | 🎤 Oral 45' + démo | 3 | ⬜ non démarré |
 | **4 — MCO** | 📄 Écrit 20 p | 3 → **tous faits** | ✅ terminé (dossier #34) |
@@ -53,23 +54,28 @@ non-acquise → bloc raté).
 
 ---
 
-## Bloc 1 — Cadrer 🎤 *(non démarré)*
+## Bloc 1 — Cadrer 🎤
 
-| Compétence | ⛔ | Livrable attendu | Statut |
-|---|:--:|---|---|
-| C1.1.1 Cartographie des parties prenantes | ⛔ | carto acteurs | ⬜ |
-| C1.1.2 Analyse de la demande / objectifs / enjeux | | (réutilise brief + prd) | ⬜ |
-| C1.2.1 Cartographie opportunités/menaces (SWOT) | | SWOT | ⬜ |
-| C1.2.2 Faisabilité technique + audit de l'existant | ⛔ | audit de l'existant | ⬜ |
-| C1.2.3 Cartographie des risques + indicateurs | | registre de risques | ⬜ |
-| C1.3.1 Veille technique/techno/réglementaire | | synthèse de veille | ⬜ |
-| C1.3.2 Étude comparative des solutions techniques | ⛔ | étude comparative (réutilise ADR-006/001) | ⬜ |
-| C1.4.1 Évaluation de la charge | ⛔ | estimation jours-homme | ⬜ |
-| C1.4.2 Coûts + budget prévisionnel | | budget | ⬜ |
-| C1.5 Modélisation de l'architecture logicielle | | schémas (réutilise solution-architecture) | ⬜ |
-| C1.6 Préconisation + argumentaire | ⛔ | le discours oral + deck | ⬜ |
+| Compétence | ⛔ | Livrable | Issue | Statut |
+|---|:--:|---|---|---|
+| C1.1.1 Cartographie des parties prenantes | ⛔ | [parties-prenantes](./bloc-1/parties-prenantes.md) | #50 | ✅ |
+| C1.1.2 Analyse de la demande / objectifs / enjeux | | [analyse-demande](./bloc-1/analyse-demande.md) | #51 | ✅ |
+| C1.2.1 Cartographie opportunités/menaces (SWOT) | | [opportunites-menaces](./bloc-1/opportunites-menaces.md) | #52 | ✅ |
+| C1.2.2 Faisabilité technique + audit de l'existant | ⛔ | [audit-existant](./bloc-1/audit-existant.md) | #53 | ✅ |
+| C1.2.3 Cartographie des risques + indicateurs | | [risques](./bloc-1/risques.md) | #54 | ✅ |
+| C1.3.1 Veille technique/techno/réglementaire | | [veille](./bloc-1/veille.md) | #55 | ✅ |
+| C1.3.2 Étude comparative des solutions techniques | ⛔ | [etude-comparative](./bloc-1/etude-comparative.md) | #56 | ✅ |
+| C1.4.1 Évaluation de la charge | ⛔ | [cdcf-charge](./bloc-1/cdcf-charge.md) | #57 | ✅ |
+| C1.4.2 Coûts + budget prévisionnel | | [budget](./bloc-1/budget.md) | #58 | ✅ |
+| C1.5 Modélisation de l'architecture logicielle | | [architecture](./bloc-1/architecture.md) (C4 enrichi : ERPNext HR + n8n + Resend) | #59 | ✅ |
+| C1.6 Préconisation + argumentaire | ⛔ | [preconisation](./bloc-1/preconisation.md) | #60 | ✅ |
+| — Deck + script oral 30' + répétition | | [script-oral](./bloc-1/script-oral.md) ✅ · deck `.pptx` **en pause** | #61 | 🟦 script fait, deck en attente |
+| — Dossier de cadrage (support écrit) | | `certificationdoc/Dossier-Bloc1-ktayl-iam.docx` | — | ✅ |
 
-**+ à prévoir :** support de présentation (deck) · répétition oral (45' = 30' + 15').
+**Éliminatoires 5/5 ✅** (C1.1.1, C1.2.2, C1.3.2, C1.4.1, C1.6). **Deck PowerPoint en pause** (choix
+propriétaire) → à assembler avec captures **vidéo Playwright** des workflows quand le dev sera complet.
+**Feature manquante repérée** : notification mail aux approbateurs → issues **#63** (MailerService Resend)
++ **#64** (notifier manager/role owner/demandeur) — pas Stalwart, on réutilise **Resend** (shared-infra).
 
 ---
 
