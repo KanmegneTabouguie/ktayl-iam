@@ -24,6 +24,11 @@ export class ActivationController {
     return this.activation.activate(actorOf(req), dto.roleId, dto.reason, dto.hours);
   }
 
+  @Get('eligible')
+  eligible(@Req() req: Request) {
+    return this.activation.listMyEligibility(actorOf(req));
+  }
+
   @Get('me')
   mine(@Req() req: Request) {
     return this.activation.listMine(actorOf(req));

@@ -209,6 +209,23 @@ export class ActivationService {
     if (approver !== expected) throw new ForbiddenException('you are not the designated approver for this activation');
   }
 
+  /** The caller's **eligible** privileged roles — what they MAY activate (for the self-service UI, S036). */
+  async listMyEligibility(userId: string): Promise<Array<Record<string, unknown>>> {
+    const rows = await this.assignments.find({
+      where: { userId, status: 'eligible' },
+      relations: { role: { application: true } },
+    });
+    return rows
+      .filter((a) => a.role?.privileged)
+      .map((a) => ({
+        roleId: a.roleId,
+        role: `${a.role.application.name} — ${a.role.name}`,
+        maxHours: a.role.activationMaxHours,
+        requiresApproval: a.role.activationRequiresApproval,
+        requiresMfa: a.role.activationRequiresMfa,
+      }));
+  }
+
   /** The caller's activations (newest first) with a computed remaining time for live windows. */
   async listMine(userId: string): Promise<Array<Record<string, unknown>>> {
     const rows = await this.activations.find({
