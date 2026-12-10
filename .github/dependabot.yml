@@ -29,6 +29,13 @@ updates:
         update-types: [minor, patch]
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # ESLint 10 is blocked upstream: eslint-config-next bundles eslint-plugin-react@7.37.5
+      # (latest), which still calls the removed context.getFilename() and caps its eslint peer at
+      # <=9.7 — so a major eslint bump breaks `next lint`. Hold the frontend at eslint 9 until the
+      # React plugin / eslint-config-next support eslint 10. (The backend has no react plugin → it's on 10.)
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
