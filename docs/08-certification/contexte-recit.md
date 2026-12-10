@@ -132,6 +132,21 @@ une **fuite de données de santé** (notification CNIL sous 72 h + sanction RGPD
 nécessaire, il est **doublement validé**, **tracé**, et **expire seul**. C'est exactement ce que la
 plateforme **démontre** à l'auditeur — elle ne *raconte* pas la conformité, elle la **prouve**.
 
+## Le projet en chiffres (la rigueur, pas que le discours)
+
+| Indicateur | Valeur |
+|---|---|
+| Modules backend (domaines métier) | **15** |
+| Migrations de base versionnées | **22** |
+| Décisions d'architecture tracées (ADR) | **20** |
+| Tests automatisés backend | **230** (+ gate **axe / RGAA** côté frontend) |
+| Couverture de tests (lignes, backend) | **≈ 70 %** |
+| Épics de gouvernance (IGA-01 → 09) | **9** |
+| Dernier épic livré (PIM, IGA-07) | **7 stories**, cœur **live-vérifié** sur Postgres réel |
+| Contrôles de sécurité clés | double approbation · audit append-only · PIM JIT · cycle de vie JML · réconciliation |
+
+→ Un **produit réel, testé et déployé** — pas une maquette. C'est ce qui distingue un livrable d'expert.
+
 ## Le pitch de 30 secondes (pour l'oral)
 
 > « Un assureur supervisé par l'**ACPR**, donc un domaine régulé, avec un système d'information
@@ -142,6 +157,19 @@ plateforme **démontre** à l'auditeur — elle ne *raconte* pas la conformité,
 > Alors on l'a **construite** sur Authentik : ktayl-IAM — souveraine. Chaque octroi passe par une **double
 > validation**, tout est **tracé**, et les accès privilégiés sont **temporaires**. La plateforme n'est pas
 > seulement conforme : elle **est** la preuve de conformité. »
+
+## Objections anticipées (la FAQ du récit)
+
+Ce que le jury teste souvent **en premier** — la légitimité du projet lui-même :
+
+| Objection probable | Réponse |
+|---|---|
+| « Pourquoi **construire** au lieu d'acheter un IAM mature ? » | Un IAM cloud exfiltre des données d'identité régulées (RGPD / CLOUD Act) et crée un **risque ICT tiers** (DORA) ; sur un IS on-premise souverain, construire sur Authentik est le choix cohérent. L'alternative d'achat (MidPoint) reste **tracée** comme repli (ADR-006). |
+| « Le projet est **fictif** — quelle valeur ? » | L'organisation est le *contexte*, pas le livrable. Le **logiciel est réel** : il tourne, il est testé (230 tests), déployé, **live-vérifié**. Le fictif cadre un besoin réaliste ; le produit est tangible. |
+| « Un projet **solo**, est-ce crédible pour un rôle d'expert ? » | Le candidat **incarne les rôles** (SA/TL/BE/DO/SEC/QA) via une **RACI** ; la **documentation-as-code + les ADR** garantissent qu'aucune décision ne vit dans une seule tête — reprenable par n'importe qui. |
+| « **Réinventer** un IAM, n'est-ce pas inutile ? » | On ne réinvente **ni l'authentification** (déléguée à Authentik) **ni l'IdP**. On construit **uniquement la couche de gouvernance manquante** — un périmètre délimité, pas un IAM complet. |
+| « Est-ce **benchmarké** ou naïf ? » | Benchmarké sur le **modèle de référence entreprise** (Entra / grands assureurs) : JML → provisioning → SSO/MFA → demande → recertification → départ → identité d'agent. Le PIM reprend le pattern *eligible → active* d'Entra P2. |
+| « Comment **prouvez-vous** que ça marche ? » | CI verte (lint + build + tests) sur chaque PR + **vérification live** sur le vrai Postgres (ex. cœur PIM : éligible → activer → expirer = PASS) + un **QA gate** avant prod. |
 
 ## Où ce récit est décliné
 
