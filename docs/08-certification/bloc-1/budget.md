@@ -48,10 +48,27 @@ Le budget dérive **directement** de la charge en j/h (§1 × TJM) : 40 j/h × 5
 v1), auquel s'ajoutent la MCO et zéro licence/infra. L'estimation est donc **cohérente et traçable**
 jusqu'à l'arbre fonctionnel du [CDCF](./cdcf-charge.md).
 
-## 5. Couverture de la compétence C1.4.2 (grille)
+## 5. Macro-planning / échéances
+
+Le chiffrage se traduit en un **macro-planning par jalons** (hypothèse ~20 j/h par mois pour un
+développeur) :
+
+| Phase | Contenu | Charge | Jalon |
+|---|---|:--:|---|
+| **P1 — Cadrage** | ce dossier (parties prenantes → préconisation) | — | validation du commanditaire |
+| **P2 — Conception** | architecture, ADR, modèle de données, prototype | ~1 mois | revue d'architecture |
+| **P3 — v1 (socle)** | F1–F4 : catalogue, four-eyes, provisioning, audit | ~2 mois | **v1 en dev** (Homer + 3 apps) |
+| **P4 — Durcissement & recette** | tests L0–L4, OWASP, RGAA, QA live | ~0,5 mois | **promotion en prod** |
+| **P5 — Itérations** | F5–F13 (JML, externes, PIM, SCIM…) | roadmap | livraisons incrémentales |
+
+> La v1 (P2–P4 ≈ 40 j/h) vise une **mise en production en ~3–4 mois** ; les extensions suivent en
+> itérations (le reste des ~84 j/h). Le pilotage détaillé du planning relève du Bloc 3.
+
+## 6. Couverture de la compétence C1.4.2 (grille)
 
 | Critère d'acquisition | Où c'est démontré |
 |---|---|
 | Estimation cohérente avec la charge | §1 + §4 (charge × TJM) |
 | Budget prévisionnel élaboré | §2 |
 | Principaux postes de coûts identifiés | §2 (développement, licence, infrastructure, exploitation) |
+| Planning prévisionnel + échéances | §5 (macro-planning par jalons) |
