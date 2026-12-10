@@ -10,6 +10,7 @@ const BACKUP = '900001';
 const ROLE = {
   id: '11111111-1111-1111-1111-111111111111',
   owner: OWNER,
+  name: 'viewer',
   authentikGroupRef: 'engineering-portal',
   application: { name: 'Homer (engineering portal)' },
 };
@@ -43,7 +44,15 @@ function build() {
   };
   const audit = { record: vi.fn(async () => {}) };
   const sync = { provision: vi.fn(async () => {}), revoke: vi.fn(async () => {}) };
-  const config = { get: () => ({ fallbackApprover: BACKUP }) };
+  const mailer = { enabled: true, send: vi.fn(async () => true) };
+  const authentik = {
+    listUsers: vi.fn(async () => [
+      { username: REQUESTER, name: 'Req Ester', email: 'req@ktayl.test', isActive: true, groups: [] },
+      { username: MANAGER, name: 'Mgr Ester', email: 'mgr@ktayl.test', isActive: true, groups: [] },
+      { username: OWNER, name: 'Own Er', email: 'own@ktayl.test', isActive: true, groups: [] },
+    ]),
+  };
+  const config = { get: (k: string) => (k === 'frontendUrl' ? 'http://localhost:3001' : { fallbackApprover: BACKUP }) };
 
   const svc = new WorkflowService(
     requests as any,
@@ -52,9 +61,11 @@ function build() {
     managerResolver as any,
     audit as any,
     sync as any,
+    mailer as any,
+    authentik as any,
     config as any,
   );
-  return { svc, sync, audit, assignmentsStore, getRequest: () => request };
+  return { svc, sync, audit, mailer, authentik, assignmentsStore, getRequest: () => request };
 }
 
 describe('WorkflowService — dual approval (S004, ADR-007)', () => {
@@ -119,6 +130,29 @@ describe('WorkflowService — dual approval (S004, ADR-007)', () => {
     );
   });
 
+  it('#64 — emails both approvers on request creation (best-effort)', async () => {
+    await createReq();
+    expect(ctx.mailer.send).toHaveBeenCalledTimes(2); // manager + owner legs
+    const recipients = ctx.mailer.send.mock.calls.map((c: any) => c[0].to);
+    expect(recipients).toEqual(expect.arrayContaining(['mgr@ktayl.test', 'own@ktayl.test']));
+  });
+
+  it('#64 — emails the requester only once the request is fully approved', async () => {
+    await createReq();
+    ctx.mailer.send.mockClear();
+    await ctx.svc.decide({ requestId: 'req-1', approver: OWNER, decision: 'approved', comment: undefined, actor: OWNER });
+    expect(ctx.mailer.send).not.toHaveBeenCalled(); // one leg only → no final notice yet
+    await ctx.svc.decide({ requestId: 'req-1', approver: MANAGER, decision: 'approved', comment: undefined, actor: MANAGER });
+    expect(ctx.mailer.send).toHaveBeenCalledTimes(1);
+    expect(ctx.mailer.send.mock.calls[0][0].to).toBe('req@ktayl.test');
+  });
+
+  it('#64 — a mail failure never breaks the workflow', async () => {
+    ctx.mailer.send.mockRejectedValue(new Error('resend down'));
+    const req = await createReq();
+    expect(req.status).toBe('pending'); // the request still succeeds
+  });
+
   describe('cancel (S010 — requester cancels own pending)', () => {
     it('cancels a pending request raised by the actor', async () => {
       await createReq();
@@ -159,9 +193,18 @@ describe('WorkflowService — batch requests (ADR-017)', () => {
     const roles = { findOne: vi.fn(async ({ where }: any) => (where.id === ROLE_A.id ? ROLE_A : ROLE_B)) };
     const managerResolver = { resolveManager: vi.fn(async () => ({ requester: '900009', manager: '900002', source: 'hr', fallback: false })) };
     const audit = { record: vi.fn(async () => {}) };
-    const config = { get: () => ({ fallbackApprover: '900001' }) };
-    const svc = new WorkflowService(requests as any, {} as any, roles as any, managerResolver as any, audit as any, {} as any, config as any);
-    return { svc, store, audit };
+    const mailer = { enabled: true, send: vi.fn(async () => true) };
+    const authentik = {
+      listUsers: vi.fn(async () => [
+        { username: '900009', name: 'Jane', email: 'jane@ktayl.test', isActive: true, groups: [] },
+        { username: '900002', name: 'Mgr', email: 'mgr@ktayl.test', isActive: true, groups: [] },
+        { username: '900003', name: 'OwnerA', email: 'oa@ktayl.test', isActive: true, groups: [] },
+        { username: '900004', name: 'OwnerB', email: 'ob@ktayl.test', isActive: true, groups: [] },
+      ]),
+    };
+    const config = { get: (k: string) => (k === 'frontendUrl' ? 'http://localhost:3001' : { fallbackApprover: '900001' }) };
+    const svc = new WorkflowService(requests as any, {} as any, roles as any, managerResolver as any, audit as any, {} as any, mailer as any, authentik as any, config as any);
+    return { svc, store, audit, mailer };
   }
 
   it('creates N requests under ONE shared batchId, each with its OWN two legs', async () => {

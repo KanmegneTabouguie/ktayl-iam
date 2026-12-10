@@ -6,6 +6,7 @@ import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { DirectoryModule } from '../directory/directory.module.js';
 import { SyncModule } from '../sync/sync.module.js';
+import { MailModule } from '../mail/mail.module.js';
 import { WorkflowService } from './workflow.service.js';
 import { RequestsController } from './requests.controller.js';
 
@@ -20,6 +21,7 @@ import { RequestsController } from './requests.controller.js';
     CatalogModule,
     DirectoryModule,
     SyncModule,
+    MailModule,
   ],
   controllers: [RequestsController],
   providers: [WorkflowService],

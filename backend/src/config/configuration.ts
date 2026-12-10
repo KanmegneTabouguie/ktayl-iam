@@ -129,6 +129,17 @@ export interface AppConfig {
      */
     iamCallbackBaseUrl: string;
   };
+  /**
+   * #63 — Transactional email via **Resend** (the shared-infra mail capability, NOT Stalwart which only
+   * provisions mailboxes). **Blank `resendApiKey` → `MailerService.send` is a logged no-op** (dev + tests
+   * never send), mirroring how the sync/stalwart legs degrade. Per-project isolation = the Resend tag
+   * `app:ktayl-iam` on a verified-domain `from` (`noreply@kanmegne.com`) — shared-infra/docs/email.md.
+   */
+  mail: {
+    resendApiKey: string; // RESEND_API_KEY (fallback RESEND_SMTP_KEY)
+    from: string; // MAIL_FROM, default "ktayl-IAM <noreply@kanmegne.com>" (verified root domain)
+    replyTo: string; // RESEND_REPLY_TO (e.g. contact@kanmegne.com)
+  };
 }
 
 const REQUIRED = [
@@ -246,6 +257,17 @@ function loadIntegration(e: Env): AppConfig['integration'] {
   };
 }
 
+function loadMail(e: Env): AppConfig['mail'] {
+  return {
+    resendApiKey: (e.RESEND_API_KEY ?? e.RESEND_SMTP_KEY ?? '') as string,
+    // Default to the VERIFIED root domain (kanmegne.com, DKIM/SPF/DMARC live) so mail is deliverable
+    // immediately; per-project isolation is the Resend tag `app:ktayl-iam`. Override via MAIL_FROM to a
+    // verified subdomain (e.g. noreply@iam.kanmegne.com) if/when it's added in Resend.
+    from: (e.MAIL_FROM ?? e.RESEND_FROM_EMAIL ?? 'ktayl-IAM <noreply@kanmegne.com>') as string,
+    replyTo: (e.RESEND_REPLY_TO ?? '') as string,
+  };
+}
+
 export function loadConfig(): AppConfig {
   const e = process.env;
   return {
@@ -263,6 +285,7 @@ export function loadConfig(): AppConfig {
     sync: loadSync(e),
     lifecycle: loadLifecycle(e),
     integration: loadIntegration(e),
+    mail: loadMail(e),
   };
 }
 
