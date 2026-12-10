@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req } from '@nestjs/
 import type { Request } from 'express';
 import { ActivationService } from './activation.service.js';
 import { ActivateDto } from './dto/activate.dto.js';
+import { ApproveActivationDto } from './dto/approve-activation.dto.js';
 import type { AuthUser } from '../auth/oidc.strategy.js';
 
 /** matricule of the signed-in user (the global AuthenticatedGuard guarantees a session). */
@@ -31,5 +32,15 @@ export class ActivationController {
   @Post(':id/deactivate')
   deactivate(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.activation.deactivate(actorOf(req), id);
+  }
+
+  @Post(':id/approve')
+  approve(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ApproveActivationDto, @Req() req: Request) {
+    return this.activation.approveActivation(actorOf(req), id, dto.approved, dto.comment);
+  }
+
+  @Post(':id/step-up')
+  stepUp(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.activation.verifyStepUp(actorOf(req), id);
   }
 }
