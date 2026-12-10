@@ -9,7 +9,14 @@ import {
 } from 'typeorm';
 import { Role } from './role.entity.js';
 
-export type AssignmentStatus = 'active' | 'revoked';
+/**
+ * `active`   — enforced as an Authentik group membership (standing, or an activated JIT window).
+ * `revoked`  — removed; no membership.
+ * `eligible` — IGA-07/S031 (ADR-018): the user MAY activate a **privileged/JIT** role, but holds
+ *              **no** membership until activation (reconcile only ever acts on `active`, so an
+ *              `eligible` assignment is never provisioned).
+ */
+export type AssignmentStatus = 'active' | 'revoked' | 'eligible';
 
 /**
  * A granted (or revoked) role for a user. Schema is introduced in S002; the provision/revoke

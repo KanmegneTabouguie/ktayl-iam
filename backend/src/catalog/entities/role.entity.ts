@@ -43,6 +43,25 @@ export class Role {
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 
+  /**
+   * IGA-07 / S031 (ADR-018) — this role is **privileged/JIT**: never granted standing, only
+   * *activated* for a bounded window. Default false → a normal role is unaffected.
+   */
+  @Column({ type: 'boolean', default: false })
+  privileged!: boolean;
+
+  /** Hard cap (hours) on an activation window; null for a non-privileged role. */
+  @Column({ name: 'activation_max_hours', type: 'int', nullable: true })
+  activationMaxHours!: number | null;
+
+  /** Gate activation behind the four-eyes approver resolution (ADR-007). */
+  @Column({ name: 'activation_requires_approval', type: 'boolean', default: false })
+  activationRequiresApproval!: boolean;
+
+  /** Require a fresh step-up MFA at activation (an Authentik flow — ADR-019). */
+  @Column({ name: 'activation_requires_mfa', type: 'boolean', default: false })
+  activationRequiresMfa!: boolean;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;
 
