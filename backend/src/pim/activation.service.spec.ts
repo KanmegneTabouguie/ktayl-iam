@@ -363,6 +363,27 @@ describe('ActivationService — S035 JIT drift detection (IGA-07, ADR-018)', () 
   });
 });
 
+describe('ActivationService — S037 listAll (admin PIM who-has-what)', () => {
+  it('surfaces privileged holdings with state eligible vs active + remaining for live windows', async () => {
+    const holdings = [
+      { id: 'a1', userId: USER, roleId: ROLE_ID, status: 'active', role: { privileged: true, name: 'admin', application: { name: 'Platform' } } },
+      { id: 'a2', userId: '900008', roleId: 'r2', status: 'eligible', role: { privileged: true, name: 'ops', application: { name: 'Vault' } } },
+      { id: 'a3', userId: '900007', roleId: 'r3', status: 'active', role: { privileged: false, name: 'viewer', application: { name: 'Grafana' } } },
+    ];
+    const live = [{ assignmentId: 'a1', status: 'active', reason: 'hotfix', approvedBy: '900003', expiresAt: new Date(Date.now() + 3600_000) }];
+    const assignments = { find: vi.fn(async () => holdings) };
+    const activations = { find: vi.fn(async () => live) };
+    const svc = new ActivationService(activations as any, assignments as any, {} as any, {} as any, { get: () => ({ fallbackApprover: BACKUP }) } as any);
+    const out = await svc.listAll();
+    expect(out).toHaveLength(2); // the non-privileged holding is excluded
+    const active = out.find((r) => r.user === USER)!;
+    expect(active).toMatchObject({ state: 'active', role: 'Platform — admin', reason: 'hotfix', approvedBy: '900003' });
+    expect(active.remainingSeconds as number).toBeGreaterThan(0);
+    const elig = out.find((r) => r.user === '900008')!;
+    expect(elig).toMatchObject({ state: 'eligible', remainingSeconds: null });
+  });
+});
+
 describe('ActivationService — S036 listMyEligibility (self-service read)', () => {
   it('returns only the eligible PRIVILEGED roles with their policy', async () => {
     const rows = [
