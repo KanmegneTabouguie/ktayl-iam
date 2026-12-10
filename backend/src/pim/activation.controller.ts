@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { ActivationService } from './activation.service.js';
 import { ActivateDto } from './dto/activate.dto.js';
@@ -26,5 +26,10 @@ export class ActivationController {
   @Get('me')
   mine(@Req() req: Request) {
     return this.activation.listMine(actorOf(req));
+  }
+
+  @Post(':id/deactivate')
+  deactivate(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.activation.deactivate(actorOf(req), id);
   }
 }

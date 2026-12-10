@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ConflictException, ForbiddenException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { ActivationService } from './activation.service.js';
 
 const ROLE_ID = 'aaaaaaaa-1111-1111-1111-111111111111';
@@ -108,5 +114,92 @@ describe('ActivationService — S032 JIT activation (IGA-07, ADR-018)', () => {
     expect(mine).toHaveLength(1);
     expect(mine[0].status).toBe('active');
     expect(mine[0].remainingSeconds as number).toBeGreaterThan(0);
+  });
+});
+
+// ── S034 — auto-expiry sweep + early deactivation ───────────────────────────────────────────────
+function buildSweep() {
+  const assignment: any = { id: ASG_ID, userId: USER, roleId: ROLE_ID, status: 'active', syncedAt: new Date(), role: { authentikGroupRef: 'g', name: 'admin', application: { name: 'Platform' } } };
+  const store: any[] = [];
+  const activations = {
+    find: vi.fn(async ({ where }: any) => {
+      const now = Date.now();
+      return store.filter((a) => a.status === where.status && (where.expiresAt ? a.expiresAt && a.expiresAt.getTime() < now : true));
+    }),
+    findOne: vi.fn(async ({ where }: any) => store.find((a) => a.id === where.id) ?? null),
+    save: vi.fn(async (a: any) => {
+      const i = store.findIndex((x) => x.id === a.id);
+      if (i >= 0) store[i] = a;
+      else store.push(a);
+      return a;
+    }),
+  };
+  const assignments = { save: vi.fn(async (a: any) => a) };
+  const sync = { provision: vi.fn(async () => {}), revoke: vi.fn(async () => {}) };
+  const audit = { record: vi.fn(async () => {}) };
+  const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any);
+  return { svc, store, assignment, sync, audit };
+}
+
+describe('ActivationService — S034 auto-expiry + deactivation (IGA-07, ADR-018)', () => {
+  it('sweepExpired closes an expired window → revoke + expired + assignment back to eligible', async () => {
+    const { svc, store, assignment, sync, audit } = buildSweep();
+    store.push({ id: 'act-1', assignmentId: ASG_ID, activatedBy: USER, status: 'active', expiresAt: new Date(Date.now() - 1000), assignment });
+    await svc.sweepExpired();
+    expect(sync.revoke).toHaveBeenCalledTimes(1);
+    expect(store[0].status).toBe('expired');
+    expect(assignment.status).toBe('eligible'); // eligibility persists, not revoked
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'activation.expired' }));
+  });
+
+  it('sweepExpired leaves a not-yet-expired window untouched', async () => {
+    const { svc, store, sync } = buildSweep();
+    store.push({ id: 'act-1', assignmentId: ASG_ID, status: 'active', expiresAt: new Date(Date.now() + 3600_000) });
+    await svc.sweepExpired();
+    expect(sync.revoke).not.toHaveBeenCalled();
+    expect(store[0].status).toBe('active');
+  });
+
+  it('a failed revoke leaves the window active so the next sweep retries (no stuck window)', async () => {
+    const { svc, store, assignment, sync } = buildSweep();
+    sync.revoke.mockRejectedValueOnce(new Error('authentik down'));
+    store.push({ id: 'act-1', assignmentId: ASG_ID, status: 'active', expiresAt: new Date(Date.now() - 1000), assignment });
+    await svc.sweepExpired();
+    expect(store[0].status).toBe('active'); // NOT marked expired
+    expect(assignment.status).toBe('active'); // not flipped
+  });
+
+  it('deactivate ends the user own active window early', async () => {
+    const { svc, store, assignment, sync } = buildSweep();
+    store.push({ id: '11111111-2222-3333-4444-555555555555', assignmentId: ASG_ID, activatedBy: USER, status: 'active', assignment });
+    const a = await svc.deactivate(USER, '11111111-2222-3333-4444-555555555555');
+    expect(a.status).toBe('cancelled');
+    expect(sync.revoke).toHaveBeenCalledTimes(1);
+    expect(assignment.status).toBe('eligible');
+  });
+
+  it('deactivate 403s someone else activation', async () => {
+    const { svc, store, assignment } = buildSweep();
+    store.push({ id: '11111111-2222-3333-4444-555555555555', assignmentId: ASG_ID, activatedBy: USER, status: 'active', assignment });
+    await expect(svc.deactivate('999999', '11111111-2222-3333-4444-555555555555')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('deactivate 409s a window that is not active', async () => {
+    const { svc, store, assignment } = buildSweep();
+    store.push({ id: '11111111-2222-3333-4444-555555555555', assignmentId: ASG_ID, activatedBy: USER, status: 'expired', assignment });
+    await expect(svc.deactivate(USER, '11111111-2222-3333-4444-555555555555')).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('deactivate 404s an unknown activation', async () => {
+    const { svc } = buildSweep();
+    await expect(svc.deactivate(USER, '00000000-0000-0000-0000-000000000000')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('deactivate surfaces a revoke failure as 503 (window stays active)', async () => {
+    const { svc, store, assignment, sync } = buildSweep();
+    sync.revoke.mockRejectedValueOnce(new Error('authentik down'));
+    store.push({ id: '11111111-2222-3333-4444-555555555555', assignmentId: ASG_ID, activatedBy: USER, status: 'active', assignment });
+    await expect(svc.deactivate(USER, '11111111-2222-3333-4444-555555555555')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(store[0].status).toBe('active');
   });
 });
