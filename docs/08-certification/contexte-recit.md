@@ -66,6 +66,45 @@ provisioning des groupes Authentik → **audit inaltérable**. Autour : cycle de
 externes, comptes de service, et le **PIM juste-à-temps**. Principe : **Authentik applique ; ktayl-IAM
 gouverne.**
 
+## Genèse — pourquoi maintenant
+
+**Le symptôme déclencheur.** Le besoin n'est pas né d'une théorie mais d'un **symptôme concret** : le
+portail **Homer** laissait tout le monde voir tous les outils. On a corrigé le visible (deux portails
+*group-gated*), mais ça a révélé le **vrai problème** : il n'y avait **aucune gouvernance** des accès.
+
+**Pourquoi maintenant.** Trois raisons convergent : (1) l'IS a atteint une taille où le « tout le monde
+voit tout » devient un **risque d'audit** (ACPR / DORA) ; (2) le modèle **BYOD / zéro-trust** fait de
+l'identité le **seul** périmètre — le contrôle d'accès devient donc *le* contrôle critique ; (3) c'est la
+brique qui manquait pour rendre l'IS **auditable**.
+
+**Comment ça s'est déroulé** (par tranches, du socle au privilégié) :
+
+| Étape | Ce qui a été livré |
+|---|---|
+| Symptôme **Homer** | correctif deux-portails → révèle le besoin de gouvernance |
+| **v1 — socle** | catalogue applications/rôles, demande, four-eyes, provisioning, audit |
+| **v2 — multi-utilisateur** | login réel, modèle de rôles |
+| **v3 — cycle de vie JML** | arrivée / mutation / départ, provisioning complet (matricule, mailbox) |
+| **v4 — comptes de service** | identités machine gouvernées |
+| **IGA-07 externes** | collaborateurs externes (sponsor + Security, expiry) |
+| **IGA-07 PIM** | accès privilégié juste-à-temps (dernier épic livré) |
+
+## Les personas du récit
+
+Mettre des visages sur l'histoire — qui sont les acteurs et ce qu'ils attendent :
+
+| Persona | Rôle dans l'histoire | Ce qu'il/elle attend |
+|---|---|---|
+| **Direction de l'IS** (commanditaire) | fixe le besoin, finance, valide | une gouvernance conforme et auditable |
+| **RSSI** | porte les exigences de sécurité | moindre privilège, four-eyes, audit — non négociables |
+| **Auditeur ACPR** | contrôle les accès | prouver *qui a quoi, qui a validé*, zéro accès dormant |
+| **IT / Admin** | gouverne au quotidien | un **point unique** octroyer/révoquer, fin du manuel |
+| **Employé** (ex. Sophie) | demande un accès | self-service simple, suivre sa demande |
+| **Manager / Role owner** | approuve | valider **vite et sûrement** (four-eyes) |
+| **Développeur** (ex. Marc) | besoin d'admin **ponctuel** | l'activer **juste-à-temps**, pas de *standing admin* |
+| **Partant** (leaver) | quitte l'organisation | ses accès **révoqués automatiquement** |
+| **Authentik / ERPNext** (systèmes) | IdP + source RH | rester la **source de vérité**, jamais contournés |
+
 ## Les deux couches (à ne jamais confondre)
 
 | Couche | Ce que c'est | Rôle |
@@ -206,6 +245,21 @@ Ce que le jury teste souvent **en premier** — la légitimité du projet lui-m�
 | **Who-has-what** | La vue **« qui a accès à quoi »** — la preuve d'audit exportable. |
 | **DORA** | *Digital Operational Resilience Act* — **résilience opérationnelle numérique** du secteur financier (UE). |
 | **ACPR** | Autorité de contrôle prudentiel et de résolution — **régulateur des assureurs français** (Banque de France). |
+
+## Du récit aux 4 blocs (RNCP39583)
+
+Le même projet raconte les **quatre blocs** du titre — le récit est le fil conducteur, chaque bloc en
+prouve une facette :
+
+| Facette du récit | Bloc défendu | Épreuve | Compétences |
+|---|---|---|---|
+| **Cadrer** le besoin : contexte régulé & souverain, parties prenantes, faisabilité, build vs buy, risques, charge, budget, architecture | **Bloc 1 — Cadrer** | 🎤 oral 45' | C1.1 → C1.6 |
+| **Concevoir & développer** : architecture, prototype, tests, OWASP, RGAA, versioning, recette, bogues, manuels **+ le code** | **Bloc 2 — Concevoir** | 📄 écrit 30 p + code | C2.1 → C2.4 |
+| **Coordonner & piloter** : méthodo BMAD, planning/sprints, suivi & indicateurs, arbitrages, management, comptes rendus **+ démo live** | **Bloc 3 — Coordonner** | 🎤 oral 45' + démo | C3.1 → C3.4 |
+| **Maintenir** : dépendances, supervision, anomalies, correctifs, recommandations, journal des versions, support | **Bloc 4 — MCO** | 📄 écrit 20 p | C4.1 → C4.3 |
+
+→ Un **seul récit cohérent** traverse les quatre épreuves : c'est ce qui donne au jury le sentiment d'un
+projet maîtrisé de bout en bout, pas de quatre dossiers juxtaposés.
 
 ## Où ce récit est décliné
 
