@@ -16,7 +16,9 @@ L'analyse fonctionnelle est conduite par un **découpage en epics → fonctionna
 arbre fonctionnel + user stories, outillé par le backlog GitHub). Chaque fonction est **caractérisée**
 (principale / secondaire / complémentaire) et estimée en **jour-homme (j/h)**.
 
-## 2. Diagramme de fonctionnalités (arbre fonctionnel)
+## 2. Diagrammes fonctionnels (arbre + cas d'utilisation)
+
+### 2.1 Arbre fonctionnel
 
 ```mermaid
 flowchart TD
@@ -38,6 +40,14 @@ flowchart TD
     F4 --> F4a["vue par user / par app"]
     F4 --> F4b["audit append-only + export"]
 ```
+
+### 2.2 Diagramme de cas d'utilisation (UML)
+
+Vue **UML** complémentaire : elle relie les **acteurs** (cf. [parties prenantes](./parties-prenantes.md))
+aux **fonctions** du système, et distingue les **acteurs secondaires** (systèmes : Authentik pour le
+provisioning, ERPNext HR pour la résolution du manager).
+
+![Diagramme de cas d'utilisation (UML) de ktayl-IAM](./img/diagram-use-case.png)
 
 ## 3. Recensement, hiérarchisation & charge (jour-homme)
 
@@ -85,12 +95,44 @@ développe que la **gouvernance**.
 - Un **stepper** rend lisible l'état d'une demande à chaque leg (manager / role owner).
 - **Web-first / responsive** (BYOD), accessibilité **RGAA** visée dès la conception (gate axe en CI).
 
-## 6. Couverture de la compétence C1.4.1 (grille)
+## 6. Périmètre (inclusions / exclusions)
+
+Un cahier des charges délimite explicitement le périmètre :
+
+| Dans le périmètre v1 | Hors périmètre v1 |
+|---|---|
+| Catalogue applications + rôles | Certification d'accès (IGA-03) → itération |
+| Demande → double approbation (four-eyes) | SCIM vers apps métier (IGA-04) → itération |
+| Provisioning Authentik + réconciliation | SoD / combinaisons toxiques (IGA-05) → itération |
+| Who-has-what + audit + export | PIM / accès juste-à-temps (IGA-07) → itération |
+| Gouvernance de Homer + 3 applications | Accès conditionnel / MFA risk-based (IGA-08) → itération |
+
+**Exclusions dures** (jamais dans ce produit) : ré-implémentation de l'authentification (déléguée à
+Authentik), autorisation au niveau *donnée* **à l'intérieur** des applications, portail public (admin-first).
+
+## 7. Exigences non-fonctionnelles (NFR)
+
+Un CDCF complet précise aussi le **non-fonctionnel**. Extrait du registre NFR — la plateforme octroie des
+accès, donc **sécurité et correction dominent** :
+
+| Domaine | Exigence | Cible |
+|---|---|---|
+| Sécurité | login SSO + MFA, admin/approbateur uniquement | pas d'application publique |
+| Sécurité | double approbation imposée **côté serveur**, pas d'auto-approbation | 100 % des octrois |
+| Sécurité | jeton Authentik à **moindre privilège** (ESO→Vault) | aucun secret en Git |
+| Disponibilité | **pas de couplage au chemin de connexion** | les accès déjà octroyés survivent à une panne |
+| Disponibilité | latence d'octroi après les 2 approbations | < 10 s |
+| Correction | sync **idempotent** (un octroi = une appartenance) | aucune appartenance perdue |
+| Données | sauvegarde de la base d'assignations | RPO ≤ 24 h, restauration testée |
+| Observabilité | métriques demandes / octrois / dérives | → Prometheus / Grafana |
+| Coût | une petite API + UI + PostgreSQL, dans le quota | aucune dépense cloud |
+
+## 8. Couverture de la compétence C1.4.1 (grille)
 
 | Critère d'acquisition | Où c'est démontré |
 |---|---|
-| Fonctions recensées, caractérisées, ordonnées, hiérarchisées | §2 (arbre) + §3 (niveau principale/secondaire/complémentaire) |
+| Fonctions recensées, caractérisées, ordonnées, hiérarchisées | §2 (arbre + cas d'utilisation) + §3 (niveau principale/secondaire/complémentaire) |
 | Charge exprimée en jour-homme | §3 (colonne charge + total ≈ 84 j/h) |
-| Outil d'analyse fonctionnelle explicité | §1 (arbre fonctionnel + user stories) |
+| Outil d'analyse fonctionnelle explicité | §1 (arbre fonctionnel + user stories) + §2.2 (cas d'utilisation UML) |
 | Couverture technique argumentée | §4 |
 | Expérience utilisateur prise en compte | §5 |

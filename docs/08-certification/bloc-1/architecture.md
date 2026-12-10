@@ -56,6 +56,14 @@ qu'un diagramme UML de déploiement pour un auditoire mixte (client + technique)
 **Point clé :** la plateforme est **hors du chemin de connexion** — elle *décide et provisionne*, Authentik
 *applique*. Si la plateforme tombe, les accès déjà octroyés fonctionnent toujours.
 
+### Flux dynamique : la double approbation (diagramme d'activité)
+
+Vue **comportementale** du flux de gouvernance central — la **double approbation (four-eyes)** : les deux
+legs (manager + role owner) sont **indépendants** ; **un seul refus** rejette la demande ; le provisioning
+Authentik n'a lieu **qu'après les deux approbations** (jamais sur une seule), et pas d'auto-approbation.
+
+![Diagramme d'activité du workflow de double approbation (four-eyes)](./img/diagram-four-eyes-activity.png)
+
 ## 5. Pourquoi un seam n8n plutôt qu'une intégration directe
 
 L'écriture vers ERPNext passe **délibérément par n8n** (émission d'un événement), et **non par un appel
