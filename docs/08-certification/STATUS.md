@@ -17,10 +17,10 @@ non-acquise → bloc raté).
 **Validation :** un bloc est validé si **≥ 50 % des compétences acquises ET aucune éliminatoire manquante**. Certification = 4 blocs validés.
 
 ## 🎯 Prochaine étape immédiate
-> **Blocs 2 ET 4 TERMINÉS.** **Bloc 1 (Cadrer)** : les **11 artefacts de cadrage + le script oral + le
-> dossier de cadrage .docx** sont faits ; reste le **deck PowerPoint** (mis en pause par choix du
-> propriétaire — à assembler quand tous les artefacts/développements seront finis, avec captures vidéo
-> Playwright des workflows). Prochain bloc restant : **Bloc 3 — Coordonner & piloter** (oral + démo live).
+> **Les 4 blocs ont leur contenu produit.** Blocs **2 et 4 terminés** (dossiers écrits). Blocs **1 et 3**
+> (oraux) : **artefacts + scripts + dossiers .docx faits** ; reste, pour chacun, le **deck PowerPoint**
+> (en pause — à assembler quand le dev sera complet, avec **captures vidéo Playwright** des workflows) et
+> la **répétition orale** (+ la **démo live** pour le Bloc 3). Dev restant : notifications mail #63/#64.
 
 ## Vue d'ensemble
 
@@ -28,7 +28,7 @@ non-acquise → bloc raté).
 |---|---|---|---|
 | **1 — Cadrer** | 🎤 Oral 45' + support | 5 → **tous faits** | 🟦 artefacts + script + dossier .docx ✅ ; **deck en pause** |
 | **2 — Concevoir & développer** | 📄 Écrit 30 p + code | 4 → **tous faits** | ✅ terminé (dossier #17) |
-| **3 — Coordonner & piloter** | 🎤 Oral 45' + démo | 3 | ⬜ non démarré |
+| **3 — Coordonner & piloter** | 🎤 Oral 45' + démo | 3 → **tous faits** | 🟦 artefacts + script + dossier .docx ✅ ; **deck + démo à répéter** |
 | **4 — MCO** | 📄 Écrit 20 p | 3 → **tous faits** | ✅ terminé (dossier #34) |
 
 ---
@@ -79,19 +79,23 @@ propriétaire) → à assembler avec captures **vidéo Playwright** des workflow
 
 ---
 
-## Bloc 3 — Coordonner & piloter 🎤 *(non démarré)*
+## Bloc 3 — Coordonner & piloter 🎤
 
-| Compétence | ⛔ | Livrable attendu | Statut |
-|---|:--:|---|---|
-| C3.1 Planifier (méthodo + planning + ressources) | ⛔ | méthodo BMAD + planning + board #17 | ⬜ |
-| C3.2.1 Piloter l'avancement (outil + indicateurs) | ⛔ | board + indicateurs | ⬜ |
-| C3.2.2 Arbitrages | | cas d'arbitrage (ex. ADR-006) | ⬜ |
-| C3.3.1 Piloter l'équipe (management, handicap, multiculturel) | | style managérial + outils | ⬜ |
-| C3.3.2 Besoins en compétences + plan de dev | | grille + plan | ⬜ |
-| C3.4.1 Comptes rendus + points de validation + satisfaction | | CR + indicateurs | ⬜ |
-| C3.4.2 Démonstration | ⛔ | démo live du logiciel | ⬜ |
+| Compétence | ⛔ | Livrable | Issue | Statut |
+|---|:--:|---|---|---|
+| C3.1 Planifier (méthodo + planning + ressources + RACI) | ⛔ | [planification](./bloc-3/planification.md) | #68 | ✅ |
+| C3.2.1 Piloter l'avancement (outil + tableaux de bord) | ⛔ | [pilotage-suivi](./bloc-3/pilotage-suivi.md) | #69 | ✅ |
+| C3.2.2 Arbitrages | | [arbitrage](./bloc-3/arbitrage.md) (NATS vs webhook + ADR) | #70 | ✅ |
+| C3.3.1 Piloter l'équipe (management, handicap, multiculturel) | | [management-equipe](./bloc-3/management-equipe.md) | #71 | ✅ |
+| C3.3.2 Besoins en compétences + plan de dev | | [competences-plan](./bloc-3/competences-plan.md) | #72 | ✅ |
+| C3.4.1 Comptes rendus + points de validation + satisfaction | | [comptes-rendus](./bloc-3/comptes-rendus.md) | #73 | ✅ |
+| C3.4.2 Démonstration | ⛔ | [demonstration](./bloc-3/demonstration.md) (script) | #74 | ✅ |
+| — Deck + script oral 45' + répétition (démo) | | [script-oral](./bloc-3/script-oral.md) ✅ · deck `.pptx` **en pause** | #75 | 🟦 script fait, deck en attente |
+| — Dossier de pilotage (support) | | `certificationdoc/Dossier-Bloc3-ktayl-iam.docx` | — | ✅ |
 
-**+ à prévoir :** deck + script de démo + checklist de répétition. **Cadrage** : l'IS ktayl-solution = commanditaire, les 15 rôles = équipe simulée.
+**Éliminatoires 3/3 ✅** (C3.1, C3.2.1, C3.4.2). **Cadrage** : l'IS ktayl-solution = commanditaire, les 15
+rôles = équipe simulée (le candidat les incarne). **À prévoir** : deck PowerPoint (en pause) + **répétition
+de la démo live** sur l'environnement déployé.
 
 ---
 
