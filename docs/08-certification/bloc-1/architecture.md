@@ -56,7 +56,26 @@ qu'un diagramme UML de déploiement pour un auditoire mixte (client + technique)
 **Point clé :** la plateforme est **hors du chemin de connexion** — elle *décide et provisionne*, Authentik
 *applique*. Si la plateforme tombe, les accès déjà octroyés fonctionnent toujours.
 
-## 5. Réponse aux exigences et aux contraintes
+## 5. Pourquoi un seam n8n plutôt qu'une intégration directe
+
+L'écriture vers ERPNext passe **délibérément par n8n** (émission d'un événement), et **non par un appel
+direct** depuis le code de ktayl-IAM. Ce n'est pas un détail d'implémentation mais un **choix
+d'architecture** justifié par quatre raisons :
+
+| # | Raison | Ce qu'une intégration directe coûterait |
+|---|---|---|
+| 1 | **Frontière de responsabilité** | ktayl-IAM est la plateforme de **gouvernance des accès**, pas un connecteur RH. Un client ERPNext *dans* IAM en ferait une source de vérité RH qu'il n'est pas (règle : IAM écrit son propre plan, jamais ERPNext). |
+| 2 | **Sécurité / surface d'attaque** | IAM est une **cible de haute valeur** (il octroie des accès). Y loger un **identifiant ERPNext + un egress** vers la RH/finance élargirait sa surface : une compromission d'IAM donnerait aussi ERPNext. Avec n8n, le secret ERPNext **ne vit pas** dans le composant critique. |
+| 3 | **Résilience / découplage** | Un appel **direct et synchrone** rendrait le chemin d'IAM dépendant de la **disponibilité d'ERPNext**. L'**événement asynchrone** découple : IAM émet et continue ; n8n consomme quand il peut (idempotence + retry). |
+| 4 | **Évolutivité** | Le **contrat stable est l'événement** : n8n peut être remplacé plus tard par une brique d'intégration gouvernée **sans toucher à IAM**. Le mapping est low-code (éditer le workflow, pas redéployer IAM). On *compose* un pattern déjà en place (ERPNext↔n8n par webhook), on ne rebâtit pas. |
+
+**Compromis assumé.** n8n ajoute une pièce mobile de plus et impose de **sécuriser le seam** : l'événement
+est **signé (HMAC)** et le writeback passe par un endpoint **gardé par clé de service** (fail-closed). Le
+gain (frontière nette, moindre surface d'attaque, découplage) dépasse ce coût. **Déclencheur de
+révision :** des intégrations transactionnelles fortes ou nombreuses justifieraient une brique
+d'intégration dédiée — **le contrat événementiel, lui, ne changerait pas**.
+
+## 6. Réponse aux exigences et aux contraintes
 
 | Qualité | Comment l'architecture y répond |
 |---|---|
@@ -66,11 +85,11 @@ qu'un diagramme UML de déploiement pour un auditoire mixte (client + technique)
 | **Adaptée à l'infra** | conteneur unique + une PostgreSQL, rentre dans le quota self-hosted |
 | **Impact environnemental** | empreinte minimale (pas de serveur dédié, image unique, pas d'agent sur poste) |
 
-## 6. Couverture de la compétence C1.5 (grille)
+## 7. Couverture de la compétence C1.5 (grille)
 
 | Critère d'acquisition | Où c'est démontré |
 |---|---|
 | Architecture schématisée et légendée ; formalisme justifié | §1 + §2 (C4 légendé) |
-| Répond aux exigences PP + contraintes ; adaptée au système et à l'infra | §5 |
-| Interactions SI explicitées | §3 + §4 |
-| Maintenable / sécurisée / extensible ; impact environnemental | §5 |
+| Répond aux exigences PP + contraintes ; adaptée au système et à l'infra | §6 |
+| Interactions SI explicitées + **choix d'intégration argumenté** | §3 + §4 + §5 (seam n8n) |
+| Maintenable / sécurisée / extensible ; impact environnemental | §6 |
