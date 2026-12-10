@@ -756,6 +756,23 @@ JIT windows. Path B/C → full L0–L4 + the live QA gate before prod. *Rejected
 no expiry" (that's the status quo); a separate PAM product (contradicts ADR-006 custom-build + the self-hosted
 scale).
 
+### Refinement (IGA-07 BMAD planning, 2026-12-10)
+Elaborated into a document-first BMAD set (nothing built yet): [PRD](../../01-product/iga-07-pim-prd.md) ·
+[Architecture](../iga-07-pim-architecture.md) · [Sprint plan](../../05-delivery/iga-07-pim-sprint-plan.md).
+- **Model.** `role.privileged` + an **activation policy** (`activation_max_hours`,
+  `activation_requires_approval`, `activation_requires_mfa`); `assignment.status` gains **`eligible`** (no
+  standing membership); a new **`activation`** entity holds the window (reason, started/expires, status,
+  approver, step-up).
+- **Expiry = DRY reuse of the ADR-014 sweep** — add a query `activation active AND expires_at < now()` that
+  shares the existing `revokeAccess` path; a privileged window (hours) runs on a **tighter cadence** than the
+  daily leaver branch.
+- **Approval/MFA are fail-closed** (unresolved → nothing provisioned); approval reuses the ADR-007 four-eyes
+  (no self-approval); step-up MFA is an Authentik flow (ADR-019), not re-implemented.
+- **Drift.** A standing membership in a JIT role group (no active activation) is flagged + removed by reconcile.
+- **Threats added:** T12 over-long window (server cap), T13 self-approve (SoD), T14 repudiation (reason +
+  audit), T15 out-of-band standing grant (reconcile), T16 expiry failure (idempotent sweep + reconcile backstop).
+Stories **S031–S037** (Path B). Status stays **Proposed** pending owner review of this planning set.
+
 ## ADR-019 — Conditional Access: Authentik-orchestrated, tier-bound {#adr-019}
 **Status: Proposed** (2026-12-04, epic IGA-08). From the IAM reference-model gap analysis (Workflow 2 /
 Identity Protection).
