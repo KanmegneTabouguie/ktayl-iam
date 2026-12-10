@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -11,6 +12,9 @@ import { ActivationService } from './activation.service.js';
 const ROLE_ID = 'aaaaaaaa-1111-1111-1111-111111111111';
 const ASG_ID = 'asg-1';
 const USER = '900009';
+const OWNER = '900003';
+const BACKUP = '900001';
+const ACT_ID = '11111111-2222-3333-4444-555555555555';
 
 function build(roleOverrides: Record<string, unknown> = {}, opts: { eligible?: boolean } = {}) {
   const eligible = opts.eligible ?? true;
@@ -54,7 +58,8 @@ function build(roleOverrides: Record<string, unknown> = {}, opts: { eligible?: b
   };
   const sync = { provision: vi.fn(async () => {}), revoke: vi.fn(async () => {}) };
   const audit = { record: vi.fn(async () => {}) };
-  const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any);
+  const config = { get: () => ({ fallbackApprover: BACKUP }) };
+  const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any, config as any);
   return { svc, assignment, activationsStore, sync, audit };
 }
 
@@ -137,7 +142,8 @@ function buildSweep() {
   const assignments = { save: vi.fn(async (a: any) => a) };
   const sync = { provision: vi.fn(async () => {}), revoke: vi.fn(async () => {}) };
   const audit = { record: vi.fn(async () => {}) };
-  const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any);
+  const config = { get: () => ({ fallbackApprover: BACKUP }) };
+  const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any, config as any);
   return { svc, store, assignment, sync, audit };
 }
 
@@ -198,8 +204,107 @@ describe('ActivationService — S034 auto-expiry + deactivation (IGA-07, ADR-018
   it('deactivate surfaces a revoke failure as 503 (window stays active)', async () => {
     const { svc, store, assignment, sync } = buildSweep();
     sync.revoke.mockRejectedValueOnce(new Error('authentik down'));
-    store.push({ id: '11111111-2222-3333-4444-555555555555', assignmentId: ASG_ID, activatedBy: USER, status: 'active', assignment });
-    await expect(svc.deactivate(USER, '11111111-2222-3333-4444-555555555555')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    store.push({ id: ACT_ID, assignmentId: ASG_ID, activatedBy: USER, status: 'active', assignment });
+    await expect(svc.deactivate(USER, ACT_ID)).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(store[0].status).toBe('active');
+  });
+});
+
+// ── S033 — activation approval + step-up MFA gate ───────────────────────────────────────────────
+function buildApproval(roleOverrides: Record<string, unknown> = {}) {
+  const role: any = {
+    id: 'role-1',
+    name: 'admin',
+    owner: OWNER,
+    privileged: true,
+    activationMaxHours: 8,
+    activationRequiresApproval: true,
+    activationRequiresMfa: false,
+    application: { name: 'Platform' },
+    ...roleOverrides,
+  };
+  const assignment: any = { id: ASG_ID, userId: USER, roleId: ROLE_ID, status: 'eligible', role };
+  const activation: any = { id: ACT_ID, assignmentId: ASG_ID, activatedBy: USER, reason: 'x', requestedHours: 2, status: 'pending', approvedBy: null, stepUpVerified: false, assignment };
+  const store = [activation];
+  const activations = {
+    findOne: vi.fn(async ({ where }: any) => store.find((a) => a.id === where.id) ?? null),
+    save: vi.fn(async (a: any) => {
+      const i = store.findIndex((x) => x.id === a.id);
+      if (i >= 0) store[i] = a;
+      else store.push(a);
+      return a;
+    }),
+  };
+  const assignments = { save: vi.fn(async (a: any) => a) };
+  const sync = { provision: vi.fn(async () => {}), revoke: vi.fn(async () => {}) };
+  const audit = { record: vi.fn(async () => {}) };
+  const config = { get: () => ({ fallbackApprover: BACKUP }) };
+  const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any, config as any);
+  return { svc, role, activation, assignment, sync, audit };
+}
+
+describe('ActivationService — S033 approval + step-up (IGA-07, ADR-018)', () => {
+  it('the role owner approving a pending activation opens the window + provisions', async () => {
+    const { svc, activation, assignment, sync } = buildApproval();
+    const a = await svc.approveActivation(OWNER, ACT_ID, true);
+    expect(a.approvedBy).toBe(OWNER);
+    expect(activation.status).toBe('active');
+    expect(assignment.status).toBe('active');
+    expect(sync.provision).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses self-approval (the activator cannot approve their own activation)', async () => {
+    const { svc } = buildApproval();
+    await expect(svc.approveActivation(USER, ACT_ID, true)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses a non-designated approver', async () => {
+    const { svc, sync } = buildApproval();
+    await expect(svc.approveActivation('900077', ACT_ID, true)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(sync.provision).not.toHaveBeenCalled();
+  });
+
+  it('when the owner IS the activator, the backup approver is designated', async () => {
+    const { svc, activation } = buildApproval({ owner: USER });
+    await expect(svc.approveActivation(USER, ACT_ID, true)).rejects.toBeInstanceOf(ForbiddenException); // self
+    const a = await svc.approveActivation(BACKUP, ACT_ID, true);
+    expect(a.approvedBy).toBe(BACKUP);
+    expect(activation.status).toBe('active');
+  });
+
+  it('a denial cancels the activation and provisions nothing', async () => {
+    const { svc, activation, sync } = buildApproval();
+    const a = await svc.approveActivation(OWNER, ACT_ID, false, 'too risky');
+    expect(a.status).toBe('cancelled');
+    expect(activation.status).toBe('cancelled');
+    expect(sync.provision).not.toHaveBeenCalled();
+  });
+
+  it('400s approving a role that does not require approval', async () => {
+    const { svc } = buildApproval({ activationRequiresApproval: false });
+    await expect(svc.approveActivation(OWNER, ACT_ID, true)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('is fail-closed: approval alone does NOT open a role that also requires step-up MFA', async () => {
+    const { svc, activation, sync } = buildApproval({ activationRequiresMfa: true });
+    await svc.approveActivation(OWNER, ACT_ID, true);
+    expect(activation.status).toBe('pending'); // still gated on MFA (SEC-P5)
+    expect(sync.provision).not.toHaveBeenCalled();
+    const a = await svc.verifyStepUp(USER, ACT_ID);
+    expect(a.status).toBe('active');
+    expect(sync.provision).toHaveBeenCalledTimes(1);
+  });
+
+  it('step-up by the activator opens an MFA-only gated activation', async () => {
+    const { svc, activation, sync } = buildApproval({ activationRequiresApproval: false, activationRequiresMfa: true });
+    const a = await svc.verifyStepUp(USER, ACT_ID);
+    expect(a.stepUpVerified).toBe(true);
+    expect(activation.status).toBe('active');
+    expect(sync.provision).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a step-up for someone else activation', async () => {
+    const { svc } = buildApproval({ activationRequiresApproval: false, activationRequiresMfa: true });
+    await expect(svc.verifyStepUp('900077', ACT_ID)).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

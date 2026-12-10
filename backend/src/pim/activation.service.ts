@@ -9,8 +9,10 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, LessThan, Repository } from 'typeorm';
+import type { AppConfig } from '../config/configuration.js';
 import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { Role } from '../catalog/entities/role.entity.js';
 import { AuditService } from '../catalog/audit.service.js';
@@ -28,7 +30,9 @@ const HOUR_MS = 3_600_000;
 @Injectable()
 export class ActivationService {
   private readonly log = new Logger(ActivationService.name);
+  private readonly backupApprover: string;
 
+  // eslint-disable-next-line max-params -- NestJS DI constructor (injected dependencies)
   constructor(
     @InjectRepository(Activation)
     private readonly activations: Repository<Activation>,
@@ -36,7 +40,10 @@ export class ActivationService {
     private readonly assignments: Repository<Assignment>,
     private readonly sync: SyncService,
     private readonly audit: AuditService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.backupApprover = config.get<AppConfig['directory']>('directory')!.fallbackApprover;
+  }
 
   /**
    * Activate a privileged role the caller is **eligible** for. Server-enforced: eligibility (403),
@@ -100,28 +107,106 @@ export class ActivationService {
     return pending;
   }
 
-  /** Non-gated happy path: open the window + provision the Authentik membership (reuse S005). */
+  /** Non-gated happy path: create the activation then open the window immediately. */
   private async openWindow(assignment: Assignment, actor: string, reason: string, hours: number): Promise<Activation> {
+    const activation = await this.activations.save(
+      this.activations.create({ assignmentId: assignment.id, activatedBy: actor, reason, requestedHours: hours, status: 'pending' }),
+    );
+    activation.assignment = assignment;
+    await this.openWindowFor(activation);
+    return activation;
+  }
+
+  /**
+   * Open (or resume-after-gate) a window for an activation: set `started/expires`, flip the assignment to
+   * `active`, and provision the Authentik membership (reuse S005). Used by the happy path (S032) and by
+   * S033 once the approval + step-up gates clear.
+   */
+  private async openWindowFor(activation: Activation): Promise<void> {
+    const assignment = activation.assignment;
     const role = assignment.role;
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + hours * HOUR_MS);
+    const expiresAt = new Date(now.getTime() + activation.requestedHours * HOUR_MS);
+    activation.status = 'active';
+    activation.startedAt = now;
+    activation.expiresAt = expiresAt;
+    await this.activations.save(activation);
     assignment.status = 'active';
-    assignment.grantedBy = `pim:activation:${actor}`;
+    assignment.grantedBy = `pim:activation:${activation.activatedBy}`;
     assignment.syncedAt = null;
     await this.assignments.save(assignment);
-    const activation = await this.activations.save(
-      this.activations.create({ assignmentId: assignment.id, activatedBy: actor, reason, requestedHours: hours, status: 'active', startedAt: now, expiresAt }),
-    );
     // best-effort provision (a failed sync leaves it pending-sync → reconcile heals it, AVL-3).
     await this.sync.provision(assignment).catch((e) => {
       this.log.warn(`activation ${activation.id}: provision failed (will reconcile): ${String(e)}`);
     });
-    await this.audit.record({ actor, action: 'activation.activated', entityType: 'activation', entityId: activation.id, detail: {
+    await this.audit.record({ actor: activation.activatedBy, action: 'activation.activated', entityType: 'activation', entityId: activation.id, detail: {
       role: `${role.application.name} / ${role.name}`,
-      hours,
+      hours: activation.requestedHours,
       expiresAt: expiresAt.toISOString(),
     } });
+  }
+
+  /** Open the window if every required gate (approval, step-up MFA) is cleared; otherwise stay pending. */
+  private async maybeOpen(activation: Activation): Promise<void> {
+    const role = activation.assignment.role;
+    if (role.activationRequiresApproval && !activation.approvedBy) return; // wait for the approval (SEC-P5)
+    if (role.activationRequiresMfa && !activation.stepUpVerified) return; // wait for the step-up (ADR-019)
+    await this.openWindowFor(activation);
+  }
+
+  /**
+   * S033 — a designated approver decides a pending activation (ADR-007 four-eyes, no self-approval). On
+   * approval the window opens once every gate clears (SEC-P5 fail-closed); a denial cancels it.
+   */
+  async approveActivation(approver: string, activationId: string, approved: boolean, comment?: string): Promise<Activation> {
+    const activation = await this.loadPending(activationId);
+    const role = activation.assignment.role;
+    if (!role.activationRequiresApproval) throw new BadRequestException('this activation does not require approval');
+    this.assertDesignatedApprover(activation, role, approver);
+    if (!approved) {
+      activation.status = 'cancelled';
+      await this.activations.save(activation);
+      await this.audit.record({ actor: approver, action: 'activation.denied', entityType: 'activation', entityId: activation.id, detail: { comment: comment ?? null } });
+      return activation;
+    }
+    activation.approvedBy = approver;
+    await this.activations.save(activation);
+    await this.audit.record({ actor: approver, action: 'activation.approved', entityType: 'activation', entityId: activation.id, detail: { comment: comment ?? null } });
+    await this.maybeOpen(activation);
     return activation;
+  }
+
+  /**
+   * S033 — mark the step-up MFA satisfied for the caller's own pending activation, then open if cleared.
+   * TODO(ADR-019 / IGA-08): verify a FRESH Authentik step-up challenge here; today it records the
+   * step-up for the authenticated session (the gate structure is real; the Authentik proof lands with ADR-019).
+   */
+  async verifyStepUp(actor: string, activationId: string): Promise<Activation> {
+    const activation = await this.loadPending(activationId);
+    if (activation.activatedBy !== actor) throw new ForbiddenException('you can only complete step-up for your own activation');
+    activation.stepUpVerified = true;
+    await this.activations.save(activation);
+    await this.audit.record({ actor, action: 'activation.stepup_verified', entityType: 'activation', entityId: activation.id, detail: {} });
+    await this.maybeOpen(activation);
+    return activation;
+  }
+
+  /** Load a `pending` activation with its assignment + role, or throw. */
+  private async loadPending(activationId: string): Promise<Activation> {
+    const activation = await this.activations.findOne({
+      where: { id: activationId },
+      relations: { assignment: { role: { application: true } } },
+    });
+    if (!activation) throw new NotFoundException(`activation ${activationId} not found`);
+    if (activation.status !== 'pending') throw new ConflictException(`activation is ${activation.status} and is no longer pending`);
+    return activation;
+  }
+
+  /** The approver must be the role owner (or the backup when the owner is the activator) — never the activator. */
+  private assertDesignatedApprover(activation: Activation, role: Role, approver: string): void {
+    if (approver === activation.activatedBy) throw new ForbiddenException('no self-approval: you cannot approve your own activation');
+    const expected = role.owner && role.owner !== activation.activatedBy ? role.owner : this.backupApprover;
+    if (approver !== expected) throw new ForbiddenException('you are not the designated approver for this activation');
   }
 
   /** The caller's activations (newest first) with a computed remaining time for live windows. */
