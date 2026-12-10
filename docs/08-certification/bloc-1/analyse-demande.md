@@ -20,6 +20,7 @@ Reconstitution de l'entretien de cadrage avec le commanditaire (Direction de l'I
 | Qu'attendez-vous vraiment ? | *« Une façon gouvernée de dire, pour chaque application, qui a quel rôle et pourquoi, et de l'octroyer/révoquer à un seul endroit. »* |
 | Quelles exigences non négociables ? | *« Moindre privilège, traçabilité pour l'audit (DORA/ISO 27001), et surtout ne JAMAIS un octroi sur une seule validation. »* |
 | Quelle contrainte de contexte ? | *« On est en BYOD : pas de poste managé. L'identité est notre périmètre de sécurité. »* |
+| Pourquoi pas un IAM du cloud ? | *« Notre SI est **on-premise et souverain** : les données d'identité sont régulées (assurance, DORA). Pas question de les externaliser chez un IAM cloud (Entra, Okta). On garde notre IdP auto-hébergé, Authentik, et on construit la gouvernance par-dessus. »* |
 
 ## 2. Besoins et attentes recensés
 
@@ -31,6 +32,7 @@ Reconstitution de l'entretien de cadrage avec le commanditaire (Direction de l'I
 | B4 | Voir **qui a quel accès** (preuve d'audit exportable) | Auditeur, RSSI |
 | B5 | **Self-service** : l'employé demande, suit, approuve ses legs | Employé, Manager |
 | B6 | Ne **pas ré-implémenter l'authentification** (Authentik reste l'IdP) | Architecte, IT |
+| B7 | Solution **on-premise / souveraine** sur l'IdP auto-hébergé — **pas de IAM cloud** (données d'identité régulées) | Direction, RSSI |
 
 ## 3. Analyse structurée — objectifs & enjeux
 

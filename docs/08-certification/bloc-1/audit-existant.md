@@ -37,6 +37,7 @@ trancher. Sources de l'audit : inventaire du SI, configuration Authentik, dépô
 | **Portail Homer** | corrigé par un palliatif (deux portails group-gated) | symptôme visible → première application gouvernée |
 | **ERPNext / HR** | en place | source du **manager** + du **matricule** (clé métier) |
 | **Gestion des groupes** | **manuelle** (à la main dans Authentik) | source d'erreurs/oublis → à automatiser + auditer |
+| **Hébergement / souveraineté** | SI **on-premise / self-hosted** (cluster souverain) ; IdP **auto-hébergé** (Authentik) | **exclut un IAM cloud** (Entra/Okta SaaS) : données d'identité régulées → **construire sur Authentik** |
 
 ## 3. Étude technique
 
@@ -54,6 +55,7 @@ trancher. Sources de l'audit : inventaire du SI, configuration Authentik, dépô
 | Contrainte | Détail |
 |---|---|
 | Hébergement | cluster self-hosted déjà en place ; namespace à quota |
+| Souveraineté | SI **on-premise** + données d'identité **régulées** (assurance / DORA) → un **IAM cloud** (Entra/Okta SaaS) exfiltrerait l'identité hors site : **exclu** |
 | Système / runtime | conteneur Node.js ; image unique ; pas d'agent sur poste (BYOD) |
 | Volume de données | identités d'une PME-type + assignations ; faible volumétrie |
 | Nombre d'utilisateurs | employés de l'IS + IT + approbateurs ; charge faible |
