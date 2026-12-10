@@ -4,6 +4,7 @@ import { axe } from "jest-axe";
 import { PersonLabel } from "@/components/person-label";
 import { StatusStepper } from "@/components/status-stepper";
 import { RequestCard } from "@/components/access/request-card";
+import { PimPanel } from "@/components/pim-panel";
 import type { AccessRequest } from "@/hooks/use-access-data";
 
 /**
@@ -59,6 +60,21 @@ describe("a11y (axe) — custom components have no violations", () => {
   it("RequestCard — admin per-leg override", async () => {
     const { container } = render(
       <RequestCard req={REQ} me="100099" nameOf={() => "Name"} onLegDecide={() => {}} />,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("PimPanel (eligible + active + pending) — S036", async () => {
+    const { container } = render(
+      <PimPanel
+        eligible={[{ roleId: "r1", role: "Platform — admin", maxHours: 8, requiresApproval: true, requiresMfa: false }]}
+        activations={[
+          { id: "a1", status: "active", role: "Platform — admin", reason: "prod hotfix", expiresAt: null, remainingSeconds: 3600 },
+          { id: "a2", status: "pending", role: "Vault — admin", reason: "rotate", expiresAt: null, remainingSeconds: null },
+        ]}
+        onActivate={() => {}}
+        onDeactivate={() => {}}
+      />,
     );
     expect(await axe(container)).toHaveNoViolations();
   });

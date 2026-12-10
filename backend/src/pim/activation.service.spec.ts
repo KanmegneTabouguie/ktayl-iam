@@ -362,3 +362,17 @@ describe('ActivationService — S035 JIT drift detection (IGA-07, ADR-018)', () 
     expect(asg.status).toBe('active'); // left for retry
   });
 });
+
+describe('ActivationService — S036 listMyEligibility (self-service read)', () => {
+  it('returns only the eligible PRIVILEGED roles with their policy', async () => {
+    const rows = [
+      { userId: USER, roleId: ROLE_ID, status: 'eligible', role: { privileged: true, activationMaxHours: 8, activationRequiresApproval: true, activationRequiresMfa: false, name: 'admin', application: { name: 'Platform' } } },
+      { userId: USER, roleId: 'other', status: 'eligible', role: { privileged: false, name: 'viewer', application: { name: 'App' } } },
+    ];
+    const assignments = { find: vi.fn(async () => rows) };
+    const svc = new ActivationService({} as any, assignments as any, {} as any, {} as any, { get: () => ({ fallbackApprover: BACKUP }) } as any);
+    const out = await svc.listMyEligibility(USER);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ role: 'Platform — admin', maxHours: 8, requiresApproval: true, requiresMfa: false });
+  });
+});
