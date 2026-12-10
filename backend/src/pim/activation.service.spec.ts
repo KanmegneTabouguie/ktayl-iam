@@ -308,3 +308,57 @@ describe('ActivationService — S033 approval + step-up (IGA-07, ADR-018)', () =
     await expect(svc.verifyStepUp('900077', ACT_ID)).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
+
+// ── S035 — JIT drift detection ──────────────────────────────────────────────────────────────────
+function buildDrift(assignmentRows: any[], activationRows: any[]) {
+  const assignments = {
+    find: vi.fn(async ({ where }: any) => assignmentRows.filter((a) => a.status === where.status)),
+    save: vi.fn(async (a: any) => a),
+  };
+  const activations = {
+    findOne: vi.fn(async ({ where }: any) => activationRows.find((x) => x.assignmentId === where.assignmentId && x.status === where.status) ?? null),
+  };
+  const sync = { provision: vi.fn(async () => {}), revoke: vi.fn(async () => {}) };
+  const audit = { record: vi.fn(async () => {}) };
+  const config = { get: () => ({ fallbackApprover: BACKUP }) };
+  const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any, config as any);
+  return { svc, sync, audit };
+}
+
+describe('ActivationService — S035 JIT drift detection (IGA-07, ADR-018)', () => {
+  it('revokes a standing JIT membership that has no active activation + alerts', async () => {
+    const asg = { id: 'a1', userId: USER, roleId: ROLE_ID, status: 'active', role: { privileged: true, authentikGroupRef: 'g' } };
+    const { svc, sync, audit } = buildDrift([asg], []);
+    const drift = await svc.detectJitDrift();
+    expect(drift).toBe(1);
+    expect(sync.revoke).toHaveBeenCalledTimes(1);
+    expect(asg.status).toBe('eligible');
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'activation.drift_revoked' }));
+  });
+
+  it('does NOT touch a JIT membership backed by an active activation (no false positive)', async () => {
+    const asg = { id: 'a1', userId: USER, roleId: ROLE_ID, status: 'active', role: { privileged: true, authentikGroupRef: 'g' } };
+    const { svc, sync } = buildDrift([asg], [{ assignmentId: 'a1', status: 'active' }]);
+    const drift = await svc.detectJitDrift();
+    expect(drift).toBe(0);
+    expect(sync.revoke).not.toHaveBeenCalled();
+    expect(asg.status).toBe('active');
+  });
+
+  it('ignores non-privileged active assignments (normal standing access)', async () => {
+    const asg = { id: 'a1', userId: USER, roleId: ROLE_ID, status: 'active', role: { privileged: false, authentikGroupRef: 'g' } };
+    const { svc, sync } = buildDrift([asg], []);
+    const drift = await svc.detectJitDrift();
+    expect(drift).toBe(0);
+    expect(sync.revoke).not.toHaveBeenCalled();
+  });
+
+  it('a failed revoke is skipped (no crash) and retried next run', async () => {
+    const asg = { id: 'a1', userId: USER, roleId: ROLE_ID, status: 'active', role: { privileged: true, authentikGroupRef: 'g' } };
+    const { svc, sync } = buildDrift([asg], []);
+    sync.revoke.mockRejectedValueOnce(new Error('authentik down'));
+    const drift = await svc.detectJitDrift();
+    expect(drift).toBe(0);
+    expect(asg.status).toBe('active'); // left for retry
+  });
+});

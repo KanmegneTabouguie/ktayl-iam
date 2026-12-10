@@ -246,6 +246,40 @@ export class ActivationService {
     for (const a of expired) await this.closeWindow(a, 'expired', 'system');
   }
 
+  /**
+   * S035 (ADR-018, T15 / FR-PIM-8) — JIT drift detection. A standing membership in a **privileged/JIT**
+   * role that is **not backed by an active activation** is drift (someone set an `active` assignment
+   * out-of-band, or an expiry flip was lost): revoke the membership, return the assignment to `eligible`,
+   * and alert. Never touches an assignment that DOES hold an active window (no false positive). This is
+   * the PIM-specific complement to the core reconcile (which already catches a membership with no active
+   * assignment at all); here the gap is an `active` assignment with no live window.
+   */
+  @Cron(CronExpression.EVERY_HOUR, { name: 'pim-jit-drift' })
+  async detectJitDrift(): Promise<number> {
+    const activeJit = (
+      await this.assignments.find({ where: { status: 'active' }, relations: { role: true } })
+    ).filter((a) => a.role?.privileged);
+    let drift = 0;
+    for (const a of activeJit) {
+      const live = await this.activations.findOne({ where: { assignmentId: a.id, status: 'active' } });
+      if (live) continue; // backed by a real window → not drift
+      this.log.warn(`JIT drift: active assignment ${a.id} (user ${a.userId}, role ${a.roleId}) has no active activation → revoking`);
+      try {
+        await this.sync.revoke(a);
+      } catch (e) {
+        this.log.warn(`JIT drift: revoke failed for ${a.id}, will retry next run: ${String(e)}`);
+        continue;
+      }
+      a.status = 'eligible';
+      a.syncedAt = null;
+      await this.assignments.save(a);
+      await this.audit.record({ actor: 'system', action: 'activation.drift_revoked', entityType: 'assignment', entityId: a.id, detail: { user: a.userId, roleId: a.roleId } });
+      drift++;
+    }
+    if (drift) this.log.warn(`PIM JIT drift: ${drift} standing membership(s) revoked`);
+    return drift;
+  }
+
   /** S034 — the user ends their own active window early → immediate revoke. */
   async deactivate(actor: string, activationId: string): Promise<Activation> {
     const activation = await this.activations.findOne({
