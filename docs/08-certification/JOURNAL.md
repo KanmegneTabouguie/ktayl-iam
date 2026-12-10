@@ -51,3 +51,28 @@ arborescence, Annexe A). **Bloc 2 TERMINÉ.**
 
 **Prochaine étape :** démarrer le **Bloc 4 — MCO** (écrit 20 p, réutilise CI/CD + audit + supervision +
 roadmap) ou le **Bloc 1 — Cadrer** (oral). Reco : Bloc 4.
+
+---
+
+## Session — Bloc 4 (MCO) produit de bout en bout
+
+**Issues créées** (board #1 + repo) : epic **#35** + 8 stories **#27→#34**, cadencées (anti-rafale).
+
+**7 livrables produits** dans `docs/08-certification/bloc-4/` : `dependances` (#27, C4.1.1) ·
+`supervision` (#28, C4.1.2 ⛔) · `consignation-anomalies` (#29, C4.2.1 ⛔) · `traitement-anomalie`
+(#30, C4.2.2) · `recommandations` (#31, C4.3.1) · `journal-versions` (#32, C4.3.2 ⛔) · `support-client`
+(#33, C4.3.3). Chaque livrable = process + preuve ancrée sur l'existant + table de couverture de la grille.
+
+**Artefact réel ajouté :** `.github/dependabot.yml` (3 écosystèmes, hebdomadaire) → rend C4.1.1 factuel.
+La supervision (C4.1.2) s'appuie sur la **sonde `/health` réelle** (`@nestjs/terminus`, ping DB, `@Public`).
+Le journal (C4.3.2) réutilise release-please + l'historique conventionnel réel (feat/fix → PR).
+
+**#34 Assemblage du dossier (fait).** `certificationdoc/Dossier-Bloc4-ktayl-iam.docx` généré
+(`/tmp/build_dossier_bloc4.py`, même chaîne que le Bloc 2) : page de garde encadrée, sommaire cliquable,
+10 sections + annexes (artefacts + matrice de traçabilité), tables stylées, pagination, **4 schémas mermaid
+rendus en PNG** (Kroki). **100 % autonome** (0 emoji / 0 em-dash / 0 jargon / 0 renvoi au site). Les 3
+éliminatoires (C4.1.2, C4.2.1, C4.3.2) couvertes. **Bloc 4 TERMINÉ.** Build Docusaurus vert.
+
+**Prochaine étape :** les deux blocs **oraux** restants — **Bloc 1 (Cadrer)** et **Bloc 3 (Coordonner &
+piloter)** : chacun = un support de présentation + une répétition (45'), Bloc 3 ajoute une **démo live**.
+*(Rappel candidat : vérifier ≤ 20 p dans Word + export PDF pour le dépôt.)*

@@ -17,17 +17,18 @@ non-acquise → bloc raté).
 **Validation :** un bloc est validé si **≥ 50 % des compétences acquises ET aucune éliminatoire manquante**. Certification = 4 blocs validés.
 
 ## 🎯 Prochaine étape immédiate
-> **Bloc 2 TERMINÉ** (dossier assemblé, `#17` ✅). Prochain : **Bloc 4 — MCO** (écrit 20 p, réutilise
-> beaucoup l'existant : CI/CD, audit, supervision, roadmap) — reco — ou **Bloc 1 — Cadrer** (oral).
+> **Blocs 2 ET 4 TERMINÉS** (dossiers assemblés). Prochains : les deux blocs **oraux** — **Bloc 1 —
+> Cadrer** (45', réutilise brief/PRD/ADR/architecture) et **Bloc 3 — Coordonner & piloter** (45' + démo
+> live, réutilise board #1 + méthodo BMAD). Les deux demandent un deck + une répétition.
 
 ## Vue d'ensemble
 
 | Bloc | Épreuve | Éliminatoires | Avancement |
 |---|---|---|---|
 | **1 — Cadrer** | 🎤 Oral 45' + support | 5 | ⬜ non démarré |
-| **2 — Concevoir & développer** | 📄 Écrit 30 p + code | 4 → **tous faits** | 🟦 ~90 % (reste : assemblage #17) |
+| **2 — Concevoir & développer** | 📄 Écrit 30 p + code | 4 → **tous faits** | ✅ terminé (dossier #17) |
 | **3 — Coordonner & piloter** | 🎤 Oral 45' + démo | 3 | ⬜ non démarré |
-| **4 — MCO** | 📄 Écrit 20 p | 3 | ⬜ non démarré |
+| **4 — MCO** | 📄 Écrit 20 p | 3 → **tous faits** | ✅ terminé (dossier #34) |
 
 ---
 
@@ -88,19 +89,21 @@ non-acquise → bloc raté).
 
 ---
 
-## Bloc 4 — MCO 📄 *(non démarré)*
+## Bloc 4 — MCO 📄
 
-| Compétence | ⛔ | Livrable attendu | Statut |
-|---|:--:|---|---|
-| C4.1.1 MàJ des dépendances | | processus (Dependabot/Renovate) | ⬜ |
-| C4.1.2 Système de supervision + alerte | ⛔ | description supervision | ⬜ |
-| C4.2.1 Consignation des anomalies | ⛔ | processus + fiche exemple | ⬜ |
-| C4.2.2 Créer/déployer un correctif | | traitement d'une anomalie (CI/CD) | ⬜ |
-| C4.3.1 Axes d'amélioration | | recommandations (roadmap IGA-07/08/09) | ⬜ |
-| C4.3.2 Journal des versions | ⛔ | CHANGELOG | ⬜ |
-| C4.3.3 Collaboration support client | | cas résolu avec support | ⬜ |
+| Compétence | ⛔ | Livrable | Issue | Statut |
+|---|:--:|---|---|---|
+| C4.1.1 MàJ des dépendances | | [dependances](./bloc-4/dependances.md) (Dependabot) | #27 | ✅ |
+| C4.1.2 Système de supervision + alerte | ⛔ | [supervision](./bloc-4/supervision.md) | #28 | ✅ |
+| C4.2.1 Consignation des anomalies | ⛔ | [consignation-anomalies](./bloc-4/consignation-anomalies.md) | #29 | ✅ |
+| C4.2.2 Créer/déployer un correctif | | [traitement-anomalie](./bloc-4/traitement-anomalie.md) | #30 | ✅ |
+| C4.3.1 Axes d'amélioration | | [recommandations](./bloc-4/recommandations.md) | #31 | ✅ |
+| C4.3.2 Journal des versions | ⛔ | [journal-versions](./bloc-4/journal-versions.md) | #32 | ✅ |
+| C4.3.3 Collaboration support client | | [support-client](./bloc-4/support-client.md) | #33 | ✅ |
+| — Assemblage du dossier ≤ 20 p + vérif éliminatoires | | `certificationdoc/Dossier-Bloc4-ktayl-iam.docx` | #34 | ✅ |
 
-**+ à prévoir :** dossier écrit ≤ 20 p.
+**Bloc 4 TERMINÉ — éliminatoires 3/3 ✅ + dossier assemblé** (page de garde encadrée · sommaire · 10 sections · annexes · pagination · 4 schémas rendus).
+*(⚠ candidat : vérifier ≤ 20 p dans Word + exporter en PDF pour le dépôt.)*
 
 ---
 
