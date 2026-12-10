@@ -117,3 +117,33 @@ via script node, le MCP ne faisant que des captures).
 
 **Prochaine étape :** Bloc 3 (Coordonner & piloter) — oral + démo live ; ou, quand le dev avance, le deck
 Bloc 1 + les vidéos.
+
+---
+
+## Session — Bloc 3 (Coordonner & piloter) : artefacts + script + dossier (deck en pause)
+
+**Référentiel relu** (p. 11-14) : Bloc 3 = **ORAL 45' + DÉMO LIVE**, 7 compétences, **3 éliminatoires**
+(C3.1, C3.2.1, C3.4.2). Matière de pilotage **réelle** : les 4 sprints (`docs/05-delivery/`, v1→v4) + la
+**rétrospective v3** (deltas D-A→D-D, 98 tests, promo prod).
+
+**Issues créées** : epic **#76** + 8 stories **#68→#75**, cadencées, board.
+
+**7 artefacts produits** dans `docs/08-certification/bloc-3/` : planification (#68, méthodo BMAD + gantt
+4 sprints + RACI 15 rôles + handicap) · pilotage-suivi (#69, GitHub Project + delivered-vs-planned +
+preuves) · arbitrage (#70, **NATS vs webhook** avec logigramme + ADR) · management-equipe (#71, 4 styles +
+analyse critique + outils collab) · competences-plan (#72, grille + formations) · comptes-rendus (#73,
+rétrospectives = CR + points de validation) · **demonstration** (#74, script de la démo four-eyes de bout
+en bout, vocabulaire client, clôture→validation). **Script oral** (#75) : 45' (20' présentation + 10' démo
++ 15' échange) + banque de questions.
+
+**Cadrage honnête** : projet **solo** → le candidat **incarne les 15 rôles** techniques (RACI) ; 2 parties
+prenantes réelles (commanditaire, RSSI). Posture assumée et défendable.
+
+**Dossier de pilotage** : `certificationdoc/Dossier-Bloc3-ktayl-iam.docx` (même chaîne, 11 sections +
+annexes + 2 schémas : gantt + logigramme). **Deck PPTX en pause** (choix proprio). Build Docusaurus vert.
+
+**Nav** : bloc-3 position 4, bloc-4 bumpé à 5 → ordre STATUS → overview → Bloc 1 → 2 → **3** → 4 → JOURNAL.
+
+**Les 4 blocs ont désormais leur contenu produit.** Reste (hors certification-contenu) : les **2 decks**
+PowerPoint (Blocs 1 & 3, en pause) + **captures vidéo Playwright** + **répétitions orales** (+ démo live
+Bloc 3) ; et le **dev** des notifications mail (#63/#64).
