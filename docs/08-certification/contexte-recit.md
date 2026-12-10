@@ -75,17 +75,19 @@ gouverne.**
 
 ## Pourquoi chaque choix devient inévitable
 
-Le récit rend les décisions **nécessaires**, pas arbitraires :
+Le récit rend les décisions **nécessaires**, pas arbitraires — la chaîne causale en un coup d'œil :
 
-```
-Domaine régulé (assurance, DORA/RGPD)
-        +  IS on-premise & souverain
-        +  zéro-trust / BYOD (identité = périmètre)
-        ⇒  IdP auto-hébergé : Authentik
-        ⇒  mais gouvernance des accès absente
-        ⇒  un IAM cloud est exclu (données hors site · US CLOUD Act · risque ICT tiers DORA)
-        ⇒  CONSTRUIRE la gouvernance sur Authentik  →  ktayl-IAM
-        ⇒  qui EST la preuve de conformité (moindre privilège · four-eyes · audit · accès time-boxé)
+```mermaid
+flowchart TD
+    A["Assureur régulé<br/>ACPR · DORA · RGPD · ISO 27001"]
+    B["IS 100% on-premise, souverain"]
+    C["Zéro-trust / BYOD<br/>l'identité = le périmètre"]
+    D["IdP auto-hébergé : Authentik<br/>(SSO pour tous)"]
+    E["Gouvernance des accès ABSENTE<br/>(authentifié, pas autorisé)"]
+    F["IAM cloud EXCLU<br/>données hors site · US CLOUD Act · risque ICT tiers DORA"]
+    G["CONSTRUIRE la gouvernance sur Authentik<br/>→ ktayl-IAM"]
+    H["La plateforme EST la preuve de conformité<br/>moindre privilège · four-eyes · audit · PIM JIT"]
+    A --> B --> C --> D --> E --> F --> G --> H
 ```
 
 ## La conformité par construction (le produit EST la preuve)
@@ -98,6 +100,20 @@ Domaine régulé (assurance, DORA/RGPD)
 | Accès privilégié maîtrisé | **PIM juste-à-temps** : éligibilité, fenêtre bornée, auto-expiration (fin du standing admin) |
 | Protection des données personnelles (RGPD / CNIL) | Données d'identité **sous juridiction FR/UE**, minimisation, **aucune externalisation cloud** (pas d'exposition au US CLOUD Act) |
 | Maîtrise du risque ICT tiers (DORA / ACPR) | IAM **auto-hébergé** : pas de prestataire ICT critique externe, pas de concentration ni de *lock-in* |
+
+## La valeur business (au-delà de la conformité)
+
+La conformité est la contrainte ; mais ktayl-IAM crée aussi de la **valeur opérationnelle** — l'argument
+qui rend le produit *attractif*, pas seulement *réglementaire* (cf. [recommandations Bloc 4](./bloc-4/recommandations.md)) :
+
+| Gain | Détail |
+|---|---|
+| **Onboarding / offboarding automatisés** | une arrivée RH → *birthright* immédiat ; un départ → **tous les accès révoqués** par le balayage JML, sans geste manuel |
+| **Fin de la gestion manuelle des accès** | plus de groupes Authentik édités à la main → **moins d'erreurs, moins de *toil*** IT, réconciliation anti-dérive |
+| **Surface d'attaque réduite** | le **PIM juste-à-temps** supprime le *standing admin* ; moindre privilège par construction |
+| **Audit à la demande** | *who-has-what* + export en **secondes** → le **coût d'un audit** chute (plus de collecte manuelle) |
+| **Coût maîtrisé** | **0 licence, 0 abonnement par utilisateur**, self-hosted — vs un SaaS récurrent qui croît avec l'effectif |
+| **Capacités de niveau entreprise** | PIM, recertification, SoD, SCIM **construits et évolutifs** → le produit gagne en attractivité (C4.3.1) |
 
 ## Un incident d'accès type (ce qu'un auditeur ACPR relèverait)
 
@@ -170,6 +186,26 @@ Ce que le jury teste souvent **en premier** — la légitimité du projet lui-m�
 | « **Réinventer** un IAM, n'est-ce pas inutile ? » | On ne réinvente **ni l'authentification** (déléguée à Authentik) **ni l'IdP**. On construit **uniquement la couche de gouvernance manquante** — un périmètre délimité, pas un IAM complet. |
 | « Est-ce **benchmarké** ou naïf ? » | Benchmarké sur le **modèle de référence entreprise** (Entra / grands assureurs) : JML → provisioning → SSO/MFA → demande → recertification → départ → identité d'agent. Le PIM reprend le pattern *eligible → active* d'Entra P2. |
 | « Comment **prouvez-vous** que ça marche ? » | CI verte (lint + build + tests) sur chaque PR + **vérification live** sur le vrai Postgres (ex. cœur PIM : éligible → activer → expirer = PASS) + un **QA gate** avant prod. |
+
+## Glossaire (pour un jury mixte)
+
+| Terme | Définition courte |
+|---|---|
+| **IAM** (Identity & Access Management) | Gestion des **identités et des accès** : qui est qui, qui a quel droit. |
+| **IGA** (Identity Governance & Administration) | La **gouvernance** des accès : demande, approbation, recertification, audit (ce que construit ktayl-IAM). |
+| **IdP** (Identity Provider) | Le **fournisseur d'identité** (ici **Authentik**) : il authentifie et applique l'accès au login. |
+| **SSO** (Single Sign-On) | **Authentification unique** : une seule connexion pour toutes les applications. |
+| **Provisioning** | **Création/mise à jour automatique** d'un accès (ici, écrire le groupe Authentik). |
+| **Four-eyes / double approbation** | **Deux valideurs distincts** avant tout octroi (séparation des tâches, jamais soi-même). |
+| **JML** (Joiner-Mover-Leaver) | Le **cycle de vie** d'une identité : arrivée / mutation / départ. |
+| **PIM** (Privileged Identity Management) | Gestion des **accès à privilège** : éligible → activation bornée → **auto-expiration**. |
+| **JIT** (Just-In-Time) | **Juste-à-temps** : l'accès n'existe que le **temps nécessaire**. |
+| **Zéro-trust** | **Ne jamais faire confiance par défaut** ; vérifier l'identité à chaque accès. |
+| **BYOD** (Bring Your Own Device) | Appareils **personnels**, pas de poste managé → l'identité devient le périmètre. |
+| **Moindre privilège** | Chaque identité n'a que les droits **strictement nécessaires**. |
+| **Who-has-what** | La vue **« qui a accès à quoi »** — la preuve d'audit exportable. |
+| **DORA** | *Digital Operational Resilience Act* — **résilience opérationnelle numérique** du secteur financier (UE). |
+| **ACPR** | Autorité de contrôle prudentiel et de résolution — **régulateur des assureurs français** (Banque de France). |
 
 ## Où ce récit est décliné
 
