@@ -13,6 +13,7 @@ import {
   SodPanel,
   type SodRuleView,
   type SodViolationView,
+  type SodExceptionView,
   type RoleOption,
   type SodSeverity,
 } from "@/components/sod-panel";
@@ -20,6 +21,14 @@ import {
 type RawRule = { id: string; roleAId: string; roleBId: string; severity: SodSeverity; rationale: string; active: boolean };
 type RawReport = {
   violations: { userId: string; rule: { id: string; roleAId: string; roleBId: string; severity: SodSeverity } }[];
+};
+type RawException = {
+  id: string;
+  userId: string;
+  ruleId: string;
+  justification: string;
+  status: SodExceptionView["status"];
+  expiresAt: string | null;
 };
 type RawApp = { id: string; name: string };
 type RawRole = { id: string; name: string };
@@ -41,12 +50,13 @@ async function loadRoleCatalog(): Promise<{ options: RoleOption[]; nameOf: (id: 
 export default function SodAdminPage() {
   const [rules, setRules] = useState<SodRuleView[]>([]);
   const [violations, setViolations] = useState<SodViolationView[]>([]);
+  const [exceptions, setExceptions] = useState<SodExceptionView[]>([]);
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const hydrate = useCallback(
-    (rawRules: RawRule[], report: RawReport, nameOf: (id: string) => string) => {
+    (rawRules: RawRule[], report: RawReport, rawExceptions: RawException[], nameOf: (id: string) => string) => {
       setRules(
         rawRules.map((r) => ({
           id: r.id,
@@ -66,19 +76,35 @@ export default function SodAdminPage() {
           severity: v.rule.severity,
         })),
       );
+      const ruleMap = new Map(rawRules.map((r) => [r.id, r]));
+      setExceptions(
+        (rawExceptions ?? []).map((e) => {
+          const r = ruleMap.get(e.ruleId);
+          return {
+            id: e.id,
+            userId: e.userId,
+            roleA: nameOf(r?.roleAId ?? ""),
+            roleB: nameOf(r?.roleBId ?? ""),
+            justification: e.justification,
+            status: e.status,
+            expiresAt: e.expiresAt,
+          };
+        }),
+      );
     },
     [],
   );
 
   const load = useCallback(async () => {
     try {
-      const [{ options, nameOf }, rawRules, report] = await Promise.all([
+      const [{ options, nameOf }, rawRules, report, rawExceptions] = await Promise.all([
         loadRoleCatalog(),
         api<RawRule[]>("/sod/rules"),
         api<RawReport>("/sod/report"),
+        api<RawException[]>("/sod/exceptions"),
       ]);
       setRoles(options);
-      hydrate(rawRules ?? [], report ?? { violations: [] }, nameOf);
+      hydrate(rawRules ?? [], report ?? { violations: [] }, rawExceptions ?? [], nameOf);
       setError(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : String(err));
@@ -87,11 +113,16 @@ export default function SodAdminPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([loadRoleCatalog(), api<RawRule[]>("/sod/rules"), api<RawReport>("/sod/report")])
-      .then(([{ options, nameOf }, rawRules, report]) => {
+    Promise.all([
+      loadRoleCatalog(),
+      api<RawRule[]>("/sod/rules"),
+      api<RawReport>("/sod/report"),
+      api<RawException[]>("/sod/exceptions"),
+    ])
+      .then(([{ options, nameOf }, rawRules, report, rawExceptions]) => {
         if (!active) return;
         setRoles(options);
-        hydrate(rawRules ?? [], report ?? { violations: [] }, nameOf);
+        hydrate(rawRules ?? [], report ?? { violations: [] }, rawExceptions ?? [], nameOf);
         setError(null);
       })
       .catch((err) => active && setError(err instanceof ApiError ? err.message : String(err)))
@@ -121,6 +152,16 @@ export default function SodAdminPage() {
     }
   };
 
+  const onDecideException = async (id: string, approved: boolean) => {
+    try {
+      await api(`/sod/exceptions/${id}/decide`, { method: "POST", body: JSON.stringify({ approved }) });
+      toast.success(approved ? "Exception approved (time-boxed)" : "Exception denied");
+      await load();
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : String(e));
+    }
+  };
+
   return (
     <AppShell title="Segregation of Duties">
       <p className="mb-5 text-sm text-muted-foreground">
@@ -134,9 +175,11 @@ export default function SodAdminPage() {
         <SodPanel
           rules={rules}
           violations={violations}
+          exceptions={exceptions}
           roles={roles}
           onCreateRule={onCreateRule}
           onSetActive={onSetActive}
+          onDecideException={onDecideException}
         />
       )}
     </AppShell>

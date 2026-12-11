@@ -4,7 +4,7 @@
    standing violations (who holds a toxic pair), and the rule catalog with create + retire/reactivate. */
 
 import { useState } from "react";
-import { ShieldAlert, Scale } from "lucide-react";
+import { FileCheck, ShieldAlert, Scale } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,15 @@ export type SodViolationView = {
   severity: SodSeverity;
 };
 export type RoleOption = { id: string; name: string };
+export type SodExceptionView = {
+  id: string;
+  userId: string;
+  roleA: string;
+  roleB: string;
+  justification: string;
+  status: "pending" | "active" | "expired" | "denied";
+  expiresAt: string | null;
+};
 
 function severityBadge(s: SodSeverity) {
   const variant = s === "high" ? "destructive" : s === "medium" ? "warning" : "secondary";
@@ -124,18 +133,81 @@ function CreateRuleForm({
   );
 }
 
+function ExceptionsSection({
+  exceptions,
+  onDecide,
+}: {
+  exceptions: SodExceptionView[];
+  onDecide: (id: string, approved: boolean) => void;
+}) {
+  const pending = exceptions.filter((e) => e.status === "pending");
+  const active = exceptions.filter((e) => e.status === "active");
+  return (
+    <section aria-labelledby="sod-exceptions-h">
+      <h2 id="sod-exceptions-h" className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <FileCheck className="size-4" aria-hidden="true" /> Exceptions
+      </h2>
+      {pending.length === 0 && active.length === 0 ? (
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          No SoD exceptions.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {pending.map((e) => (
+            <Card key={e.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <div>
+                <p className="text-sm font-semibold">
+                  {e.userId} : {e.roleA} ⊗ {e.roleB} <Badge variant="warning">pending</Badge>
+                </p>
+                <p className="text-xs text-muted-foreground">{e.justification}</p>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="success" onClick={() => onDecide(e.id, true)}>
+                  Approve
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => onDecide(e.id, false)}>
+                  Deny
+                </Button>
+              </div>
+            </Card>
+          ))}
+          {active.map((e) => (
+            <Card key={e.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <div>
+                <p className="text-sm font-semibold">
+                  {e.userId} : {e.roleA} ⊗ {e.roleB} <Badge variant="success">active</Badge>
+                </p>
+                <p className="text-xs text-muted-foreground">{e.justification}</p>
+              </div>
+              {e.expiresAt && (
+                <span className="text-xs text-muted-foreground">
+                  expires {new Date(e.expiresAt).toLocaleDateString()}
+                </span>
+              )}
+            </Card>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function SodPanel({
   rules,
   violations,
+  exceptions,
   roles,
   onCreateRule,
   onSetActive,
+  onDecideException,
 }: {
   rules: SodRuleView[];
   violations: SodViolationView[];
+  exceptions: SodExceptionView[];
   roles: RoleOption[];
   onCreateRule: (roleAId: string, roleBId: string, severity: SodSeverity, rationale: string) => void;
   onSetActive: (id: string, active: boolean) => void;
+  onDecideException: (id: string, approved: boolean) => void;
 }) {
   return (
     <div className="space-y-8">
@@ -170,6 +242,8 @@ export function SodPanel({
           </Card>
         )}
       </section>
+
+      <ExceptionsSection exceptions={exceptions} onDecide={onDecideException} />
 
       <section aria-labelledby="sod-rules-h">
         <h2 id="sod-rules-h" className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
