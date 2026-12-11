@@ -28,7 +28,7 @@ backlog as follows — **3 already existed, 3 are new** (added 2026-12-04):
 | W3 Access request + four-eyes approval | IGA-01 | ✅ live |
 | W4 Recertification / Access Reviews | **IGA-03** | existing epic, not yet broken into stories |
 | App provisioning / SCIM (W1 step 4) | **IGA-04** | existing epic |
-| SoD conflict engine | **IGA-05** | BMAD set authored (ADR-021 + PRD/architecture/sprint, S044–S049) — ready to build. SoD = role-pair; service-based eligibility noted as a separate control (IGA-02) |
+| SoD conflict engine | **IGA-05** | ✅ code-complete (S044–S049) : catalogue de règles, détection fail-closed au grant, exception four-eyes time-boxed + reprise, expiry + scan des violations, rapport evidence, UI admin. SoD = role-pair ; éligibilité par service = contrôle séparé (IGA-02) |
 | W6 agent-identity *lifecycle* | IGA-06 | ✅ live |
 | W2 Conditional Access / MFA / risk | **IGA-08** | ✅ code-complete (S038–S043; tier→Authentik policy binding + drift reconcile + PIM step-up freshness + tier-change/evidence + admin-MFA gap report). **MFA activation deferred to go-live** (runbook `iga-08-s040-mfa-go-live-runbook.md`). |
 | PIM / JIT privileged access | **IGA-07** | ✅ built (BMAD set + S031–S037; core + UI live-verified) |
