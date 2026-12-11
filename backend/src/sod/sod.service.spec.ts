@@ -1,8 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { SodService } from './sod.service.js';
 
-function build(ruleOverrides: Record<string, any> = {}, roleCount = 2, heldRoleIds: string[] = []) {
+function build(
+  ruleOverrides: Record<string, any> = {},
+  roleCount = 2,
+  heldRoleIds: string[] = [],
+  exceptionOverrides: Record<string, any> = {},
+) {
   const rules = {
     exists: vi.fn(async () => false),
     create: (x: any) => x,
@@ -15,9 +20,18 @@ function build(ruleOverrides: Record<string, any> = {}, roleCount = 2, heldRoleI
   const assignments = {
     find: vi.fn(async () => heldRoleIds.map((id) => ({ roleId: id, status: 'active' }))),
   };
+  const exceptions = {
+    exists: vi.fn(async () => false),
+    create: (x: any) => x,
+    save: vi.fn(async (x: any) => ({ id: 'exc-1', ...x })),
+    find: vi.fn(async () => []),
+    findOne: vi.fn(async () => null),
+    ...exceptionOverrides,
+  };
+  const config = { get: () => ({ exceptionWindowDays: 90 }) };
   const audit = { record: vi.fn(async () => {}) };
-  const svc = new SodService(rules as any, roles as any, assignments as any, audit as any);
-  return { svc, rules, roles, assignments, audit };
+  const svc = new SodService(rules as any, roles as any, assignments as any, exceptions as any, audit as any, config as any);
+  return { svc, rules, roles, assignments, exceptions, audit };
 }
 
 const ROLE_A = '11111111-1111-1111-1111-111111111111';
@@ -115,5 +129,64 @@ describe('SodService — S045 conflictsFor (grant-time detection)', () => {
     const { svc, assignments } = build({ find: vi.fn(async () => []) });
     expect(await svc.conflictsFor('user-1', NEW)).toEqual([]);
     expect(assignments.find).not.toHaveBeenCalled();
+  });
+
+  it('S046 — an in-force exception SUPPRESSES the conflict (the grant may proceed)', async () => {
+    const rule = { id: 'sod-1', roleAId: NEW, roleBId: HELD, active: true };
+    const { svc } = build({ find: vi.fn(async () => [rule]) }, 2, [HELD], { exists: vi.fn(async () => true) });
+    expect(await svc.conflictsFor('user-1', NEW)).toEqual([]); // covered → not a conflict
+  });
+});
+
+describe('SodService — S046 exception workflow (four-eyes, time-boxed)', () => {
+  it('requests a pending exception for an active rule + audits', async () => {
+    const { svc, audit } = build({ findOne: vi.fn(async () => ({ id: 'sod-1', active: true })) });
+    const exc = await svc.requestException('user-1', 'sod-1', 'need both for month-end close', 'user-1');
+    expect(exc.status).toBe('pending');
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'sod_exception.requested' }));
+  });
+
+  it('rejects an exception for an unknown/inactive rule (404)', async () => {
+    const { svc } = build({ findOne: vi.fn(async () => null) });
+    await expect(svc.requestException('user-1', 'ghost', 'x', 'user-1')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('rejects a duplicate pending/active exception (409)', async () => {
+    const { svc } = build(
+      { findOne: vi.fn(async () => ({ id: 'sod-1', active: true })) },
+      2,
+      [],
+      { exists: vi.fn(async () => true) },
+    );
+    await expect(svc.requestException('user-1', 'sod-1', 'x', 'user-1')).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('approves → active + sets a time-boxed expiry + audits', async () => {
+    const exc = { id: 'exc-1', userId: 'user-1', status: 'pending', approvedBy: null, expiresAt: null };
+    const { svc, audit } = build({}, 2, [], { findOne: vi.fn(async () => exc) });
+    const r = await svc.decideException('exc-1', 'sec-approver', true, 'sec-approver');
+    expect(r.status).toBe('active');
+    expect(r.expiresAt).toBeInstanceOf(Date);
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'sod_exception.approved' }));
+  });
+
+  it('FOUR-EYES: the user cannot approve their own exception (403, SEC-SOD2)', async () => {
+    const exc = { id: 'exc-1', userId: 'user-1', status: 'pending', approvedBy: null, expiresAt: null };
+    const { svc } = build({}, 2, [], { findOne: vi.fn(async () => exc) });
+    await expect(svc.decideException('exc-1', 'user-1', true, 'user-1')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('denies an exception → denied', async () => {
+    const exc = { id: 'exc-1', userId: 'user-1', status: 'pending', approvedBy: null, expiresAt: null };
+    const { svc, audit } = build({}, 2, [], { findOne: vi.fn(async () => exc) });
+    const r = await svc.decideException('exc-1', 'sec-approver', false, 'sec-approver');
+    expect(r.status).toBe('denied');
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'sod_exception.denied' }));
+  });
+
+  it('rejects deciding an already-decided exception (409)', async () => {
+    const exc = { id: 'exc-1', userId: 'user-1', status: 'active', approvedBy: 'x', expiresAt: new Date() };
+    const { svc } = build({}, 2, [], { findOne: vi.fn(async () => exc) });
+    await expect(svc.decideException('exc-1', 'sec-approver', true, 'sec-approver')).rejects.toBeInstanceOf(ConflictException);
   });
 });

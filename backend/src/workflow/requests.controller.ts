@@ -122,6 +122,12 @@ export class RequestsController {
     return this.workflow.cancel(id, actorOf(req));
   }
 
+  @Post(':id/resume')
+  @AdminOnly() // IGA-05/S046: resume a SoD-blocked grant once a four-eyes exception covers the conflict
+  resume(@Param('id', ParseUUIDPipe) id: string, @Req() req: ExpressRequest) {
+    return this.workflow.resumeSodBlocked(id, actorOf(req));
+  }
+
   @Post('assignments/:id/revoke')
   @AdminOnly() // S009: revoking someone's granted access is an admin action
   revoke(@Param('id', ParseUUIDPipe) id: string, @Req() req: ExpressRequest) {

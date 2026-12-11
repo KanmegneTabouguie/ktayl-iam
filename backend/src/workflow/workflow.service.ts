@@ -243,6 +243,34 @@ export class WorkflowService {
     return req;
   }
 
+  /**
+   * IGA-05/S046 — resume a grant held `sod_blocked` (S045), once a four-eyes SoD exception has made the
+   * conflict covered. Re-runs the (now exception-aware) SoD check: if clear → grant + provision + `approved`;
+   * if still conflicting (no in-force exception yet) → left `sod_blocked`, nothing provisioned.
+   */
+  async resumeSodBlocked(requestId: string, actor: string): Promise<AccessRequest> {
+    const req = await this.requests.findOne({ where: { id: requestId } });
+    if (!req) throw new NotFoundException(`request ${requestId} not found`);
+    if (req.status !== 'sod_blocked') {
+      throw new ConflictException(`request is ${req.status}, not sod_blocked`);
+    }
+    const conflicts = await this.sod.conflictsFor(req.requesterId, req.roleId);
+    if (conflicts.length > 0) return req; // still blocked — no in-force exception covers it yet
+
+    req.status = 'approved';
+    await this.requests.save(req);
+    const assignment = await this.grant(req.requesterId, req.roleId, 'workflow:sod-exception-cleared');
+    await this.audit.record({ actor, action: 'request.sod_resumed', entityType: 'request', entityId: req.id, detail: {
+      requester: req.requesterId,
+      assignmentId: assignment.id,
+    } });
+    await this.sync.provision(assignment).catch((e) => {
+      this.log.warn(`provision of assignment ${assignment.id} failed (will reconcile): ${e}`);
+    });
+    await this.notifyRequester(req, 'approved'); // #64 — best-effort
+    return req;
+  }
+
   /** Load a request that is in a decidable state (exists, pending, not self-approved). */
   private async loadDecidableRequest(requestId: string, approver: string): Promise<AccessRequest> {
     const req = await this.requests.findOne({

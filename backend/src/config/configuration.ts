@@ -181,6 +181,14 @@ export interface AppConfig {
     expiryCeilingDays: number; // EXTERNAL_EXPIRY_CEILING_DAYS, default 180
     expiryDefaultDays: number; // EXTERNAL_EXPIRY_DEFAULT_DAYS, default 90
   };
+  /**
+   * IGA-05 (ADR-021) — Segregation of Duties. `exceptionWindowDays` is the time-box granted to an approved
+   * SoD exception (env SOD_EXCEPTION_WINDOW_DAYS, default 90): an accepted conflict is never permanent, it
+   * expires and is re-reviewed. A policy value, hence config (not hardcoded).
+   */
+  sod: {
+    exceptionWindowDays: number; // SOD_EXCEPTION_WINDOW_DAYS, default 90
+  };
 }
 
 const REQUIRED = [
@@ -360,6 +368,7 @@ export function loadConfig(): AppConfig {
     pim: loadPim(e),
     conditionalAccess: loadConditionalAccess(e),
     externalCollaborator: loadExternalCollaborator(e),
+    sod: { exceptionWindowDays: Math.max(1, Number(e.SOD_EXCEPTION_WINDOW_DAYS ?? 90)) },
   };
 }
 

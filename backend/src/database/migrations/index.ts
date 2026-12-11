@@ -22,6 +22,7 @@ import { PrivilegedRolePim1727002000000 } from './1727002000000-PrivilegedRolePi
 import { Activation1727002100000 } from './1727002100000-Activation.js';
 import { ConditionalAccessPolicyRef1727002200000 } from './1727002200000-ConditionalAccessPolicyRef.js';
 import { SodRule1727002300000 } from './1727002300000-SodRule.js';
+import { SodException1727002400000 } from './1727002400000-SodException.js';
 
 /** Ordered migration set (run on boot via TypeORM `migrationsRun`). Append new migrations here. */
 export const MIGRATIONS = [
@@ -49,4 +50,5 @@ export const MIGRATIONS = [
   Activation1727002100000, // IGA-07/S032 (ADR-018) — JIT activation table (bounded window)
   ConditionalAccessPolicyRef1727002200000, // IGA-08/S038 (ADR-019) — application.authentik_policy_ref (bound policy id)
   SodRule1727002300000, // IGA-05/S044 (ADR-021) — sod_rule table (toxic role pairs)
+  SodException1727002400000, // IGA-05/S046 (ADR-021) — sod_exception table (governed time-boxed overrides)
 ];
