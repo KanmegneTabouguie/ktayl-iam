@@ -36,6 +36,10 @@ The actual control content (mostly Authentik config + the binding).
 - **AC** ✓ an **MFA-required** Authentik flow (+ stricter session) authored (ak-shell, mirroring an existing flow) and referenced by the mapping; ✓ a **restricted**-tier app challenges **MFA at login**; ✓ `internal` requires an authenticated session; `public` adds no condition.
 - **AC (fail)** ✗ a restricted app is **never** reachable with a password only (SEC-C2); ✗ no bespoke risk logic in the platform — all conditions live in the Authentik flow (SEC-C1).
 - **DoD** logging into a restricted app triggers an MFA challenge; an internal app does not; verified live on Vault/ArgoCD.
+- **Status: PREPARED — activation DEFERRED to go-live** (owner decision). Enabling MFA on the live Authentik
+  changes every login + risks lockout, so it is the final pre-delivery flip, not a dev step. The dependency
+  code (S038/S039) is built + merged; the activation recipe (author policy → wire `CA_RESTRICTED_POLICY` →
+  bind → verify → rollback) is the ready-to-execute [go-live runbook](./iga-08-s040-mfa-go-live-runbook.md).
 
 ### S041 — Mandatory admin MFA enrollment + gap report  · [IGA-08 / security] · P2 · 3
 Close the un-MFA'd admin hole.
