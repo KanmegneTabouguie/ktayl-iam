@@ -53,7 +53,7 @@ async function bootstrap() {
         httpOnly: true,
         secure: config.get<string>('nodeEnv') === 'production',
         sameSite: 'lax',
-        maxAge: 8 * 60 * 60 * 1000, // 8h
+        maxAge: config.get<number>('sessionMaxAgeHours')! * 60 * 60 * 1000, // SESSION_MAX_AGE_HOURS (default 8h)
       },
     }),
   );

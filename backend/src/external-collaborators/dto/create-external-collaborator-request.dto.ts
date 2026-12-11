@@ -12,6 +12,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { EXPIRY_CEILING_DAYS } from '../constants.js';
 
 /** File a request to onboard a governed external collaborator (IGA-07 / S026). */
 export class CreateExternalCollaboratorRequestDto {
@@ -59,10 +60,10 @@ export class CreateExternalCollaboratorRequestDto {
   @MaxLength(500)
   purpose!: string;
 
-  /** Engagement length in days — capped at the hard ceiling (180) server-side; defaults to 90. */
+  /** Engagement length in days — the structural ceiling; the org operational cap/default are enforced server-side. */
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(180)
+  @Max(EXPIRY_CEILING_DAYS)
   expiryDays?: number;
 }

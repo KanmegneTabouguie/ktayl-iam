@@ -7,6 +7,8 @@ export interface AppConfig {
   port: number;
   frontendUrl: string;
   sessionSecret: string;
+  /** Session cookie lifetime (hours) — env SESSION_MAX_AGE_HOURS, default 8. A session-duration policy. */
+  sessionMaxAgeHours: number;
   database: {
     host: string;
     port: number;
@@ -169,6 +171,16 @@ export interface AppConfig {
     restrictedPolicy: string; // CA_RESTRICTED_POLICY — bound to restricted-tier apps (MFA)
     internalPolicy: string; // CA_INTERNAL_POLICY — bound to internal-tier apps; blank = none
   };
+  /**
+   * ADR-009/IGA-07 — external-collaborator engagement-length policy. `expiryDefaultDays` is applied when a
+   * request omits a duration; both are clamped at the service layer to the structural ceiling
+   * `EXPIRY_CEILING_DAYS` (the compile-time bound the DTO `@Max()` enforces — a decorator can't read config).
+   * Lower them for a stricter org policy; they can never exceed the structural ceiling.
+   */
+  externalCollaborator: {
+    expiryCeilingDays: number; // EXTERNAL_EXPIRY_CEILING_DAYS, default 180
+    expiryDefaultDays: number; // EXTERNAL_EXPIRY_DEFAULT_DAYS, default 90
+  };
 }
 
 const REQUIRED = [
@@ -317,6 +329,15 @@ function loadConditionalAccess(e: Env): AppConfig['conditionalAccess'] {
   };
 }
 
+function loadExternalCollaborator(e: Env): AppConfig['externalCollaborator'] {
+  // Defaults mirror the structural EXPIRY_CEILING_DAYS/EXPIRY_DEFAULT_DAYS (180/90); the service clamps the
+  // config value to the structural ceiling, so a value above it is inert (the ceiling is the DTO @Max bound).
+  return {
+    expiryCeilingDays: Math.max(1, Number(e.EXTERNAL_EXPIRY_CEILING_DAYS ?? 180)),
+    expiryDefaultDays: Math.max(1, Number(e.EXTERNAL_EXPIRY_DEFAULT_DAYS ?? 90)),
+  };
+}
+
 export function loadConfig(): AppConfig {
   const e = process.env;
   return {
@@ -324,6 +345,7 @@ export function loadConfig(): AppConfig {
     port: Number(e.PORT ?? 3000),
     frontendUrl: e.FRONTEND_URL ?? 'http://localhost:3001',
     sessionSecret: e.SESSION_SECRET as string,
+    sessionMaxAgeHours: Math.max(1, Number(e.SESSION_MAX_AGE_HOURS ?? 8)),
     database: loadDatabase(e),
     oidc: loadOidc(e),
     directory: loadDirectory(e),
@@ -337,6 +359,7 @@ export function loadConfig(): AppConfig {
     mail: loadMail(e),
     pim: loadPim(e),
     conditionalAccess: loadConditionalAccess(e),
+    externalCollaborator: loadExternalCollaborator(e),
   };
 }
 

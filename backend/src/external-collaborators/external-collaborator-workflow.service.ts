@@ -48,6 +48,8 @@ export class ExternalCollaboratorWorkflowService {
   private readonly log = new Logger(ExternalCollaboratorWorkflowService.name);
   private readonly securityApprover: string;
   private readonly backupApprover: string;
+  private readonly expiryCeilingDays: number;
+  private readonly expiryDefaultDays: number;
 
   // eslint-disable-next-line max-params -- NestJS DI constructor (injected dependencies, cannot be an options object)
   constructor(
@@ -64,6 +66,9 @@ export class ExternalCollaboratorWorkflowService {
     const dir = config.get<AppConfig['directory']>('directory')!;
     this.securityApprover = dir.securityApprover;
     this.backupApprover = dir.fallbackApprover;
+    const ext = config.get<AppConfig['externalCollaborator']>('externalCollaborator')!;
+    this.expiryCeilingDays = Math.min(ext.expiryCeilingDays, EXPIRY_CEILING_DAYS);
+    this.expiryDefaultDays = Math.min(ext.expiryDefaultDays, this.expiryCeilingDays);
   }
 
   /** File an onboarding request: validate sponsor+purpose+expiry, create the collaborator, resolve legs. */
@@ -82,7 +87,7 @@ export class ExternalCollaboratorWorkflowService {
       );
     }
 
-    const days = Math.min(input.expiryDays ?? EXPIRY_DEFAULT_DAYS, EXPIRY_CEILING_DAYS);
+    const days = Math.min(input.expiryDays ?? this.expiryDefaultDays, this.expiryCeilingDays);
     const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
     const collaborator = await this.collaborators.create({ ...input, expiresAt, createdBy: actor });

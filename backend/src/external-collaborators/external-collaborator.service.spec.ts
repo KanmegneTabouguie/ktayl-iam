@@ -26,7 +26,8 @@ function makeService() {
     find: vi.fn().mockResolvedValue([]),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
-  const svc = new ExternalCollaboratorService(repo as any, audit as any);
+  const config = { get: () => ({ expiryCeilingDays: 180, expiryDefaultDays: 90 }) };
+  const svc = new ExternalCollaboratorService(repo as any, audit as any, config as any);
   return { svc, repo, audit };
 }
 

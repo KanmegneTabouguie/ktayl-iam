@@ -27,9 +27,11 @@ function makeService() {
   const authentik = { configured: true, isActiveUser: vi.fn(async () => true) };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const config = {
-    get: vi.fn((k: string) =>
-      k === 'directory' ? { securityApprover: SECURITY, fallbackApprover: BACKUP } : {},
-    ),
+    get: vi.fn((k: string) => {
+      if (k === 'directory') return { securityApprover: SECURITY, fallbackApprover: BACKUP };
+      if (k === 'externalCollaborator') return { expiryCeilingDays: 180, expiryDefaultDays: 90 };
+      return {};
+    }),
   };
   const svc = new ExternalCollaboratorWorkflowService(
     requests as any,

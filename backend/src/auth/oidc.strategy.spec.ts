@@ -40,14 +40,14 @@ describe('collectAuthContext (IGA-08/S042 — step-up freshness)', () => {
 
 describe('collectGroups', () => {
   it('the arity-3 shape (iss, uiProfile, done) yields NO groups — reproduces the 401 bug', () => {
-    const args = ['https://auth.devandre.sbs/', uiProfile, () => {}];
+    const args = ['http://localhost:9100/', uiProfile, () => {}];
     expect(collectGroups(args)).toEqual([]);
   });
 
   it('extracts groups from the raw id_token JWT at the real arity-5 shape', () => {
     const idToken = jwt({ sub: 'hashed-sub', groups: [ADMIN, 'Développeurs', 'QA'] });
     // passport-openidconnect callbackArity 5 → (iss, profile, context, idToken, done)
-    const args = ['https://auth.devandre.sbs/', uiProfile, {}, idToken, () => {}];
+    const args = ['http://localhost:9100/', uiProfile, {}, idToken, () => {}];
     expect(collectGroups(args)).toContain(ADMIN);
   });
 
