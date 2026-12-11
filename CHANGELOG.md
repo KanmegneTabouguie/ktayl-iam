@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.3...ktayl-iam-v0.1.4) (2026-12-11)
+
+
+### Features
+
+* **iam:** IGA-05 SoD — expiry, violation scan, evidence report + admin UI (S047-S049) ([#108](https://github.com/KanmegneTabouguie/ktayl-iam/issues/108)) ([9033ac0](https://github.com/KanmegneTabouguie/ktayl-iam/commit/9033ac0d5c9292e449e712c6e7226635cf053504))
+
 ## [0.1.3](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.2...ktayl-iam-v0.1.3) (2026-12-11)
 
 
