@@ -27,7 +27,7 @@ backlog as follows — **3 already existed, 3 are new** (added 2026-12-04):
 | W1 Joiner + W5 Leaver (HR→provision, JML) | shipped (IGA-06 era, lifecycle v3) | ✅ live |
 | W3 Access request + four-eyes approval | IGA-01 | ✅ live |
 | W4 Recertification / Access Reviews | **IGA-03** | ✅ code-complete (S050–S054) : clock + item, scheduler auto annuel, décision reviewer (no self-review), auto-révocation fail-safe, UI `/me/reviews`. **Automatique + annuel** (rolling, reviewer = role owner) |
-| App provisioning / SCIM (W1 step 4) | **IGA-04** | existing epic |
+| App provisioning / SCIM (W1 step 4) | **IGA-04** | BMAD set authored (ADR-023 + PRD/architecture/sprint, S055–S060) — ready to build. **Outbound SCIM 2.0** : ktayl-iam = client SCIM, fan-out joiner/leaver membership-driven, fail-safe + reconcile, opt-in par app (base URL + token secret) |
 | SoD conflict engine | **IGA-05** | ✅ code-complete (S044–S049) : catalogue de règles, détection fail-closed au grant, exception four-eyes time-boxed + reprise, expiry + scan des violations, rapport evidence, UI admin. SoD = role-pair ; éligibilité par service = contrôle séparé (IGA-02) |
 | W6 agent-identity *lifecycle* | IGA-06 | ✅ live |
 | W2 Conditional Access / MFA / risk | **IGA-08** | ✅ code-complete (S038–S043; tier→Authentik policy binding + drift reconcile + PIM step-up freshness + tier-change/evidence + admin-MFA gap report). **MFA activation deferred to go-live** (runbook `iga-08-s040-mfa-go-live-runbook.md`). |
@@ -37,7 +37,8 @@ backlog as follows — **3 already existed, 3 are new** (added 2026-12-04):
 Delivery-path sizing: each of IGA-03/04/05/07/08/09 is a feature-epic (Path B/C) → full BMAD lifecycle
 (PRD/architecture/ADR → stories → sprint readiness gate) before build. New architectural decisions:
 **ADR-018** (PIM activation), **ADR-019** (Conditional-Access ↔ Authentik flow binding), **ADR-020**
-(workload-identity scoped-token authz).
+(workload-identity scoped-token authz), **ADR-021** (SoD role-pair engine), **ADR-022** (automatic annual
+recertification), **ADR-023** (outbound SCIM 2.0 — ktayl-iam is the SCIM client).
 
 ## State caveats (2026-12-04)
 
