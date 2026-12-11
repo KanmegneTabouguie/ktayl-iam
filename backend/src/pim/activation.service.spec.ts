@@ -16,6 +16,11 @@ const OWNER = '900003';
 const BACKUP = '900001';
 const ACT_ID = '11111111-2222-3333-4444-555555555555';
 
+/** A fresh MFA step-up auth context (recent `auth_time` + an MFA `amr`) for S042 tests. */
+function freshMfa() {
+  return { authTime: Math.floor(Date.now() / 1000), amr: ['mfa'] };
+}
+
 function build(roleOverrides: Record<string, unknown> = {}, opts: { eligible?: boolean } = {}) {
   const eligible = opts.eligible ?? true;
   const role: any = {
@@ -58,7 +63,7 @@ function build(roleOverrides: Record<string, unknown> = {}, opts: { eligible?: b
   };
   const sync = { provision: vi.fn(async () => {}), revoke: vi.fn(async () => {}) };
   const audit = { record: vi.fn(async () => {}) };
-  const config = { get: () => ({ fallbackApprover: BACKUP }) };
+  const config = { get: (k: string) => (k === 'pim' ? { maxActivationHours: 24, stepUpMaxAgeSeconds: 300, stepUpMethods: ['mfa', 'otp', 'webauthn'] } : { fallbackApprover: BACKUP }) };
   const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any, config as any);
   return { svc, assignment, activationsStore, sync, audit };
 }
@@ -142,7 +147,7 @@ function buildSweep() {
   const assignments = { save: vi.fn(async (a: any) => a) };
   const sync = { provision: vi.fn(async () => {}), revoke: vi.fn(async () => {}) };
   const audit = { record: vi.fn(async () => {}) };
-  const config = { get: () => ({ fallbackApprover: BACKUP }) };
+  const config = { get: (k: string) => (k === 'pim' ? { maxActivationHours: 24, stepUpMaxAgeSeconds: 300, stepUpMethods: ['mfa', 'otp', 'webauthn'] } : { fallbackApprover: BACKUP }) };
   const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any, config as any);
   return { svc, store, assignment, sync, audit };
 }
@@ -238,7 +243,7 @@ function buildApproval(roleOverrides: Record<string, unknown> = {}) {
   const assignments = { save: vi.fn(async (a: any) => a) };
   const sync = { provision: vi.fn(async () => {}), revoke: vi.fn(async () => {}) };
   const audit = { record: vi.fn(async () => {}) };
-  const config = { get: () => ({ fallbackApprover: BACKUP }) };
+  const config = { get: (k: string) => (k === 'pim' ? { maxActivationHours: 24, stepUpMaxAgeSeconds: 300, stepUpMethods: ['mfa', 'otp', 'webauthn'] } : { fallbackApprover: BACKUP }) };
   const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any, config as any);
   return { svc, role, activation, assignment, sync, audit };
 }
@@ -290,22 +295,37 @@ describe('ActivationService — S033 approval + step-up (IGA-07, ADR-018)', () =
     await svc.approveActivation(OWNER, ACT_ID, true);
     expect(activation.status).toBe('pending'); // still gated on MFA (SEC-P5)
     expect(sync.provision).not.toHaveBeenCalled();
-    const a = await svc.verifyStepUp(USER, ACT_ID);
+    const a = await svc.verifyStepUp(USER, ACT_ID, freshMfa());
     expect(a.status).toBe('active');
     expect(sync.provision).toHaveBeenCalledTimes(1);
   });
 
-  it('step-up by the activator opens an MFA-only gated activation', async () => {
+  it('step-up by the activator opens an MFA-only gated activation (fresh MFA)', async () => {
     const { svc, activation, sync } = buildApproval({ activationRequiresApproval: false, activationRequiresMfa: true });
-    const a = await svc.verifyStepUp(USER, ACT_ID);
+    const a = await svc.verifyStepUp(USER, ACT_ID, freshMfa());
     expect(a.stepUpVerified).toBe(true);
     expect(activation.status).toBe('active');
     expect(sync.provision).toHaveBeenCalledTimes(1);
   });
 
+  it('S042 FAIL-CLOSED: a STALE auth is rejected as a step-up (SEC-C4, T19) — nothing provisioned', async () => {
+    const { svc, activation, sync } = buildApproval({ activationRequiresApproval: false, activationRequiresMfa: true });
+    const stale = { authTime: Math.floor(Date.now() / 1000) - 3600, amr: ['mfa'] }; // 1h old > 300s window
+    await expect(svc.verifyStepUp(USER, ACT_ID, stale)).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(activation.stepUpVerified).not.toBe(true);
+    expect(sync.provision).not.toHaveBeenCalled();
+  });
+
+  it('S042 FAIL-CLOSED: a fresh but NON-MFA auth (password only) is rejected', async () => {
+    const { svc, sync } = buildApproval({ activationRequiresApproval: false, activationRequiresMfa: true });
+    const pwdOnly = { authTime: Math.floor(Date.now() / 1000), amr: ['pwd'] };
+    await expect(svc.verifyStepUp(USER, ACT_ID, pwdOnly)).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(sync.provision).not.toHaveBeenCalled();
+  });
+
   it('refuses a step-up for someone else activation', async () => {
     const { svc } = buildApproval({ activationRequiresApproval: false, activationRequiresMfa: true });
-    await expect(svc.verifyStepUp('900077', ACT_ID)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc.verifyStepUp('900077', ACT_ID, freshMfa())).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
 
@@ -320,7 +340,7 @@ function buildDrift(assignmentRows: any[], activationRows: any[]) {
   };
   const sync = { provision: vi.fn(async () => {}), revoke: vi.fn(async () => {}) };
   const audit = { record: vi.fn(async () => {}) };
-  const config = { get: () => ({ fallbackApprover: BACKUP }) };
+  const config = { get: (k: string) => (k === 'pim' ? { maxActivationHours: 24, stepUpMaxAgeSeconds: 300, stepUpMethods: ['mfa', 'otp', 'webauthn'] } : { fallbackApprover: BACKUP }) };
   const svc = new ActivationService(activations as any, assignments as any, sync as any, audit as any, config as any);
   return { svc, sync, audit };
 }
@@ -373,7 +393,7 @@ describe('ActivationService — S037 listAll (admin PIM who-has-what)', () => {
     const live = [{ assignmentId: 'a1', status: 'active', reason: 'hotfix', approvedBy: '900003', expiresAt: new Date(Date.now() + 3600_000) }];
     const assignments = { find: vi.fn(async () => holdings) };
     const activations = { find: vi.fn(async () => live) };
-    const svc = new ActivationService(activations as any, assignments as any, {} as any, {} as any, { get: () => ({ fallbackApprover: BACKUP }) } as any);
+    const svc = new ActivationService(activations as any, assignments as any, {} as any, {} as any, { get: (k: string) => (k === 'pim' ? { maxActivationHours: 24, stepUpMaxAgeSeconds: 300, stepUpMethods: ['mfa', 'otp', 'webauthn'] } : { fallbackApprover: BACKUP }) } as any);
     const out = await svc.listAll();
     expect(out).toHaveLength(2); // the non-privileged holding is excluded
     const active = out.find((r) => r.user === USER)!;
@@ -391,7 +411,7 @@ describe('ActivationService — S036 listMyEligibility (self-service read)', () 
       { userId: USER, roleId: 'other', status: 'eligible', role: { privileged: false, name: 'viewer', application: { name: 'App' } } },
     ];
     const assignments = { find: vi.fn(async () => rows) };
-    const svc = new ActivationService({} as any, assignments as any, {} as any, {} as any, { get: () => ({ fallbackApprover: BACKUP }) } as any);
+    const svc = new ActivationService({} as any, assignments as any, {} as any, {} as any, { get: (k: string) => (k === 'pim' ? { maxActivationHours: 24, stepUpMaxAgeSeconds: 300, stepUpMethods: ['mfa', 'otp', 'webauthn'] } : { fallbackApprover: BACKUP }) } as any);
     const out = await svc.listMyEligibility(USER);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ role: 'Platform — admin', maxHours: 8, requiresApproval: true, requiresMfa: false });

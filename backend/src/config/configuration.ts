@@ -149,6 +149,13 @@ export interface AppConfig {
    */
   pim: {
     maxActivationHours: number; // PIM_MAX_ACTIVATION_HOURS, default 24
+    /**
+     * IGA-08/S042 (ADR-019) — PIM step-up MFA freshness. A `requires_mfa` activation opens only with an
+     * Authentik authentication no older than `stepUpMaxAgeSeconds` AND using one of `stepUpMethods` (the
+     * OIDC `amr` values). Fail-closed: a stale or non-MFA session is rejected (SEC-C4, T19).
+     */
+    stepUpMaxAgeSeconds: number; // PIM_STEPUP_MAX_AGE_SECONDS, default 300
+    stepUpMethods: string[]; // PIM_STEPUP_METHODS (amr), default mfa,otp,hwk,webauthn,totp
   };
   /**
    * IGA-08 (ADR-019) — Conditional Access. An application's `tier` selects which Authentik policy binds at
@@ -295,6 +302,11 @@ function loadPim(e: Env): AppConfig['pim'] {
   // so the structural ceiling stays a single domain constant rather than being duplicated here.
   return {
     maxActivationHours: Math.max(1, Number(e.PIM_MAX_ACTIVATION_HOURS ?? 24)),
+    stepUpMaxAgeSeconds: Math.max(30, Number(e.PIM_STEPUP_MAX_AGE_SECONDS ?? 300)),
+    stepUpMethods: String(e.PIM_STEPUP_METHODS ?? 'mfa,otp,hwk,webauthn,totp')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
   };
 }
 
