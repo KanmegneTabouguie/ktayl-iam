@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -184,5 +184,52 @@ export class ConditionalAccessService {
         `conditional-access binding reconcile: ${r.drift} corrected, ${r.errors} error(s) across ${r.checked} app(s)`,
       );
     }
+  }
+
+  /**
+   * S043 — change an application's **tier** (governed): audit the change (who / old / new, SEC-C5 — no
+   * silent downgrade) and **atomically re-bind** its policy to the new tier (binds on upgrade, unbinds the
+   * stale ref on downgrade). The re-bind is best-effort reported via the returned `EnsureResult`; a binding
+   * issue never rolls back the audited tier change (the reconcile is the backstop).
+   */
+  async changeTier(
+    appId: string,
+    newTier: AppTier,
+    actor: string,
+  ): Promise<{ app: Application; binding: EnsureResult }> {
+    const app = await this.apps.findOne({ where: { id: appId } });
+    if (!app) throw new NotFoundException(`application ${appId} not found`);
+    const oldTier = app.tier;
+    if (oldTier !== newTier) {
+      app.tier = newTier;
+      await this.apps.save(app);
+      await this.audit.record({
+        actor,
+        action: 'application.tier_changed',
+        entityType: 'application',
+        entityId: app.id,
+        detail: { application: app.name, old: oldTier, new: newTier },
+      });
+      this.log.log(`conditional-access: "${app.name}" tier ${oldTier} → ${newTier} (by ${actor})`);
+    }
+    const binding = await this.ensureBound(app);
+    return { app, binding };
+  }
+
+  /**
+   * S043 — the applied Conditional-Access policy per application (evidence for the auditor / who-has-what).
+   * `enforcement` is the control the tier dictates; `bound` is whether the platform has it bound in Authentik.
+   */
+  async policyEvidence(): Promise<
+    { application: string; tier: AppTier; enforcement: string; bound: boolean }[]
+  > {
+    const apps = await this.apps.find({ order: { name: 'ASC' } });
+    return apps.map((a) => ({
+      application: a.name,
+      tier: a.tier,
+      enforcement:
+        a.tier === 'restricted' ? 'mfa-required' : a.tier === 'internal' ? 'authenticated' : 'none',
+      bound: Boolean(a.authentikPolicyRef),
+    }));
   }
 }

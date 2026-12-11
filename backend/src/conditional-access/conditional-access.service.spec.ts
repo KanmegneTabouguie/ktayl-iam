@@ -143,3 +143,46 @@ describe('ConditionalAccessService — S039 reconcileBindings', () => {
     expect(apps.find).not.toHaveBeenCalled();
   });
 });
+
+describe('ConditionalAccessService — S043 tier-change governance + evidence', () => {
+  it('changes the tier → audits (old/new) + re-binds (SEC-C5, no silent downgrade)', async () => {
+    const { svc, apps, audit, authentik } = build({ restrictedPolicy: 'mfa' });
+    apps.findOne.mockResolvedValueOnce(makeApp({ tier: 'internal' }) as any);
+    const { app } = await svc.changeTier('app-1', 'restricted', 'admin1');
+    expect(app.tier).toBe('restricted');
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'application.tier_changed', detail: expect.objectContaining({ old: 'internal', new: 'restricted' }) }),
+    );
+    expect(authentik.bindPolicy).toHaveBeenCalled(); // atomic re-bind to the new tier's policy
+  });
+
+  it('is a no-op audit-wise when the tier is unchanged (but still ensures the binding)', async () => {
+    const { svc, apps, audit } = build({ restrictedPolicy: 'mfa' });
+    apps.findOne.mockResolvedValueOnce(makeApp({ tier: 'restricted' }) as any);
+    await svc.changeTier('app-1', 'restricted', 'admin1');
+    expect(audit.record).not.toHaveBeenCalledWith(expect.objectContaining({ action: 'application.tier_changed' }));
+  });
+
+  it('throws when the application is unknown', async () => {
+    const { svc, apps } = build({ restrictedPolicy: 'mfa' });
+    apps.findOne.mockResolvedValueOnce(null as any);
+    await expect(svc.changeTier('ghost', 'restricted', 'admin1')).rejects.toThrowError(/not found/);
+  });
+
+  it('policyEvidence maps each tier to its enforcement + reflects the bound state', async () => {
+    const { svc, apps } = build({ restrictedPolicy: 'mfa' });
+    apps.find.mockResolvedValueOnce([
+      makeApp({ name: 'Vault', tier: 'restricted', authentikPolicyRef: 'b1' }),
+      makeApp({ name: 'Grafana', tier: 'restricted', authentikPolicyRef: null }),
+      makeApp({ name: 'Backstage', tier: 'internal', authentikPolicyRef: null }),
+      makeApp({ name: 'Homer', tier: 'public', authentikPolicyRef: null }),
+    ] as any);
+    const ev = await svc.policyEvidence();
+    expect(ev).toEqual([
+      { application: 'Vault', tier: 'restricted', enforcement: 'mfa-required', bound: true },
+      { application: 'Grafana', tier: 'restricted', enforcement: 'mfa-required', bound: false },
+      { application: 'Backstage', tier: 'internal', enforcement: 'authenticated', bound: false },
+      { application: 'Homer', tier: 'public', enforcement: 'none', bound: false },
+    ]);
+  });
+});
