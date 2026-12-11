@@ -281,6 +281,11 @@ export class ActivationService {
    * path), mark the activation `expired`, and return the assignment to `eligible` (eligibility persists —
    * ADR-018). Idempotent: a closed window is excluded by the `status = active` filter; a **failed revoke
    * leaves the window active** so the next sweep retries (no stuck window, AVL-P1).
+   *
+   * Cadence rationale: `@Cron` is a decorator (evaluated at class-load) so it cannot read ConfigService —
+   * a literal is required. One minute is the tightest meaningful granularity for a window measured in
+   * hours (bounded expiry lag << the window). Make it env-driven only if that lag ever needs tuning (would
+   * require SchedulerRegistry + dynamic registration in onModuleInit).
    */
   @Cron(CronExpression.EVERY_MINUTE, { name: 'pim-activation-sweep' })
   async sweepExpired(): Promise<void> {
@@ -299,6 +304,10 @@ export class ActivationService {
    * and alert. Never touches an assignment that DOES hold an active window (no false positive). This is
    * the PIM-specific complement to the core reconcile (which already catches a membership with no active
    * assignment at all); here the gap is an `active` assignment with no live window.
+   *
+   * Cadence: hourly — drift is an out-of-band exception, not the hot path (the per-minute sweep is the
+   * primary expiry control), so an hourly reconciliation is sufficient. Fixed literal for the same
+   * decorator-at-class-load reason as the sweep above.
    */
   @Cron(CronExpression.EVERY_HOUR, { name: 'pim-jit-drift' })
   async detectJitDrift(): Promise<number> {

@@ -4,7 +4,7 @@ import { PimService } from './pim.service.js';
 
 const ROLE_ID = '11111111-1111-1111-1111-111111111111';
 
-function build(roleOverrides: Record<string, unknown> = {}) {
+function build(roleOverrides: Record<string, unknown> = {}, maxActivationHours = 24) {
   const role: any = {
     id: ROLE_ID,
     name: 'admin',
@@ -37,7 +37,8 @@ function build(roleOverrides: Record<string, unknown> = {}) {
     }),
   };
   const audit = { record: vi.fn(async () => {}) };
-  const svc = new PimService(roles as any, assignments as any, audit as any);
+  const config = { get: vi.fn(() => ({ maxActivationHours })) };
+  const svc = new PimService(roles as any, assignments as any, audit as any, config as any);
   return { svc, role, assignmentsStore, audit };
 }
 
@@ -56,6 +57,13 @@ describe('PimService — S031 privileged role + eligibility (IGA-07, ADR-018)', 
     const { svc } = build();
     await expect(svc.markRolePrivileged(ROLE_ID, { maxHours: 0, requiresApproval: false, requiresMfa: false }, 'a')).rejects.toBeInstanceOf(BadRequestException);
     await expect(svc.markRolePrivileged(ROLE_ID, { maxHours: 25, requiresApproval: false, requiresMfa: false }, 'a')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('enforces a stricter org operational cap from config (PIM_MAX_ACTIVATION_HOURS)', async () => {
+    const { svc } = build({}, 4); // org policy caps windows at 4h, below the 24h structural ceiling
+    await expect(svc.markRolePrivileged(ROLE_ID, { maxHours: 8, requiresApproval: false, requiresMfa: false }, 'a')).rejects.toBeInstanceOf(BadRequestException);
+    const r = await svc.markRolePrivileged(ROLE_ID, { maxHours: 4, requiresApproval: false, requiresMfa: false }, 'a');
+    expect(r.activationMaxHours).toBe(4);
   });
 
   it('404s an unknown role', async () => {

@@ -140,6 +140,16 @@ export interface AppConfig {
     from: string; // MAIL_FROM, default "ktayl-IAM <noreply@kanmegne.com>" (verified root domain)
     replyTo: string; // RESEND_REPLY_TO (e.g. contact@kanmegne.com)
   };
+  /**
+   * IGA-07 (ADR-018) — PIM activation policy. `maxActivationHours` is the org-tunable **operational**
+   * cap on a privileged activation window (env PIM_MAX_ACTIVATION_HOURS, default 24). It is clamped at
+   * the service layer to the hard **structural** ceiling `PIM_ABSOLUTE_MAX_HOURS` — the compile-time
+   * bound the DTO `@Max()` decorators enforce, since a decorator argument is evaluated at class-load and
+   * cannot read runtime config. Lower it for a stricter org policy; it can never exceed the structural ceiling.
+   */
+  pim: {
+    maxActivationHours: number; // PIM_MAX_ACTIVATION_HOURS, default 24
+  };
 }
 
 const REQUIRED = [
@@ -268,6 +278,14 @@ function loadMail(e: Env): AppConfig['mail'] {
   };
 }
 
+function loadPim(e: Env): AppConfig['pim'] {
+  // Floor at 1h; the upper bound (PIM_ABSOLUTE_MAX_HOURS) is applied where it's consumed (PimService),
+  // so the structural ceiling stays a single domain constant rather than being duplicated here.
+  return {
+    maxActivationHours: Math.max(1, Number(e.PIM_MAX_ACTIVATION_HOURS ?? 24)),
+  };
+}
+
 export function loadConfig(): AppConfig {
   const e = process.env;
   return {
@@ -286,6 +304,7 @@ export function loadConfig(): AppConfig {
     lifecycle: loadLifecycle(e),
     integration: loadIntegration(e),
     mail: loadMail(e),
+    pim: loadPim(e),
   };
 }
 
