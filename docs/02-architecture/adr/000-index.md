@@ -23,6 +23,7 @@
 | [018](#adr-018) | **PIM — Just-In-Time privileged access** (IGA-07): a role can be *privileged/JIT* → users are *eligible*, not standing; they **activate** for a bounded window (reason + optional approval + optional step-up MFA); **auto-expiry reuses the leaver sweep** to remove the Authentik membership; standing membership in a JIT role = reported drift | Proposed | SA/SEC |
 | [019](#adr-019) | **Conditional Access = Authentik-orchestrated, tier-bound** (IGA-08): the risk/MFA/geo/session policy layer lives in **Authentik flows**, NOT re-implemented; the platform stays the **binding authority** — an app's `tier` (public/internal/restricted) selects which Authentik policy/flow binds when its group is provisioned; mandatory admin MFA | Proposed | SA/SEC |
 | [020](#adr-020) | **Workload-identity authorization = scoped client-credentials** (IGA-09): extends IGA-06 service accounts with a **least-privilege policy** (allowed actions × resource scopes); the agent gets a **short-lived OAuth client-credentials token** (Authentik) whose scopes match the policy — never a static secret; scope enforced + audited at the protected API | Proposed | SA/SEC |
+| [021](#adr-021) | **Segregation of Duties = a role-pair conflict engine, fail-closed at grant** (IGA-05): a catalog of **toxic role pairs** checked **inside the dual-approval grant** (before provisioning) — a conflict is not provisioned without a **four-eyes, time-boxed exception**; a scheduled scan flags standing violations; SoD is role-pair (service-based eligibility is a separate control) | Proposed | SA/SEC |
 | [017](#adr-017) | **Self-service "My Access" + batch access-requests with a trackable instance**: (A) `GET /access/me` (self-scoped) + a `/me/access` table showing the **complete** picture — governed grants (assignments) **merged with live Authentik groups** incl. the Workplace Users birthright, each row tagged by source; (B) a nullable **`batch_id` instance** groups N single-role requests into one "demande" — **each role keeps its own two-leg (manager + owner) four-eyes** — + a batch tracking view that shows per-role leg state so you see exactly **which role is blocked and on which leg**. Per-leg tracking + the stable request id already exist; this adds self-view + batch grouping. | **Accepted** | SA/SEC |
 
 ## ADR-001 — Authentik = IdP + enforcement; a custom platform = the governance layer {#adr-001}
@@ -839,3 +840,45 @@ differentiator), short-lived tokens shrink the blast radius of a leaked credenti
 evaluation, Authentik client-credentials wiring, scope enforcement at each protected API, agent-action audit.
 Path C → full lifecycle + security gate. *Rejected:* coarse group-only authz for agents (the status quo —
 can't express per-resource limits); long-lived static secrets (larger blast radius, no scoping).
+
+## ADR-021 — Segregation of Duties: a role-pair conflict engine, fail-closed at grant {#adr-021}
+**Status: Proposed** (2026-12-11, epic IGA-05). From the IAM reference-model gap analysis (SoD conflict engine).
+
+**Context.** Access is granted by dual approval (ADR-007), but the platform has **no notion of incompatible
+access** — nothing stops a user accumulating a **toxic combination** of roles (e.g. *create-supplier* ⊗
+*approve-payment*, *request-access* ⊗ *approve-access*). Uncontrolled role accumulation is the classic
+fraud/control-failure gap and a **named control** in DORA / ISO-27001 / Solvency-II. Today a conflict is only
+catchable by a human reading the who-has-what.
+
+**Decision.** Add a **Segregation-of-Duties conflict engine** modelled at the **role** grain: a catalog of
+**toxic role pairs** (`roleA ⊗ roleB`, normalised/unordered, with severity + rationale), checked **inside the
+existing dual-approval grant** (`workflow.decide` on both-approved, **before** `sync.provision`). A grant that
+would create a conflict with a role the user already holds is **fail-closed** — not provisioned — unless a
+governed **exception** covers it. An **exception** is a four-eyes-approved (ADR-007, no self-approval),
+**mandatorily justified + time-boxed** override; it **reuses the ADR-014 scheduled sweep** to auto-expire (DRY).
+A **scheduled scan** (reconcile cadence) over active assignments flags **standing violations** (a held
+conflicting pair with no in-force exception) → report + alert; it **detects, never auto-revokes** (removing the
+wrong side is worse than a flagged, owned violation). Evidence reuses the who-has-what + append-only audit.
+
+**Scope boundary (owner decision, 2026-12-11).** SoD here is **role-pair** based — it does **not** add a service
+field to the rule (a toxic pair is intrinsically within a business function, so the service is implicit).
+**Service-based access eligibility** (an app/role reserved for employees of a particular *service*/department,
+using `identity.department`) is a **separate least-privilege control** — it governs *who may access at all*, not
+*incompatible duties* — captured for an **IGA-02 refinement / future control**, out of IGA-05.
+
+**Reference alignment (OpenIAM SoD model).** Maps to the standard building blocks — the Financial / Operational /
+Administrative policy families, **preventive** control (block at the request+approval workflow) + **detective**
+control (continuous scan), and a remediation workflow — with **two documented deltas**: (1) **role-grain**
+enforcement first (entitlement/action-level SoD is a later finer refinement); (2) **detect-and-report, not
+auto-remediate** — no auto-revoke of a standing violation; a human owns the remediation (T25). The rule catalog
+is the SoD matrix and the time-boxed exception is a formal exception framework (both beyond the reference article).
+
+**Consequences.** A demonstrable, rule-driven SoD control (fraud prevention by design) built entirely on the
+existing four-eyes + sweep + reconcile + audit — strong DORA/ISO/Solvency-II evidence. Cost: a `sod_rule` +
+`sod_exception` entity, the grant-time check, the exception workflow, the scan. New threats T22–T26 (toxic
+accumulation, self-approved exception, unbounded exception, out-of-band conflict, rule tampering) are
+security-gate blockers. Path B → full L0–L4 + the live QA gate. Elaborated into a document-first BMAD set:
+[PRD](../../01-product/iga-05-sod-prd.md) · [Architecture](../iga-05-sod-architecture.md) ·
+[Sprint plan](../../05-delivery/iga-05-sod-sprint-plan.md). Stories **S044–S049**. *Rejected:* a login-time SoD
+gate (SoD is a governance-layer control, not authentication — that's IGA-08); auto-remediation of violations
+(auto-revoke risks removing the wrong side); entitlement-level SoD (a later finer grain).
