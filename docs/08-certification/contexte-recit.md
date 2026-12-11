@@ -43,17 +43,17 @@ pourquoi, qui l'a validé, comment le révoquer. C'est le trou que doit combler 
 (IAM/IGA)**.
 
 ### 4. La contrainte qui force le *build* (le cœur de l'histoire)
-Combler ce trou avec un **IAM cloud** (Entra ID, Okta, SailPoint SaaS) poserait **trois problèmes de
+Combler ce trou avec un **IAM cloud** (Entra ID, Okta, SailPoint SaaS) poserait **deux problèmes de
 souveraineté** rédhibitoires pour un assureur régulé :
 
 - **Résidence & juridiction des données** — les données d'identité partiraient **hors site**, souvent chez
   un acteur **non-européen** soumis au **US CLOUD Act** (accès extraterritorial possible aux données) : un
   risque frontal pour le **RGPD** et pour la tutelle **ACPR**.
-- **Risque ICT tiers (DORA)** — **DORA** scrute précisément la **dépendance à un prestataire ICT critique**.
-  Confier l'IAM — le cœur du contrôle d'accès — à un SaaS externe crée exactement ce **risque de
-  concentration** + de *lock-in* qu'un régulateur veut voir maîtrisé.
-- **Zéro-trust** — un IAM cloud impose un **egress Internet** permanent vers un tiers, contraire au modèle
-  *default-deny*.
+- **Risque ICT tiers & contrôle critique (DORA)** — **DORA** scrute précisément la **dépendance à un
+  prestataire ICT critique**. Or, en **BYOD / zéro-trust, l'identité est le périmètre** de sécurité : la
+  gouvernance des accès est donc **le contrôle le plus critique de l'IS**. La confier à un SaaS externe crée
+  exactement le **risque de concentration** + le *lock-in* qu'un régulateur veut voir maîtrisés — on ne
+  délègue pas son contrôle le plus critique à un tiers extraterritorial.
 
 Donc on **construit** la couche de gouvernance **sur l'IdP auto-hébergé (Authentik)** : sur mesure,
 **souveraine, sous notre juridiction, sans tiers extraterritorial**. Décision tracée :
