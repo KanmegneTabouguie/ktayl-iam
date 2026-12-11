@@ -67,6 +67,40 @@ export class ScimService {
     }
   }
 
+  /**
+   * S058 — leaver fan-out. Called on revoke (manual / recertification auto-revoke / leaver), best-effort.
+   * Deactivates the remote account ONLY when this revoke removes the user's LAST active access to the app
+   * (so revoking one of two roles does not orphan — SEC-SC1). `active:false`, never a hard delete. Idempotent
+   * (already-deprovisioned → no-op). Never throws (fail-safe; the reconcile heals a failed push).
+   */
+  async deprovisionForAssignment(assignment: Assignment): Promise<void> {
+    const app = await this.appForAssignment(assignment);
+    if (!this.isTargetable(app)) return;
+    const target = this.targetFor(app!);
+    if (!this.client.configured(target)) return;
+    const userId = assignment.userId;
+    // Count remaining active access EXCLUDING this assignment — robust to the persist order of the revoke.
+    if ((await this.activeCountExcluding(userId, app!.id, assignment.id)) > 0) return; // still has access → keep
+    const link = await this.links.findOne({ where: { applicationId: app!.id, userId } });
+    if (!link || link.status === 'deprovisioned') return; // nothing provisioned / idempotent
+    try {
+      if (link.externalId) await this.client.setActive(target, link.externalId, false);
+      link.status = 'deprovisioned';
+      link.lastSyncedAt = new Date();
+      link.lastError = null;
+      await this.links.save(link);
+      await this.audit.record({
+        actor: 'system',
+        action: 'scim.deprovisioned',
+        entityType: 'application',
+        entityId: app!.id,
+        detail: { user: userId, app: app!.name, externalId: link.externalId },
+      });
+    } catch (e) {
+      await this.flagError(app!.id, userId, 'deprovision', e);
+    }
+  }
+
   // ── shared helpers (reused by deprovision S058 + reconcile S059) ─────────────
 
   /** The SCIM-enabled application that owns this assignment's role, or null. */
@@ -94,6 +128,18 @@ export class ScimService {
       .where('a.userId = :u', { u: userId })
       .andWhere('a.status = :s', { s: 'active' })
       .andWhere('r.applicationId = :app', { app: appId })
+      .getCount();
+  }
+
+  /** Active-assignment count to the app, EXCLUDING one assignment (the one being revoked). */
+  protected activeCountExcluding(userId: string, appId: string, excludeId: string): Promise<number> {
+    return this.assignments
+      .createQueryBuilder('a')
+      .innerJoin('a.role', 'r')
+      .where('a.userId = :u', { u: userId })
+      .andWhere('a.status = :s', { s: 'active' })
+      .andWhere('r.applicationId = :app', { app: appId })
+      .andWhere('a.id != :ex', { ex: excludeId })
       .getCount();
   }
 

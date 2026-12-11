@@ -22,6 +22,7 @@ const ASSIGNMENT = { id: 'as-1', userId: '900001', roleId: 'role-1', status: 'ac
 function build(opts: {
   app?: Partial<Application> | null;
   activeCount?: number;
+  remaining?: number;
   existingLink?: any;
   client?: Partial<ScimClient>;
   token?: string;
@@ -36,13 +37,10 @@ function build(opts: {
       innerJoin: () => ({ where: () => ({ getOne: async () => opts.app ?? null }) }),
     })),
   };
-  const assignments = {
-    createQueryBuilder: vi.fn(() => ({
-      innerJoin: () => ({
-        where: () => ({ andWhere: () => ({ andWhere: () => ({ getCount: async () => opts.activeCount ?? 1 }) }) }),
-      }),
-    })),
-  };
+  // A self-returning chain so any number of where/andWhere calls resolve to getCount.
+  const count = opts.activeCount ?? opts.remaining ?? 1;
+  const chain: any = { innerJoin: () => chain, where: () => chain, andWhere: () => chain, getCount: async () => count };
+  const assignments = { createQueryBuilder: vi.fn(() => chain) };
   const client = {
     configured: vi.fn(() => Boolean(opts.token ?? 'tok')),
     findUserByUserName: vi.fn().mockResolvedValue(null),
@@ -122,5 +120,56 @@ describe('ScimService.provisionForAssignment (S057 joiner fan-out)', () => {
     expect(saved.status).toBe('error');
     expect(saved.lastError).toContain('500');
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'scim.provision_failed' }));
+  });
+});
+
+describe('ScimService.deprovisionForAssignment (S058 leaver fan-out)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('deactivates the remote account when this revoke removes the LAST active access', async () => {
+    const { svc, links, client, audit } = build({
+      app: SCIM_APP,
+      remaining: 0,
+      existingLink: { applicationId: 'app-1', userId: '900001', status: 'active', externalId: 'ext-1' },
+    });
+    await svc.deprovisionForAssignment(ASSIGNMENT);
+    expect(client.setActive).toHaveBeenCalledWith(expect.anything(), 'ext-1', false);
+    expect(links.save.mock.calls.at(-1)![0].status).toBe('deprovisioned');
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'scim.deprovisioned' }));
+  });
+
+  it('does NOT deprovision when the user keeps other active access to the app (SEC-SC1)', async () => {
+    const { svc, client, links } = build({
+      app: SCIM_APP,
+      remaining: 1,
+      existingLink: { applicationId: 'app-1', userId: '900001', status: 'active', externalId: 'ext-1' },
+    });
+    await svc.deprovisionForAssignment(ASSIGNMENT);
+    expect(client.setActive).not.toHaveBeenCalled();
+    expect(links.save).not.toHaveBeenCalled();
+  });
+
+  it('is idempotent: an already-deprovisioned link is a no-op', async () => {
+    const { svc, client, links } = build({
+      app: SCIM_APP,
+      remaining: 0,
+      existingLink: { applicationId: 'app-1', userId: '900001', status: 'deprovisioned', externalId: 'ext-1' },
+    });
+    await svc.deprovisionForAssignment(ASSIGNMENT);
+    expect(client.setActive).not.toHaveBeenCalled();
+    expect(links.save).not.toHaveBeenCalled();
+  });
+
+  it('is fail-safe: a deactivate failure flags the link error + never throws', async () => {
+    const { svc, links, audit } = build({
+      app: SCIM_APP,
+      remaining: 0,
+      existingLink: { applicationId: 'app-1', userId: '900001', status: 'active', externalId: 'ext-1' },
+      client: { setActive: vi.fn().mockRejectedValue(new Error('SCIM PATCH /Users/ext-1 → 503')) },
+    });
+    await expect(svc.deprovisionForAssignment(ASSIGNMENT)).resolves.toBeUndefined();
+    const saved = links.save.mock.calls.at(-1)![0];
+    expect(saved.status).toBe('error');
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'scim.deprovision_failed' }));
   });
 });
