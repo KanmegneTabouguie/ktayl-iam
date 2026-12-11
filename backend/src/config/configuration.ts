@@ -198,6 +198,27 @@ export interface AppConfig {
     intervalDays: number; // RECERT_INTERVAL_DAYS, default 365
     graceDays: number; // RECERT_GRACE_DAYS, default 30
   };
+  /**
+   * IGA-04 (ADR-023) — outbound SCIM 2.0 provisioning. The per-app bearer token is kept OUT of the DB
+   * (T33): it is resolved from env as `SCIM_TOKEN_<SLUG>` (the app's Authentik slug upper-cased, `-`→`_`),
+   * falling back to `defaultToken` (`SCIM_TOKEN`). `tokensByKey` is keyed by that normalised suffix. Blank
+   * token (and/or no base URL on the app) → the app is not SCIM-provisioned (Authentik-only). Use
+   * {@link scimTokenFor} to resolve a slug → token.
+   */
+  scim: {
+    defaultToken: string;
+    tokensByKey: Record<string, string>;
+  };
+}
+
+/** Normalise an app slug to its SCIM env-key suffix (`ktayl-core` → `KTAYL_CORE`). */
+export function scimTokenKey(slug: string): string {
+  return slug.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+}
+
+/** Resolve the SCIM bearer token for an app slug: a per-app `SCIM_TOKEN_<SLUG>` else the default. */
+export function scimTokenFor(scim: AppConfig['scim'], slug: string): string {
+  return scim.tokensByKey[scimTokenKey(slug)] ?? scim.defaultToken;
 }
 
 const REQUIRED = [
@@ -382,7 +403,18 @@ export function loadConfig(): AppConfig {
       intervalDays: Math.max(1, Number(e.RECERT_INTERVAL_DAYS ?? 365)),
       graceDays: Math.max(1, Number(e.RECERT_GRACE_DAYS ?? 30)),
     },
+    scim: loadScim(e),
   };
+}
+
+/** IGA-04 — SCIM tokens: the default (`SCIM_TOKEN`) + any per-app `SCIM_TOKEN_<SLUG>` overrides. */
+function loadScim(e: Env): AppConfig['scim'] {
+  const tokensByKey: Record<string, string> = {};
+  for (const [k, v] of Object.entries(e)) {
+    const m = /^SCIM_TOKEN_(.+)$/.exec(k);
+    if (m && v) tokensByKey[m[1].toUpperCase()] = String(v);
+  }
+  return { defaultToken: (e.SCIM_TOKEN ?? '') as string, tokensByKey };
 }
 
 /** Derive the Authentik API base from the OIDC issuer origin (…/application/o/<app>/ → …/api/v3). */

@@ -24,6 +24,7 @@ import { ConditionalAccessPolicyRef1727002200000 } from './1727002200000-Conditi
 import { SodRule1727002300000 } from './1727002300000-SodRule.js';
 import { SodException1727002400000 } from './1727002400000-SodException.js';
 import { Recertification1727002500000 } from './1727002500000-Recertification.js';
+import { ScimConnector1727002600000 } from './1727002600000-ScimConnector.js';
 
 /** Ordered migration set (run on boot via TypeORM `migrationsRun`). Append new migrations here. */
 export const MIGRATIONS = [
@@ -53,4 +54,5 @@ export const MIGRATIONS = [
   SodRule1727002300000, // IGA-05/S044 (ADR-021) — sod_rule table (toxic role pairs)
   SodException1727002400000, // IGA-05/S046 (ADR-021) — sod_exception table (governed time-boxed overrides)
   Recertification1727002500000, // IGA-03/S050 (ADR-022) — assignment.last_certified_at + recertification table
+  ScimConnector1727002600000, // IGA-04/S055 (ADR-023) — application.scim_enabled/scim_base_url + scim_link table
 ];
