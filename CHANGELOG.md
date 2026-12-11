@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.1...ktayl-iam-v0.1.2) (2026-12-11)
+
+
+### Features
+
+* **iam:** IGA-08 Conditional Access / risk-based authentication (S038–S043) ([#102](https://github.com/KanmegneTabouguie/ktayl-iam/issues/102)) ([2ebb06f](https://github.com/KanmegneTabouguie/ktayl-iam/commit/2ebb06fae6cc70be1e6262d97c22fc3ffea32f7b))
+
 ## [0.1.1](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.0...ktayl-iam-v0.1.1) (2026-12-10)
 
 
