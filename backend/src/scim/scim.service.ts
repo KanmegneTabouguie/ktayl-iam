@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -9,6 +10,22 @@ import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { AuditService } from '../catalog/audit.service.js';
 import { ScimClient, type ScimTarget } from './scim.client.js';
 import { ScimLink } from './entities/scim-link.entity.js';
+
+/** S059 — one app's reconcile outcome. `ungoverned` = active remote accounts IAM never created (T34, alert-only). */
+export interface ScimReconcileReport {
+  app: string;
+  created: number;
+  deactivated: number;
+  ungoverned: string[];
+  errors: number;
+}
+/** Per-app reconcile context (keeps the create/deactivate helpers within the param budget). */
+interface ReconcileCtx {
+  app: Application;
+  target: ScimTarget;
+  expected: Set<string>;
+  report: ScimReconcileReport;
+}
 
 /**
  * IGA-04 (ADR-023) — outbound SCIM 2.0 fan-out. Runs **alongside** the Authentik-group provisioning on the
@@ -99,6 +116,110 @@ export class ScimService {
     } catch (e) {
       await this.flagError(app!.id, userId, 'deprovision', e);
     }
+  }
+
+  /**
+   * S059 — scheduled SCIM reconcile (hourly). For each SCIM-enabled + configured app, converge the remote
+   * `/Users` to the governed truth: **create** expected users missing remotely + heal `error` links;
+   * **deactivate** governed users (we hold a link for) no longer entitled; **alert** on active remote accounts
+   * IAM never created (T34 — surfaced, not auto-killed, to avoid nuking an app-native account). Fail-safe
+   * per item (a failure flags the link + continues). Also callable on demand by an admin (S060).
+   */
+  @Cron(CronExpression.EVERY_HOUR, { name: 'scim-reconcile' })
+  async scheduledReconcile(): Promise<void> {
+    const reports = await this.reconcileScim();
+    for (const r of reports) {
+      if (r.created || r.deactivated || r.ungoverned.length || r.errors) {
+        this.log.warn(
+          `SCIM reconcile ${r.app}: +${r.created} created, -${r.deactivated} deactivated, ` +
+            `${r.ungoverned.length} ungoverned (alert), ${r.errors} errors`,
+        );
+      }
+    }
+  }
+
+  /** Reconcile every SCIM-enabled + configured app; returns a per-app report. */
+  async reconcileScim(): Promise<ScimReconcileReport[]> {
+    const apps = await this.apps.find({ where: { scimEnabled: true } });
+    const out: ScimReconcileReport[] = [];
+    for (const app of apps) {
+      const target = this.targetFor(app);
+      if (!this.client.configured(target)) continue; // config-gated (unconfigured app skipped)
+      out.push(await this.reconcileApp(app, target));
+    }
+    return out;
+  }
+
+  private async reconcileApp(app: Application, target: ScimTarget): Promise<ScimReconcileReport> {
+    const report: ScimReconcileReport = { app: app.name, created: 0, deactivated: 0, ungoverned: [], errors: 0 };
+    const expected = await this.expectedUsers(app.id);
+    const remote = await this.client.listActiveUsers(target);
+    const remoteNames = new Set(remote.map((u) => u.userName));
+    const links = await this.links.find({ where: { applicationId: app.id } });
+    const linkByUser = new Map(links.map((l) => [l.userId, l]));
+
+    const ctx: ReconcileCtx = { app, target, expected, report };
+    await this.reconcileCreate(ctx, remoteNames);
+    await this.reconcileDeactivate(ctx, linkByUser);
+    report.ungoverned = remote
+      .filter((u) => !expected.has(u.userName) && !linkByUser.has(u.userName))
+      .map((u) => u.userName);
+    return report;
+  }
+
+  /** Create/heal: every expected user should have an active remote account + an active link. */
+  private async reconcileCreate(ctx: ReconcileCtx, remoteNames: Set<string>): Promise<void> {
+    const { app, target, expected, report } = ctx;
+    for (const userId of expected) {
+      const link = await this.links.findOne({ where: { applicationId: app.id, userId } });
+      if (link?.status === 'active' && link.externalId && remoteNames.has(userId)) continue; // in sync
+      try {
+        const externalId = await this.ensureRemoteActive(target, userId);
+        await this.markLinkActive(link ?? (await this.ensureLink(app.id, userId)), externalId);
+        if (!remoteNames.has(userId)) report.created++;
+      } catch (e) {
+        report.errors++;
+        await this.flagError(app.id, userId, 'reconcile', e);
+      }
+    }
+  }
+
+  /** Deactivate: a GOVERNED user (we hold a link for) who is no longer entitled → `active:false`. */
+  private async reconcileDeactivate(ctx: ReconcileCtx, linkByUser: Map<string, ScimLink>): Promise<void> {
+    const { app, target, expected, report } = ctx;
+    for (const [userId, link] of linkByUser) {
+      if (link.status !== 'active' || expected.has(userId)) continue;
+      try {
+        if (link.externalId) await this.client.setActive(target, link.externalId, false);
+        link.status = 'deprovisioned';
+        link.lastSyncedAt = new Date();
+        link.lastError = null;
+        await this.links.save(link);
+        report.deactivated++;
+        await this.audit.record({
+          actor: 'system',
+          action: 'scim.deprovisioned',
+          entityType: 'application',
+          entityId: app.id,
+          detail: { user: userId, app: app.name, via: 'reconcile', externalId: link.externalId },
+        });
+      } catch (e) {
+        report.errors++;
+        await this.flagError(app.id, userId, 'reconcile', e);
+      }
+    }
+  }
+
+  /** The matricules with ≥1 active assignment to any role of the app (the expected active set). */
+  protected async expectedUsers(appId: string): Promise<Set<string>> {
+    const rows = await this.assignments
+      .createQueryBuilder('a')
+      .innerJoin('a.role', 'r')
+      .select('DISTINCT a.user_id', 'userId')
+      .where('a.status = :s', { s: 'active' })
+      .andWhere('r.applicationId = :app', { app: appId })
+      .getRawMany<{ userId: string }>();
+    return new Set(rows.map((r) => r.userId));
   }
 
   // ── shared helpers (reused by deprovision S058 + reconcile S059) ─────────────

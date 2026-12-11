@@ -21,31 +21,45 @@ const ASSIGNMENT = { id: 'as-1', userId: '900001', roleId: 'role-1', status: 'ac
 
 function build(opts: {
   app?: Partial<Application> | null;
+  apps?: Partial<Application>[];
   activeCount?: number;
   remaining?: number;
   existingLink?: any;
+  links?: any[];
+  expected?: string[];
+  remote?: { id: string; userName: string; active: boolean }[];
   client?: Partial<ScimClient>;
   token?: string;
 }) {
   const links = {
     findOne: vi.fn().mockResolvedValue(opts.existingLink ?? null),
+    find: vi.fn().mockResolvedValue(opts.links ?? []),
     create: vi.fn((v: any) => ({ ...v })),
     save: vi.fn(async (v: any) => v),
   };
   const apps = {
+    find: vi.fn().mockResolvedValue(opts.apps ?? (opts.app ? [opts.app] : [])),
     createQueryBuilder: vi.fn(() => ({
       innerJoin: () => ({ where: () => ({ getOne: async () => opts.app ?? null }) }),
     })),
   };
-  // A self-returning chain so any number of where/andWhere calls resolve to getCount.
+  // A self-returning chain so any number of where/andWhere calls resolve to getCount/getRawMany.
   const count = opts.activeCount ?? opts.remaining ?? 1;
-  const chain: any = { innerJoin: () => chain, where: () => chain, andWhere: () => chain, getCount: async () => count };
+  const chain: any = {
+    innerJoin: () => chain,
+    where: () => chain,
+    andWhere: () => chain,
+    select: () => chain,
+    getCount: async () => count,
+    getRawMany: async () => (opts.expected ?? []).map((u) => ({ userId: u })),
+  };
   const assignments = { createQueryBuilder: vi.fn(() => chain) };
   const client = {
     configured: vi.fn(() => Boolean(opts.token ?? 'tok')),
     findUserByUserName: vi.fn().mockResolvedValue(null),
     createUser: vi.fn().mockResolvedValue({ id: 'ext-1', userName: '900001', active: true }),
     setActive: vi.fn().mockResolvedValue(undefined),
+    listActiveUsers: vi.fn().mockResolvedValue(opts.remote ?? []),
     ...(opts.client ?? {}),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
@@ -171,5 +185,50 @@ describe('ScimService.deprovisionForAssignment (S058 leaver fan-out)', () => {
     const saved = links.save.mock.calls.at(-1)![0];
     expect(saved.status).toBe('error');
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'scim.deprovision_failed' }));
+  });
+});
+
+describe('ScimService.reconcileScim (S059 drift heal)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('creates an expected user missing from the remote', async () => {
+    const { svc, client } = build({ app: SCIM_APP, expected: ['900001'], remote: [], links: [] });
+    const [r] = await svc.reconcileScim();
+    expect(client.createUser).toHaveBeenCalled();
+    expect(r).toMatchObject({ app: 'Claims', created: 1, deactivated: 0 });
+  });
+
+  it('deactivates a GOVERNED remote user no longer entitled', async () => {
+    const link = { applicationId: 'app-1', userId: '900009', status: 'active', externalId: 'ext-9' };
+    const { svc, client, audit } = build({
+      app: SCIM_APP,
+      expected: [],
+      remote: [{ id: 'ext-9', userName: '900009', active: true }],
+      links: [link],
+    });
+    const [r] = await svc.reconcileScim();
+    expect(client.setActive).toHaveBeenCalledWith(expect.anything(), 'ext-9', false);
+    expect(r.deactivated).toBe(1);
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'scim.deprovisioned', detail: expect.objectContaining({ via: 'reconcile' }) }),
+    );
+  });
+
+  it('alerts on an UNGOVERNED remote account (no link) without deactivating it (T34)', async () => {
+    const { svc, client } = build({
+      app: SCIM_APP,
+      expected: [],
+      remote: [{ id: 'x', userName: 'local-admin', active: true }],
+      links: [],
+    });
+    const [r] = await svc.reconcileScim();
+    expect(client.setActive).not.toHaveBeenCalled();
+    expect(r.ungoverned).toEqual(['local-admin']);
+  });
+
+  it('skips an unconfigured SCIM app (no remote calls)', async () => {
+    const { svc, client } = build({ app: SCIM_APP, token: '' });
+    expect(await svc.reconcileScim()).toEqual([]);
+    expect(client.listActiveUsers).not.toHaveBeenCalled();
   });
 });
