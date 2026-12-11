@@ -18,6 +18,7 @@ import { ExternalCollaboratorsModule } from './external-collaborators/external-c
 import { PimModule } from './pim/pim.module.js';
 import { ConditionalAccessModule } from './conditional-access/conditional-access.module.js';
 import { SodModule } from './sod/sod.module.js';
+import { RecertificationModule } from './recertification/recertification.module.js';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { SodModule } from './sod/sod.module.js';
     PimModule, // IGA-07/S031 — PIM: privileged/JIT role flags + eligibility
     ConditionalAccessModule, // IGA-08/S038 — Conditional Access: tier→Authentik policy binding
     SodModule, // IGA-05/S044 — Segregation of Duties: toxic role-pair rule catalog
+    RecertificationModule, // IGA-03/S051 — access recertification scheduler
   ],
   controllers: [AppController],
   providers: [AppService],
