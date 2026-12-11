@@ -7,6 +7,7 @@ import { CatalogModule } from '../catalog/catalog.module.js';
 import { DirectoryModule } from '../directory/directory.module.js';
 import { SyncModule } from '../sync/sync.module.js';
 import { MailModule } from '../mail/mail.module.js';
+import { SodModule } from '../sod/sod.module.js';
 import { WorkflowService } from './workflow.service.js';
 import { RequestsController } from './requests.controller.js';
 
@@ -22,6 +23,7 @@ import { RequestsController } from './requests.controller.js';
     DirectoryModule,
     SyncModule,
     MailModule,
+    SodModule,
   ],
   controllers: [RequestsController],
   providers: [WorkflowService],

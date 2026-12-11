@@ -22,6 +22,7 @@ import { ManagerResolverService } from '../directory/manager-resolver.service.js
 import { AuthentikClient, type DirectoryUser } from '../directory/authentik.client.js';
 import { SyncService } from '../sync/sync.service.js';
 import { MailerService } from '../mail/mailer.service.js';
+import { SodService } from '../sod/sod.service.js';
 import { resolveApprovers } from './approver-resolution.js';
 
 export type Leg = 'manager' | 'owner';
@@ -53,6 +54,7 @@ export class WorkflowService {
     private readonly mailer: MailerService,
     private readonly authentik: AuthentikClient,
     config: ConfigService,
+    private readonly sod: SodService,
   ) {
     this.backupApprover = config.get<AppConfig['directory']>('directory')!.fallbackApprover;
     this.frontendUrl = (config.get<string>('frontendUrl') ?? '').replace(/\/$/, '');
@@ -208,6 +210,19 @@ export class WorkflowService {
     if (!bothApproved) {
       // one leg approved; still pending the other (AC-1 order-independent, AC-5 nothing provisioned).
       await this.requests.save(req);
+      return req;
+    }
+
+    // IGA-05/S045 — SoD gate (fail-closed): block a grant that would create a toxic role combination.
+    // Nothing is provisioned; the request stays `sod_blocked` until a four-eyes exception clears it (S046).
+    const conflicts = await this.sod.conflictsFor(req.requesterId, req.roleId);
+    if (conflicts.length > 0) {
+      req.status = 'sod_blocked';
+      await this.requests.save(req);
+      await this.audit.record({ actor, action: 'request.sod_blocked', entityType: 'request', entityId: req.id, detail: {
+        requester: req.requesterId,
+        conflicts: conflicts.map((c) => ({ rule: c.rule.id, heldRole: c.heldRoleId, severity: c.rule.severity })),
+      } });
       return req;
     }
 

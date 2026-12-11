@@ -53,6 +53,7 @@ function build() {
     ]),
   };
   const config = { get: (k: string) => (k === 'frontendUrl' ? 'http://localhost:3001' : { fallbackApprover: BACKUP }) };
+  const sod = { conflictsFor: vi.fn(async () => [] as any[]) };
 
   const svc = new WorkflowService(
     requests as any,
@@ -64,8 +65,9 @@ function build() {
     mailer as any,
     authentik as any,
     config as any,
+    sod as any,
   );
-  return { svc, sync, audit, mailer, authentik, assignmentsStore, getRequest: () => request };
+  return { svc, sync, audit, mailer, authentik, sod, assignmentsStore, getRequest: () => request };
 }
 
 describe('WorkflowService — dual approval (S004, ADR-007)', () => {
@@ -97,6 +99,20 @@ describe('WorkflowService — dual approval (S004, ADR-007)', () => {
     expect(ctx.assignmentsStore).toHaveLength(1);
     expect(ctx.assignmentsStore[0]).toMatchObject({ userId: REQUESTER, roleId: ROLE.id, status: 'active' });
     expect(ctx.sync.provision).toHaveBeenCalledTimes(1); // provisioned ONLY on both-approved
+  });
+
+  it('IGA-05/S045 — a SoD conflict BLOCKS the grant fail-closed (sod_blocked, nothing provisioned)', async () => {
+    await createReq();
+    // the grant would create a toxic role combination
+    ctx.sod.conflictsFor.mockResolvedValueOnce([
+      { rule: { id: 'sod-1', severity: 'high' }, heldRoleId: 'held-role' },
+    ] as any);
+    await ctx.svc.decide({ requestId: 'req-1', approver: OWNER, decision: 'approved', comment: 'ok', actor: OWNER });
+    const afterManager = await ctx.svc.decide({ requestId: 'req-1', approver: MANAGER, decision: 'approved', comment: 'ok', actor: MANAGER });
+    expect(afterManager.status).toBe('sod_blocked'); // dual-approved but held back (SEC-SOD1)
+    expect(ctx.assignmentsStore).toHaveLength(0); // nothing granted
+    expect(ctx.sync.provision).not.toHaveBeenCalled(); // nothing provisioned
+    expect(ctx.audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'request.sod_blocked' }));
   });
 
   it('either denial rejects the whole request and provisions nothing (AC-2)', async () => {
@@ -203,7 +219,8 @@ describe('WorkflowService — batch requests (ADR-017)', () => {
       ]),
     };
     const config = { get: (k: string) => (k === 'frontendUrl' ? 'http://localhost:3001' : { fallbackApprover: '900001' }) };
-    const svc = new WorkflowService(requests as any, {} as any, roles as any, managerResolver as any, audit as any, {} as any, mailer as any, authentik as any, config as any);
+    const sod = { conflictsFor: vi.fn(async () => [] as any[]) };
+    const svc = new WorkflowService(requests as any, {} as any, roles as any, managerResolver as any, audit as any, {} as any, mailer as any, authentik as any, config as any, sod as any);
     return { svc, store, audit, mailer };
   }
 

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SodRule } from './entities/sod-rule.entity.js';
 import { Role } from '../catalog/entities/role.entity.js';
+import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { SodService } from './sod.service.js';
 import { SodController } from './sod.controller.js';
@@ -12,7 +13,7 @@ import { SodController } from './sod.controller.js';
  * grant-time check (S045), the exception workflow (S046) and the standing scan (S047) can consume the rules.
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([SodRule, Role]), CatalogModule],
+  imports: [TypeOrmModule.forFeature([SodRule, Role, Assignment]), CatalogModule],
   controllers: [SodController],
   providers: [SodService],
   exports: [SodService],

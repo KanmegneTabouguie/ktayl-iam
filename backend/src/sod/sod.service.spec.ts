@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { SodService } from './sod.service.js';
 
-function build(ruleOverrides: Record<string, any> = {}, roleCount = 2) {
+function build(ruleOverrides: Record<string, any> = {}, roleCount = 2, heldRoleIds: string[] = []) {
   const rules = {
     exists: vi.fn(async () => false),
     create: (x: any) => x,
@@ -12,9 +12,12 @@ function build(ruleOverrides: Record<string, any> = {}, roleCount = 2) {
     ...ruleOverrides,
   };
   const roles = { find: vi.fn(async () => Array.from({ length: roleCount }, (_, i) => ({ id: `role-${i}` }))) };
+  const assignments = {
+    find: vi.fn(async () => heldRoleIds.map((id) => ({ roleId: id, status: 'active' }))),
+  };
   const audit = { record: vi.fn(async () => {}) };
-  const svc = new SodService(rules as any, roles as any, audit as any);
-  return { svc, rules, roles, audit };
+  const svc = new SodService(rules as any, roles as any, assignments as any, audit as any);
+  return { svc, rules, roles, assignments, audit };
 }
 
 const ROLE_A = '11111111-1111-1111-1111-111111111111';
@@ -88,5 +91,29 @@ describe('SodService — S044 retire / reactivate (never hard-delete)', () => {
     const { svc, rules } = build();
     await svc.list(true);
     expect(rules.find).toHaveBeenCalledWith(expect.objectContaining({ where: { active: true } }));
+  });
+});
+
+describe('SodService — S045 conflictsFor (grant-time detection)', () => {
+  const NEW = ROLE_A;
+  const HELD = ROLE_B;
+
+  it('detects a conflict when the user already holds the other role of an active rule', async () => {
+    const rule = { id: 'sod-1', roleAId: NEW, roleBId: HELD, active: true };
+    const { svc } = build({ find: vi.fn(async () => [rule]) }, 2, [HELD]);
+    const conflicts = await svc.conflictsFor('user-1', NEW);
+    expect(conflicts).toEqual([{ rule, heldRoleId: HELD }]);
+  });
+
+  it('no conflict when the user does NOT hold the other role', async () => {
+    const rule = { id: 'sod-1', roleAId: NEW, roleBId: HELD, active: true };
+    const { svc } = build({ find: vi.fn(async () => [rule]) }, 2, ['some-other-role']);
+    expect(await svc.conflictsFor('user-1', NEW)).toEqual([]);
+  });
+
+  it('no rules involving the new role → empty, and the assignments are not even queried', async () => {
+    const { svc, assignments } = build({ find: vi.fn(async () => []) });
+    expect(await svc.conflictsFor('user-1', NEW)).toEqual([]);
+    expect(assignments.find).not.toHaveBeenCalled();
   });
 });

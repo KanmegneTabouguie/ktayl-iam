@@ -3,7 +3,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SodRule, type SodSeverity } from './entities/sod-rule.entity.js';
 import { Role } from '../catalog/entities/role.entity.js';
+import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { AuditService } from '../catalog/audit.service.js';
+
+/** A detected SoD conflict: the `rule` breached + the role the user already holds. */
+export interface SodConflict {
+  rule: SodRule;
+  heldRoleId: string;
+}
 
 export interface CreateSodRuleInput {
   roleAId: string;
@@ -25,6 +32,8 @@ export class SodService {
     private readonly rules: Repository<SodRule>,
     @InjectRepository(Role)
     private readonly roles: Repository<Role>,
+    @InjectRepository(Assignment)
+    private readonly assignments: Repository<Assignment>,
     private readonly audit: AuditService,
   ) {}
 
@@ -53,6 +62,30 @@ export class SodService {
       severity: input.severity,
     } });
     return rule;
+  }
+
+  /**
+   * S045 — the active SoD rules that granting `newRoleId` to `userId` would **breach**, i.e. where the user
+   * already holds the *other* role of the pair (an active assignment). Empty = no conflict. The caller (the
+   * grant workflow) blocks fail-closed on any conflict not covered by an in-force exception (S046).
+   */
+  async conflictsFor(userId: string, newRoleId: string): Promise<SodConflict[]> {
+    const rules = await this.rules.find({
+      where: [
+        { roleAId: newRoleId, active: true },
+        { roleBId: newRoleId, active: true },
+      ],
+    });
+    if (!rules.length) return [];
+    const held = new Set(
+      (await this.assignments.find({ where: { userId, status: 'active' } })).map((a) => a.roleId),
+    );
+    const conflicts: SodConflict[] = [];
+    for (const rule of rules) {
+      const otherRoleId = rule.roleAId === newRoleId ? rule.roleBId : rule.roleAId;
+      if (held.has(otherRoleId)) conflicts.push({ rule, heldRoleId: otherRoleId });
+    }
+    return conflicts;
   }
 
   /** All rules (most recent first); optionally only the active ones. */
