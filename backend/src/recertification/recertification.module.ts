@@ -3,15 +3,18 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Recertification } from './entities/recertification.entity.js';
 import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
+import { SyncModule } from '../sync/sync.module.js';
 import { RecertificationService } from './recertification.service.js';
+import { RecertificationController } from './recertification.controller.js';
 
 /**
- * IGA-03 (ADR-022) — access recertification. S051 ships the scheduler (opens due review items). Needs the
- * `Recertification` + `Assignment` repos (the role owner is read via the Assignment->role relation) and the
- * audit (CatalogModule). Exported so the decision controller (S052) can consume the service.
+ * IGA-03 (ADR-022) — access recertification. Scheduler (S051) + reviewer decisions (S052). Needs the
+ * `Recertification` + `Assignment` repos (role owner via the Assignment->role relation), the audit
+ * (CatalogModule) and the Authentik revoke (SyncModule). Exported for reuse.
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([Recertification, Assignment]), CatalogModule],
+  imports: [TypeOrmModule.forFeature([Recertification, Assignment]), CatalogModule, SyncModule],
+  controllers: [RecertificationController],
   providers: [RecertificationService],
   exports: [RecertificationService],
 })
