@@ -118,9 +118,19 @@ export class RecertificationService {
     if (n) this.log.warn(`recertification: auto-revoked ${n} un-reviewed access(es) past the grace window (fail-safe)`);
   }
 
-  /** The pending review items assigned to a reviewer (their queue — S054 UI). */
-  listForReviewer(reviewer: string): Promise<Recertification[]> {
-    return this.recerts.find({ where: { reviewer, status: 'pending' }, order: { dueAt: 'ASC' } });
+  /** The pending review items for a reviewer (their queue — S054 UI), enriched with the holder + role name. */
+  async listForReviewer(reviewer: string): Promise<{ id: string; user: string; role: string; dueAt: Date }[]> {
+    const items = await this.recerts.find({ where: { reviewer, status: 'pending' }, order: { dueAt: 'ASC' } });
+    const out: { id: string; user: string; role: string; dueAt: Date }[] = [];
+    for (const item of items) {
+      const a = await this.assignments.findOne({
+        where: { id: item.assignmentId },
+        relations: { role: { application: true } },
+      });
+      const role = a?.role ? `${a.role.application?.name ?? ''} / ${a.role.name}`.replace(/^ \/ /, '') : '(unknown)';
+      out.push({ id: item.id, user: a?.userId ?? item.assignmentId, role, dueAt: item.dueAt });
+    }
+    return out;
   }
 
   /** Load a decidable (pending) item + its assignment; enforces assigned-reviewer + no-self-review. */
