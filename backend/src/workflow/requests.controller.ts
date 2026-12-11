@@ -128,6 +128,12 @@ export class RequestsController {
     return this.workflow.resumeSodBlocked(id, actorOf(req));
   }
 
+  @Get(':id/sod-conflicts')
+  // IGA-05 (UI): the SoD conflicts holding a request, so the requester can request an exception.
+  sodConflicts(@Param('id', ParseUUIDPipe) id: string) {
+    return this.workflow.getSodConflicts(id);
+  }
+
   @Post('assignments/:id/revoke')
   @AdminOnly() // S009: revoking someone's granted access is an admin action
   revoke(@Param('id', ParseUUIDPipe) id: string, @Req() req: ExpressRequest) {

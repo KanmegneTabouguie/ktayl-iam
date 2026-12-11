@@ -22,7 +22,7 @@ import { ManagerResolverService } from '../directory/manager-resolver.service.js
 import { AuthentikClient, type DirectoryUser } from '../directory/authentik.client.js';
 import { SyncService } from '../sync/sync.service.js';
 import { MailerService } from '../mail/mailer.service.js';
-import { SodService } from '../sod/sod.service.js';
+import { SodService, type SodConflict } from '../sod/sod.service.js';
 import { resolveApprovers } from './approver-resolution.js';
 
 export type Leg = 'manager' | 'owner';
@@ -269,6 +269,13 @@ export class WorkflowService {
     });
     await this.notifyRequester(req, 'approved'); // #64 — best-effort
     return req;
+  }
+
+  /** IGA-05/S046 (UI) — the SoD conflicts that hold a request (so the requester can request an exception). */
+  async getSodConflicts(requestId: string): Promise<SodConflict[]> {
+    const req = await this.requests.findOne({ where: { id: requestId } });
+    if (!req) throw new NotFoundException(`request ${requestId} not found`);
+    return this.sod.conflictsFor(req.requesterId, req.roleId);
   }
 
   /** Load a request that is in a decidable state (exists, pending, not self-approved). */

@@ -31,6 +31,8 @@ const STEPS: Step[] = [
 
 function stepState(r: AccessRequest): { activeIndex: number; failed: boolean } {
   if (r.status === "approved") return { activeIndex: 3, failed: false };
+  // sod_blocked: both legs approved, but held at the grant by a Segregation-of-Duties conflict.
+  if (r.status === "sod_blocked") return { activeIndex: 3, failed: true };
   if (r.status === "denied")
     return { activeIndex: r.managerDecision?.decision === "denied" ? 1 : 2, failed: true };
   if (r.status === "cancelled") return { activeIndex: 0, failed: true };
@@ -40,6 +42,7 @@ function stepState(r: AccessRequest): { activeIndex: number; failed: boolean } {
 
 function statusBadge(s: string) {
   if (s === "approved") return <Badge variant="success">{s}</Badge>;
+  if (s === "sod_blocked") return <Badge variant="warning">SoD blocked</Badge>;
   if (s === "denied" || s === "cancelled") return <Badge variant="destructive">{s}</Badge>;
   return <Badge variant="secondary">{s}</Badge>;
 }
@@ -98,6 +101,8 @@ export function RequestCard({
   onDecide,
   onCancel,
   onLegDecide,
+  onResume,
+  onRequestException,
 }: {
   req: AccessRequest;
   me: string;
@@ -105,6 +110,10 @@ export function RequestCard({
   onDecide?: (decision: "approved" | "denied", comment?: string) => void;
   onCancel?: () => void;
   onLegDecide?: (approver: string, decision: "approved" | "denied", comment?: string) => void;
+  /** IGA-05 — admin: resume a SoD-blocked grant once an exception covers the conflict. */
+  onResume?: () => void;
+  /** IGA-05 — requester: request a four-eyes SoD exception for their blocked grant. */
+  onRequestException?: () => void;
 }) {
   const st = stepState(req);
   const canDecide = !!onDecide && myOpenLegs(req, me).length > 0;
@@ -158,6 +167,8 @@ export function RequestCard({
         />
       </div>
 
+      <SodBlockedNotice req={req} me={me} onResume={onResume} onRequestException={onRequestException} />
+
       {(canDecide || canCancel) && (
         <div className="mt-4 flex gap-2">
           {canDecide && (
@@ -183,6 +194,46 @@ export function RequestCard({
         </div>
       )}
     </Card>
+  );
+}
+
+/** IGA-05 — the inline notice + actions shown when a grant is held `sod_blocked`. */
+function SodBlockedNotice({
+  req,
+  me,
+  onResume,
+  onRequestException,
+}: {
+  req: AccessRequest;
+  me: string;
+  onResume?: () => void;
+  onRequestException?: () => void;
+}) {
+  if (req.status !== "sod_blocked") return null;
+  const canRequestException = !!onRequestException && req.requesterId === me;
+  const canResume = !!onResume;
+  return (
+    <div className="mt-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+      <p className="font-medium">Held by a Segregation-of-Duties conflict.</p>
+      <p className="text-muted-foreground">
+        Both approvals are in, but granting this role would create a toxic combination. A four-eyes SoD
+        exception is required before it can be provisioned.
+      </p>
+      {(canRequestException || canResume) && (
+        <div className="mt-3 flex gap-2">
+          {canRequestException && (
+            <Button size="sm" variant="brand" onClick={onRequestException}>
+              Request a SoD exception
+            </Button>
+          )}
+          {canResume && (
+            <Button size="sm" variant="outline" onClick={onResume}>
+              Resume (exception approved)
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
