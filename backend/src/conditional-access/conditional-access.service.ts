@@ -1,16 +1,31 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import type { AppConfig } from '../config/configuration.js';
-import type { AppTier } from '../catalog/entities/application.entity.js';
+import { Application, type AppTier } from '../catalog/entities/application.entity.js';
 import { AuthentikClient } from '../directory/authentik.client.js';
+import { AuditService } from '../catalog/audit.service.js';
+
+/** The outcome of ensuring an app's tier policy is bound (S039). `drift` = the live state was off and corrected. */
+export type BindingAction = 'skipped' | 'noop' | 'bound' | 'unbound' | 'app-missing' | 'error';
+export interface EnsureResult {
+  app: string;
+  action: BindingAction;
+  drift: boolean;
+}
 
 /**
- * IGA-08 / S038 (ADR-019) — Conditional Access. An application's **tier** selects which Authentik policy
- * binds to its Authentik application; the platform is the **binding authority**, Authentik **enforces** the
+ * IGA-08 / S038+S039 (ADR-019) — Conditional Access. An application's **tier** selects which Authentik
+ * policy binds to its application; the platform is the **binding authority**, Authentik **enforces** the
  * MFA/session conditions in its native flows (ADR-001 — single enforcement point, nothing re-implemented).
  *
- * This service owns the tier→policy **resolution** (fail-safe) and the **bind/unbind** mechanics. Binding
- * at provision + the binding-drift reconcile are wired in S039; the live MFA flow is authored in S040.
+ * S038: tier→policy resolution (fail-safe) + the bind primitive.
+ * S039: **bind at provision** (`ensureBoundById`, called best-effort from the sync engine) + an hourly
+ * **binding-drift reconcile** (`reconcileBindings`) that re-binds a restricted app whose required policy was
+ * removed out-of-band. Fail-safe toward **stronger**: a restricted app with no configured policy is an
+ * error (never unbound), and reconcile only ever *adds* the required policy — it never strips a protection.
  */
 @Injectable()
 export class ConditionalAccessService {
@@ -20,6 +35,9 @@ export class ConditionalAccessService {
   constructor(
     config: ConfigService,
     private readonly authentik: AuthentikClient,
+    @InjectRepository(Application)
+    private readonly apps: Repository<Application>,
+    private readonly audit: AuditService,
   ) {
     this.cfg = config.get<AppConfig['conditionalAccess']>('conditionalAccess')!;
   }
@@ -43,9 +61,8 @@ export class ConditionalAccessService {
   }
 
   /**
-   * Bind the tier-appropriate policy to an app's Authentik application. **Idempotent** (an existing binding
-   * is reused). Returns the bound PolicyBinding id, or `null` when the tier needs no policy. Used by the
-   * provisioning path (S039); callers guard on `authentik.configured` before invoking in a degraded env.
+   * Bind the tier-appropriate policy to an app's Authentik application (stateless primitive). Idempotent —
+   * an existing binding is reused. Returns the bound PolicyBinding id, or `null` when the tier needs none.
    */
   async bindForApp(authentikAppRef: string, tier: AppTier): Promise<string | null> {
     const policy = this.resolvePolicyForTier(tier);
@@ -54,8 +71,118 @@ export class ConditionalAccessService {
     if (!appPk) {
       throw new Error(`Conditional Access: Authentik application "${authentikAppRef}" not found`);
     }
-    const bindingId = await this.authentik.bindPolicy(appPk, policy);
-    this.log.log(`bound policy ${policy} to app "${authentikAppRef}" (${tier}) → binding ${bindingId}`);
-    return bindingId;
+    return this.authentik.bindPolicy(appPk, policy);
+  }
+
+  /**
+   * Ensure a single application's tier policy is bound and its stored `authentikPolicyRef` is accurate
+   * (S039). Idempotent + stateful: binds a missing required policy (drift), unbinds a stale ref when the
+   * tier no longer needs one (governed downgrade cleanup), and persists the ref. Degrades to `skipped` when
+   * Authentik isn't configured; a restricted-tier misconfiguration is audited + reported (never unbound).
+   */
+  async ensureBound(app: Application): Promise<EnsureResult> {
+    if (!this.authentik.configured) return { app: app.name, action: 'skipped', drift: false };
+
+    let policy: string | null;
+    try {
+      policy = this.resolvePolicyForTier(app.tier);
+    } catch (e) {
+      return this.reportMisconfigured(app, e);
+    }
+
+    const appPk = await this.authentik.getApplicationPk(app.authentikAppRef);
+    if (!appPk) {
+      this.log.warn(`conditional-access: Authentik application "${app.authentikAppRef}" not found`);
+      return { app: app.name, action: 'app-missing', drift: true };
+    }
+    // Tier needs a policy → ensure it's bound; tier needs none → remove a stale tracked binding.
+    return policy ? this.ensureBindingPresent(app, appPk, policy) : this.unbindStale(app);
+  }
+
+  /** A restricted app with no configured policy — report + audit, never unbind (fail-safe toward stronger). */
+  private async reportMisconfigured(app: Application, e: unknown): Promise<EnsureResult> {
+    this.log.error(`conditional-access: ${app.name} (${app.tier}) — ${String(e)}`);
+    await this.audit.record({
+      actor: 'system',
+      action: 'conditional_access.misconfigured',
+      entityType: 'application',
+      entityId: app.id,
+      detail: { tier: app.tier, error: String(e) },
+    });
+    return { app: app.name, action: 'error', drift: true };
+  }
+
+  /** The tier needs no policy: remove a stale tracked binding (governed downgrade cleanup). */
+  private async unbindStale(app: Application): Promise<EnsureResult> {
+    if (!app.authentikPolicyRef) return { app: app.name, action: 'noop', drift: false };
+    await this.authentik.unbindPolicy(app.authentikPolicyRef);
+    app.authentikPolicyRef = null;
+    await this.apps.save(app);
+    await this.audit.record({
+      actor: 'system',
+      action: 'conditional_access.unbound',
+      entityType: 'application',
+      entityId: app.id,
+      detail: { tier: app.tier },
+    });
+    this.log.log(`conditional-access: unbound stale policy from "${app.name}" (now ${app.tier})`);
+    return { app: app.name, action: 'unbound', drift: true };
+  }
+
+  /** The tier needs `policy`: ensure it is bound (heal if missing = drift) + persist the ref. */
+  private async ensureBindingPresent(app: Application, appPk: string, policy: string): Promise<EnsureResult> {
+    const existing = await this.authentik.findPolicyBinding(appPk, policy);
+    const bindingId = existing ?? (await this.authentik.bindPolicy(appPk, policy));
+    const drift = !existing || app.authentikPolicyRef !== bindingId;
+    if (app.authentikPolicyRef !== bindingId) {
+      app.authentikPolicyRef = bindingId;
+      await this.apps.save(app);
+    }
+    if (!existing) {
+      await this.audit.record({
+        actor: 'system',
+        action: 'conditional_access.bound',
+        entityType: 'application',
+        entityId: app.id,
+        detail: { tier: app.tier, policy, binding: bindingId },
+      });
+      this.log.warn(`conditional-access: "${app.name}" (${app.tier}) had no required policy binding → bound ${bindingId}`);
+    }
+    return { app: app.name, action: existing ? 'noop' : 'bound', drift };
+  }
+
+  /** Load an application by id and ensure its binding (the hook the sync engine calls at provision, S039). */
+  async ensureBoundById(applicationId: string): Promise<EnsureResult | null> {
+    const app = await this.apps.findOne({ where: { id: applicationId } });
+    if (!app) return null;
+    return this.ensureBound(app);
+  }
+
+  /**
+   * S039 — binding-drift reconcile across ALL applications (hourly). Re-binds a restricted app whose required
+   * policy was removed out-of-band (T20) and cleans up stale bindings after a tier downgrade. Degrades to a
+   * no-op when Authentik isn't configured.
+   */
+  async reconcileBindings(): Promise<{ checked: number; drift: number; errors: number }> {
+    if (!this.authentik.configured) return { checked: 0, drift: 0, errors: 0 };
+    const apps = await this.apps.find();
+    let drift = 0;
+    let errors = 0;
+    for (const a of apps) {
+      const r = await this.ensureBound(a);
+      if (r.action === 'error' || r.action === 'app-missing') errors++;
+      else if (r.drift) drift++;
+    }
+    return { checked: apps.length, drift, errors };
+  }
+
+  @Cron(CronExpression.EVERY_HOUR, { name: 'iam-ca-binding-reconcile' })
+  async scheduledBindingReconcile(): Promise<void> {
+    const r = await this.reconcileBindings();
+    if (r.drift || r.errors) {
+      this.log.warn(
+        `conditional-access binding reconcile: ${r.drift} corrected, ${r.errors} error(s) across ${r.checked} app(s)`,
+      );
+    }
   }
 }

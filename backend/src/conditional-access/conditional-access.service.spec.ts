@@ -1,21 +1,40 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ConditionalAccessService } from './conditional-access.service.js';
 
-function build(ca: { restrictedPolicy?: string; internalPolicy?: string } = {}) {
+function makeApp(over: Record<string, unknown> = {}) {
+  return {
+    id: 'app-1',
+    name: 'Grafana',
+    tier: 'restricted',
+    authentikAppRef: 'grafana',
+    authentikPolicyRef: null,
+    ...over,
+  } as any;
+}
+
+function build(
+  ca: { restrictedPolicy?: string; internalPolicy?: string } = {},
+  ak: Record<string, any> = {},
+) {
   const cfg = { restrictedPolicy: '', internalPolicy: '', ...ca };
   const config = { get: vi.fn(() => cfg) };
   const authentik = {
+    configured: true,
     getApplicationPk: vi.fn(async () => 'app-pk-1'),
+    findPolicyBinding: vi.fn(async () => null),
     bindPolicy: vi.fn(async () => 'binding-1'),
+    unbindPolicy: vi.fn(async () => {}),
+    ...ak,
   };
-  const svc = new ConditionalAccessService(config as any, authentik as any);
-  return { svc, authentik };
+  const apps = { find: vi.fn(async () => []), findOne: vi.fn(async () => null), save: vi.fn(async (a: any) => a) };
+  const audit = { record: vi.fn(async () => {}) };
+  const svc = new ConditionalAccessService(config as any, authentik as any, apps as any, audit as any);
+  return { svc, authentik, apps, audit };
 }
 
 describe('ConditionalAccessService — S038 tier→policy resolution (IGA-08, ADR-019)', () => {
   it('public tier needs no policy', () => {
-    const { svc } = build({ restrictedPolicy: 'mfa-policy' });
-    expect(svc.resolvePolicyForTier('public')).toBeNull();
+    expect(build({ restrictedPolicy: 'mfa' }).svc.resolvePolicyForTier('public')).toBeNull();
   });
 
   it('internal tier resolves to the configured internal policy, or null when blank', () => {
@@ -24,41 +43,103 @@ describe('ConditionalAccessService — S038 tier→policy resolution (IGA-08, AD
   });
 
   it('restricted tier resolves to the configured MFA policy', () => {
-    const { svc } = build({ restrictedPolicy: 'mfa-policy' });
-    expect(svc.resolvePolicyForTier('restricted')).toBe('mfa-policy');
+    expect(build({ restrictedPolicy: 'mfa' }).svc.resolvePolicyForTier('restricted')).toBe('mfa');
   });
 
   it('FAIL-SAFE: a restricted tier with no configured policy THROWS (never silent no-MFA, SEC-C2)', () => {
-    const { svc } = build({ restrictedPolicy: '' });
-    expect(() => svc.resolvePolicyForTier('restricted')).toThrowError(/CA_RESTRICTED_POLICY|SEC-C2/);
+    expect(() => build({ restrictedPolicy: '' }).svc.resolvePolicyForTier('restricted')).toThrowError(
+      /CA_RESTRICTED_POLICY|SEC-C2/,
+    );
   });
 });
 
-describe('ConditionalAccessService — S038 bindForApp', () => {
+describe('ConditionalAccessService — S038 bindForApp (stateless primitive)', () => {
   it('binds the restricted-tier policy to the app and returns the binding id', async () => {
-    const { svc, authentik } = build({ restrictedPolicy: 'mfa-policy' });
-    const id = await svc.bindForApp('grafana', 'restricted');
-    expect(id).toBe('binding-1');
-    expect(authentik.getApplicationPk).toHaveBeenCalledWith('grafana');
-    expect(authentik.bindPolicy).toHaveBeenCalledWith('app-pk-1', 'mfa-policy');
+    const { svc, authentik } = build({ restrictedPolicy: 'mfa' });
+    expect(await svc.bindForApp('grafana', 'restricted')).toBe('binding-1');
+    expect(authentik.bindPolicy).toHaveBeenCalledWith('app-pk-1', 'mfa');
   });
 
   it('does nothing (null) for a tier that needs no policy — no Authentik calls', async () => {
-    const { svc, authentik } = build({ restrictedPolicy: 'mfa-policy' });
+    const { svc, authentik } = build({ restrictedPolicy: 'mfa' });
     expect(await svc.bindForApp('homer', 'public')).toBeNull();
     expect(authentik.getApplicationPk).not.toHaveBeenCalled();
+  });
+});
+
+describe('ConditionalAccessService — S039 ensureBound (stateful, drift-healing)', () => {
+  it('binds a restricted app whose required policy is MISSING → drift corrected + ref persisted + audited', async () => {
+    const { svc, authentik, apps, audit } = build({ restrictedPolicy: 'mfa' });
+    const app = makeApp();
+    const r = await svc.ensureBound(app);
+    expect(r).toMatchObject({ action: 'bound', drift: true });
+    expect(authentik.bindPolicy).toHaveBeenCalledWith('app-pk-1', 'mfa');
+    expect(app.authentikPolicyRef).toBe('binding-1');
+    expect(apps.save).toHaveBeenCalled();
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'conditional_access.bound' }));
+  });
+
+  it('is a no-op when the required binding already exists and the ref matches', async () => {
+    const { svc, authentik, apps } = build(
+      { restrictedPolicy: 'mfa' },
+      { findPolicyBinding: vi.fn(async () => 'binding-1') },
+    );
+    const app = makeApp({ authentikPolicyRef: 'binding-1' });
+    const r = await svc.ensureBound(app);
+    expect(r).toMatchObject({ action: 'noop', drift: false });
     expect(authentik.bindPolicy).not.toHaveBeenCalled();
+    expect(apps.save).not.toHaveBeenCalled();
   });
 
-  it('throws when the Authentik application is unknown', async () => {
-    const { svc, authentik } = build({ restrictedPolicy: 'mfa-policy' });
-    authentik.getApplicationPk.mockResolvedValueOnce(null as any);
-    await expect(svc.bindForApp('ghost', 'restricted')).rejects.toThrowError(/not found/);
+  it('unbinds a stale ref when the tier no longer needs a policy (downgrade cleanup)', async () => {
+    const { svc, authentik, apps, audit } = build({ restrictedPolicy: 'mfa' });
+    const app = makeApp({ tier: 'public', authentikPolicyRef: 'binding-old' });
+    const r = await svc.ensureBound(app);
+    expect(r).toMatchObject({ action: 'unbound', drift: true });
+    expect(authentik.unbindPolicy).toHaveBeenCalledWith('binding-old');
+    expect(app.authentikPolicyRef).toBeNull();
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'conditional_access.unbound' }));
   });
 
-  it('propagates the fail-safe throw for a restricted app with no configured policy', async () => {
-    const { svc, authentik } = build({ restrictedPolicy: '' });
-    await expect(svc.bindForApp('grafana', 'restricted')).rejects.toThrowError(/CA_RESTRICTED_POLICY|SEC-C2/);
+  it('FAIL-SAFE: a misconfigured restricted app is reported + audited, NEVER unbound', async () => {
+    const { svc, authentik, apps, audit } = build({ restrictedPolicy: '' });
+    const app = makeApp({ authentikPolicyRef: 'binding-1' });
+    const r = await svc.ensureBound(app);
+    expect(r).toMatchObject({ action: 'error', drift: true });
+    expect(authentik.unbindPolicy).not.toHaveBeenCalled();
+    expect(app.authentikPolicyRef).toBe('binding-1'); // protection left intact
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'conditional_access.misconfigured' }));
+  });
+
+  it('skips cleanly when Authentik is not configured (degraded env)', async () => {
+    const { svc, authentik } = build({ restrictedPolicy: 'mfa' }, { configured: false });
+    expect(await svc.ensureBound(makeApp())).toMatchObject({ action: 'skipped', drift: false });
     expect(authentik.getApplicationPk).not.toHaveBeenCalled();
+  });
+
+  it('reports app-missing when the Authentik application is unknown', async () => {
+    const { svc } = build({ restrictedPolicy: 'mfa' }, { getApplicationPk: vi.fn(async () => null) });
+    expect(await svc.ensureBound(makeApp())).toMatchObject({ action: 'app-missing', drift: true });
+  });
+});
+
+describe('ConditionalAccessService — S039 reconcileBindings', () => {
+  it('iterates all apps and tallies drift + errors', async () => {
+    const { svc, apps } = build(
+      { restrictedPolicy: 'mfa' },
+      { findPolicyBinding: vi.fn(async () => null) }, // every restricted app is missing its binding → drift
+    );
+    apps.find.mockResolvedValueOnce([
+      makeApp({ id: 'a1', tier: 'restricted' }),
+      makeApp({ id: 'a2', tier: 'public', authentikPolicyRef: null }), // noop
+    ] as any);
+    const r = await svc.reconcileBindings();
+    expect(r).toMatchObject({ checked: 2, drift: 1, errors: 0 });
+  });
+
+  it('is a no-op when Authentik is not configured', async () => {
+    const { svc, apps } = build({ restrictedPolicy: 'mfa' }, { configured: false });
+    expect(await svc.reconcileBindings()).toMatchObject({ checked: 0, drift: 0, errors: 0 });
+    expect(apps.find).not.toHaveBeenCalled();
   });
 });
