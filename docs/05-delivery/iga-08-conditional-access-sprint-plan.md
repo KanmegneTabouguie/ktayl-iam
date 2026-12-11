@@ -46,6 +46,9 @@ Close the un-MFA'd admin hole.
 - **AC** ✓ the **admin group** is bound to an Authentik **MFA-enrollment** flow; ✓ the platform surfaces any admin **lacking enrolled MFA** to IT (read the user's MFA devices).
 - **AC (fail)** ✗ an admin without MFA is blocked/flagged (SEC-C3, security-gate blocker); ✗ the check is read-only (never provisions a device on the user's behalf).
 - **DoD** an admin without an enrolled factor is forced to enroll (or is surfaced as a gap); verified live.
+- **Status: report BUILT** (`GET /conditional-access/admin-mfa-gaps`, @AdminOnly, read-only — active admins
+  with no non-static factor); the **enrollment-flow binding** (the enforcement) is a **go-live step** bundled
+  with the MFA activation ([runbook S040](./iga-08-s040-mfa-go-live-runbook.md)), since it changes admin login.
 
 ### S042 — PIM step-up MFA verification (completes ADR-018)  · [IGA-08 / integration] · P2 · 5
 The tie-in that finishes IGA-07's placeholder.

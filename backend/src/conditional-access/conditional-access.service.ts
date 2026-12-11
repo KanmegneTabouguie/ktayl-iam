@@ -31,6 +31,7 @@ export interface EnsureResult {
 export class ConditionalAccessService {
   private readonly log = new Logger(ConditionalAccessService.name);
   private readonly cfg: AppConfig['conditionalAccess'];
+  private readonly adminGroup: string;
 
   constructor(
     config: ConfigService,
@@ -40,6 +41,7 @@ export class ConditionalAccessService {
     private readonly audit: AuditService,
   ) {
     this.cfg = config.get<AppConfig['conditionalAccess']>('conditionalAccess')!;
+    this.adminGroup = config.get<AppConfig['oidc']>('oidc')!.adminGroup;
   }
 
   /**
@@ -231,5 +233,26 @@ export class ConditionalAccessService {
         a.tier === 'restricted' ? 'mfa-required' : a.tier === 'internal' ? 'authenticated' : 'none',
       bound: Boolean(a.authentikPolicyRef),
     }));
+  }
+
+  /**
+   * S041 (ADR-019, SEC-C3) — report active **admin-group** users who have **no enrolled MFA factor** (a
+   * recovery-code `static` device alone does NOT count). Read-only: it surfaces the gap for IT, it never
+   * provisions a device on a user's behalf. The admin-group MFA-enrollment flow (the enforcement) is bound
+   * in Authentik at the MFA go-live (runbook S040). Degrades to an empty report when Authentik isn't configured.
+   */
+  async adminMfaGaps(): Promise<{ checked: number; gaps: string[] }> {
+    if (!this.authentik.configured) return { checked: 0, gaps: [] };
+    const admins = (await this.authentik.listUsers()).filter(
+      (u) => u.isActive && u.groups.includes(this.adminGroup),
+    );
+    const gaps: string[] = [];
+    for (const a of admins) {
+      const devices = await this.authentik.listMfaDevices(a.username);
+      const hasSecondFactor = devices.some((d) => d && !d.includes('static'));
+      if (!hasSecondFactor) gaps.push(a.username);
+    }
+    if (gaps.length) this.log.warn(`admin MFA gap: ${gaps.length}/${admins.length} admin(s) without an enrolled factor (SEC-C3)`);
+    return { checked: admins.length, gaps };
   }
 }

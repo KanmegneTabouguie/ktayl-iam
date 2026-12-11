@@ -17,13 +17,15 @@ function build(
   ak: Record<string, any> = {},
 ) {
   const cfg = { restrictedPolicy: '', internalPolicy: '', ...ca };
-  const config = { get: vi.fn(() => cfg) };
+  const config = { get: vi.fn((k: string) => (k === 'oidc' ? { adminGroup: 'admins' } : cfg)) };
   const authentik = {
     configured: true,
     getApplicationPk: vi.fn(async () => 'app-pk-1'),
     findPolicyBinding: vi.fn(async () => null),
     bindPolicy: vi.fn(async () => 'binding-1'),
     unbindPolicy: vi.fn(async () => {}),
+    listUsers: vi.fn(async () => []),
+    listMfaDevices: vi.fn(async () => []),
     ...ak,
   };
   const apps = { find: vi.fn(async () => []), findOne: vi.fn(async () => null), save: vi.fn(async (a: any) => a) };
@@ -141,6 +143,41 @@ describe('ConditionalAccessService — S039 reconcileBindings', () => {
     const { svc, apps } = build({ restrictedPolicy: 'mfa' }, { configured: false });
     expect(await svc.reconcileBindings()).toMatchObject({ checked: 0, drift: 0, errors: 0 });
     expect(apps.find).not.toHaveBeenCalled();
+  });
+});
+
+describe('ConditionalAccessService — S041 admin MFA gap report (SEC-C3)', () => {
+  const admins = [
+    { username: 'a.one', isActive: true, groups: ['admins'] },
+    { username: 'a.two', isActive: true, groups: ['admins'] },
+    { username: 'emp', isActive: true, groups: ['Staff'] }, // not an admin → ignored
+    { username: 'a.gone', isActive: false, groups: ['admins'] }, // inactive → ignored
+  ];
+
+  it('flags an admin with NO factor, and one with only a static (recovery) device; passes a TOTP admin', async () => {
+    const { svc } = build(
+      {},
+      {
+        listUsers: vi.fn(async () => admins),
+        listMfaDevices: vi.fn(async (u: string) =>
+          u === 'a.one' ? ['totp'] : u === 'a.two' ? ['static'] : [],
+        ),
+      },
+    );
+    const r = await svc.adminMfaGaps();
+    expect(r.checked).toBe(2); // only the two active admins
+    expect(r.gaps).toEqual(['a.two']); // a.one has TOTP; a.two has only static (not a 2nd factor)
+  });
+
+  it('flags every admin when none has a factor', async () => {
+    const { svc } = build({}, { listUsers: vi.fn(async () => admins), listMfaDevices: vi.fn(async () => []) });
+    expect((await svc.adminMfaGaps()).gaps).toEqual(['a.one', 'a.two']);
+  });
+
+  it('degrades to an empty report when Authentik is not configured', async () => {
+    const { svc, authentik } = build({}, { configured: false });
+    expect(await svc.adminMfaGaps()).toEqual({ checked: 0, gaps: [] });
+    expect(authentik.listUsers).not.toHaveBeenCalled();
   });
 });
 

@@ -46,4 +46,11 @@ export class ConditionalAccessController {
     }
     res.status(200).json(rows);
   }
+
+  /** S041 (SEC-C3) — active admin-group users with no enrolled MFA factor (read-only gap report for IT). */
+  @AdminOnly()
+  @Get('conditional-access/admin-mfa-gaps')
+  adminMfaGaps() {
+    return this.ca.adminMfaGaps();
+  }
 }

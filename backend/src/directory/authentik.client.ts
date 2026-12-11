@@ -160,6 +160,19 @@ export class AuthentikClient {
     return (data.results ?? []).map((b) => ({ id: b.pk, policy: b.policy }));
   }
 
+  /**
+   * IGA-08/S041 — the enrolled authenticator device **type** strings for a user (e.g. `totp`, `webauthn`,
+   * `static`). Empty = no MFA enrolled. Used by the admin-MFA gap report. Read-only (never provisions a device).
+   */
+  async listMfaDevices(username: string): Promise<string[]> {
+    const pk = await this.getUserPk(username);
+    if (pk === null) return [];
+    const data = await this.get<{ results: { type?: string; verbose_name?: string }[] }>(
+      `/authenticators/admin/?user=${pk}`,
+    );
+    return (data.results ?? []).map((d) => String(d.type ?? d.verbose_name ?? '').toLowerCase());
+  }
+
   // ── reads (S003) ──────────────────────────────────────────────────────────
   async listUsers(): Promise<DirectoryUser[]> {
     const data = await this.get<{ results: any[] }>('/core/users/?page_size=200');

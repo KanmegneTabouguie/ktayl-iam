@@ -93,6 +93,16 @@ only when a restricted app is reconciled, so also **pause the binding reconcile*
 tier of the affected apps down temporarily. Break-glass admin login (Vaultwarden) is unaffected by app-level
 MFA.
 
+### 5. Mandatory admin MFA enrollment (S041 go-live)
+The S041 gap report (`GET /conditional-access/admin-mfa-gaps`) is already live (read-only). Its enforcement is
+bound here, at go-live:
+1. Bind the **admin group** (`ADMIN_GROUP`, e.g. `Platform Admins`) to an Authentik **MFA-enrollment** flow
+   (the `default-authenticator-totp-setup` flow already exists; assign it so an admin without a factor is
+   forced to enroll at next login). Author/bind via ak-shell, mirroring an existing flow binding.
+2. Run the gap report → drive each flagged admin to enroll (the report is the worklist). SEC-C3 is satisfied
+   once the report is empty **and** the enrollment flow is bound.
+
 ## After activation
-- S041 (mandatory admin MFA enrollment) + S042 (PIM step-up verification) become live-testable once MFA is on.
+- S042 (PIM step-up verification) becomes live-testable once MFA is on (a `requires_mfa` activation then
+  needs a fresh step-up); S041's gap report should read empty.
 - Record the activation in the change log + the IGA-08 evidence (S043).
