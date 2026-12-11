@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
-import { collectGroups, decodeJwtPayload, authorizeFromVerifyArgs } from './oidc.strategy.js';
+import { collectGroups, collectAuthContext, decodeJwtPayload, authorizeFromVerifyArgs } from './oidc.strategy.js';
 import { ADMIN_GROUP as ADMIN, UI_PROFILE as uiProfile } from '../../test/fixtures/users.js';
 
 /** Build an unsigned JWT (header.payload.sig) — enough for payload decoding under test. */
@@ -23,16 +23,31 @@ describe('decodeJwtPayload', () => {
   });
 });
 
+describe('collectAuthContext (IGA-08/S042 — step-up freshness)', () => {
+  const ISS = 'http://localhost:9100/'; // local Authentik issuer (iss is positional, not asserted)
+  it('extracts auth_time, amr, acr from the raw id_token JWT', () => {
+    const idToken = jwt({ sub: 'x', auth_time: 1700000000, amr: ['pwd', 'mfa'], acr: 'urn:mfa' });
+    const args = [ISS, uiProfile, {}, idToken, () => {}];
+    expect(collectAuthContext(args)).toEqual({ authTime: 1700000000, amr: ['pwd', 'mfa'], acr: 'urn:mfa' });
+  });
+
+  it('returns an empty context when the id token carries no auth claims', () => {
+    const idToken = jwt({ sub: 'x', groups: ['A'] });
+    const args = [ISS, uiProfile, {}, idToken, () => {}];
+    expect(collectAuthContext(args)).toEqual({});
+  });
+});
+
 describe('collectGroups', () => {
   it('the arity-3 shape (iss, uiProfile, done) yields NO groups — reproduces the 401 bug', () => {
-    const args = ['https://auth.devandre.sbs/', uiProfile, () => {}];
+    const args = ['http://localhost:9100/', uiProfile, () => {}];
     expect(collectGroups(args)).toEqual([]);
   });
 
   it('extracts groups from the raw id_token JWT at the real arity-5 shape', () => {
     const idToken = jwt({ sub: 'hashed-sub', groups: [ADMIN, 'Développeurs', 'QA'] });
     // passport-openidconnect callbackArity 5 → (iss, profile, context, idToken, done)
-    const args = ['https://auth.devandre.sbs/', uiProfile, {}, idToken, () => {}];
+    const args = ['http://localhost:9100/', uiProfile, {}, idToken, () => {}];
     expect(collectGroups(args)).toContain(ADMIN);
   });
 

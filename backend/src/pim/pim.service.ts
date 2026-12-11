@@ -5,10 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ConfigService } from '@nestjs/config';
 import { Repository } from 'typeorm';
 import { Role } from '../catalog/entities/role.entity.js';
 import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { AuditService } from '../catalog/audit.service.js';
+import type { AppConfig } from '../config/configuration.js';
 
 export interface ActivationPolicy {
   maxHours: number;
@@ -16,8 +18,14 @@ export interface ActivationPolicy {
   requiresMfa: boolean;
 }
 
-/** The hard bound on a privileged activation window (hours). A JIT window is meant to be short. */
-export const MAX_ACTIVATION_HOURS = 24;
+/**
+ * Hard **structural** ceiling on a privileged activation window (hours). This is the compile-time bound
+ * the DTO `@Max()` decorators enforce — a decorator argument is evaluated at class-load, so it cannot
+ * read runtime config, hence a constant here. The org-tunable **operational** cap is
+ * `config.pim.maxActivationHours` (env PIM_MAX_ACTIVATION_HOURS, default 24), applied at the service
+ * layer and clamped to never exceed this bound. A JIT window is meant to be short.
+ */
+export const PIM_ABSOLUTE_MAX_HOURS = 24;
 
 /**
  * IGA-07 / S031 (ADR-018) — PIM foundation. Two operations: flag a role **privileged/JIT** (with its
@@ -28,20 +36,29 @@ export const MAX_ACTIVATION_HOURS = 24;
  */
 @Injectable()
 export class PimService {
+  /** Org operational cap (env PIM_MAX_ACTIVATION_HOURS), clamped to the structural ceiling. */
+  private readonly maxActivationHours: number;
+
   constructor(
     @InjectRepository(Role)
     private readonly roles: Repository<Role>,
     @InjectRepository(Assignment)
     private readonly assignments: Repository<Assignment>,
     private readonly audit: AuditService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.maxActivationHours = Math.min(
+      config.get<AppConfig['pim']>('pim')!.maxActivationHours,
+      PIM_ABSOLUTE_MAX_HOURS,
+    );
+  }
 
   /** Flag a role privileged/JIT with its activation policy (max window, approval?, step-up MFA?). */
   async markRolePrivileged(roleId: string, policy: ActivationPolicy, actor: string): Promise<Role> {
     const role = await this.roles.findOne({ where: { id: roleId }, relations: { application: true } });
     if (!role) throw new NotFoundException(`role ${roleId} not found`);
-    if (!Number.isInteger(policy.maxHours) || policy.maxHours < 1 || policy.maxHours > MAX_ACTIVATION_HOURS) {
-      throw new BadRequestException(`activation max hours must be an integer between 1 and ${MAX_ACTIVATION_HOURS}`);
+    if (!Number.isInteger(policy.maxHours) || policy.maxHours < 1 || policy.maxHours > this.maxActivationHours) {
+      throw new BadRequestException(`activation max hours must be an integer between 1 and ${this.maxActivationHours}`);
     }
     role.privileged = true;
     role.activationMaxHours = policy.maxHours;

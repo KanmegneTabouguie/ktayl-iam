@@ -7,6 +7,8 @@ export interface AppConfig {
   port: number;
   frontendUrl: string;
   sessionSecret: string;
+  /** Session cookie lifetime (hours) — env SESSION_MAX_AGE_HOURS, default 8. A session-duration policy. */
+  sessionMaxAgeHours: number;
   database: {
     host: string;
     port: number;
@@ -140,6 +142,45 @@ export interface AppConfig {
     from: string; // MAIL_FROM, default "ktayl-IAM <noreply@kanmegne.com>" (verified root domain)
     replyTo: string; // RESEND_REPLY_TO (e.g. contact@kanmegne.com)
   };
+  /**
+   * IGA-07 (ADR-018) — PIM activation policy. `maxActivationHours` is the org-tunable **operational**
+   * cap on a privileged activation window (env PIM_MAX_ACTIVATION_HOURS, default 24). It is clamped at
+   * the service layer to the hard **structural** ceiling `PIM_ABSOLUTE_MAX_HOURS` — the compile-time
+   * bound the DTO `@Max()` decorators enforce, since a decorator argument is evaluated at class-load and
+   * cannot read runtime config. Lower it for a stricter org policy; it can never exceed the structural ceiling.
+   */
+  pim: {
+    maxActivationHours: number; // PIM_MAX_ACTIVATION_HOURS, default 24
+    /**
+     * IGA-08/S042 (ADR-019) — PIM step-up MFA freshness. A `requires_mfa` activation opens only with an
+     * Authentik authentication no older than `stepUpMaxAgeSeconds` AND using one of `stepUpMethods` (the
+     * OIDC `amr` values). Fail-closed: a stale or non-MFA session is rejected (SEC-C4, T19).
+     */
+    stepUpMaxAgeSeconds: number; // PIM_STEPUP_MAX_AGE_SECONDS, default 300
+    stepUpMethods: string[]; // PIM_STEPUP_METHODS (amr), default mfa,otp,hwk,webauthn,totp
+  };
+  /**
+   * IGA-08 (ADR-019) — Conditional Access. An application's `tier` selects which Authentik policy binds at
+   * provision. The tier→policy mapping is **configuration** (a governed deployment artefact), not a runtime
+   * table. A blank `restrictedPolicy` is **fail-safe**: a restricted app with no resolvable MFA policy is an
+   * ERROR (SEC-C2), never a silent no-MFA. `internalPolicy` blank = internal apps need no explicit policy
+   * (a valid authenticated session suffices). Values are Authentik policy pks/uuids. Enforcement stays in
+   * Authentik's native flows (this is only the binding mapping).
+   */
+  conditionalAccess: {
+    restrictedPolicy: string; // CA_RESTRICTED_POLICY — bound to restricted-tier apps (MFA)
+    internalPolicy: string; // CA_INTERNAL_POLICY — bound to internal-tier apps; blank = none
+  };
+  /**
+   * ADR-009/IGA-07 — external-collaborator engagement-length policy. `expiryDefaultDays` is applied when a
+   * request omits a duration; both are clamped at the service layer to the structural ceiling
+   * `EXPIRY_CEILING_DAYS` (the compile-time bound the DTO `@Max()` enforces — a decorator can't read config).
+   * Lower them for a stricter org policy; they can never exceed the structural ceiling.
+   */
+  externalCollaborator: {
+    expiryCeilingDays: number; // EXTERNAL_EXPIRY_CEILING_DAYS, default 180
+    expiryDefaultDays: number; // EXTERNAL_EXPIRY_DEFAULT_DAYS, default 90
+  };
 }
 
 const REQUIRED = [
@@ -268,6 +309,35 @@ function loadMail(e: Env): AppConfig['mail'] {
   };
 }
 
+function loadPim(e: Env): AppConfig['pim'] {
+  // Floor at 1h; the upper bound (PIM_ABSOLUTE_MAX_HOURS) is applied where it's consumed (PimService),
+  // so the structural ceiling stays a single domain constant rather than being duplicated here.
+  return {
+    maxActivationHours: Math.max(1, Number(e.PIM_MAX_ACTIVATION_HOURS ?? 24)),
+    stepUpMaxAgeSeconds: Math.max(30, Number(e.PIM_STEPUP_MAX_AGE_SECONDS ?? 300)),
+    stepUpMethods: String(e.PIM_STEPUP_METHODS ?? 'mfa,otp,hwk,webauthn,totp')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  };
+}
+
+function loadConditionalAccess(e: Env): AppConfig['conditionalAccess'] {
+  return {
+    restrictedPolicy: (e.CA_RESTRICTED_POLICY ?? '') as string,
+    internalPolicy: (e.CA_INTERNAL_POLICY ?? '') as string,
+  };
+}
+
+function loadExternalCollaborator(e: Env): AppConfig['externalCollaborator'] {
+  // Defaults mirror the structural EXPIRY_CEILING_DAYS/EXPIRY_DEFAULT_DAYS (180/90); the service clamps the
+  // config value to the structural ceiling, so a value above it is inert (the ceiling is the DTO @Max bound).
+  return {
+    expiryCeilingDays: Math.max(1, Number(e.EXTERNAL_EXPIRY_CEILING_DAYS ?? 180)),
+    expiryDefaultDays: Math.max(1, Number(e.EXTERNAL_EXPIRY_DEFAULT_DAYS ?? 90)),
+  };
+}
+
 export function loadConfig(): AppConfig {
   const e = process.env;
   return {
@@ -275,6 +345,7 @@ export function loadConfig(): AppConfig {
     port: Number(e.PORT ?? 3000),
     frontendUrl: e.FRONTEND_URL ?? 'http://localhost:3001',
     sessionSecret: e.SESSION_SECRET as string,
+    sessionMaxAgeHours: Math.max(1, Number(e.SESSION_MAX_AGE_HOURS ?? 8)),
     database: loadDatabase(e),
     oidc: loadOidc(e),
     directory: loadDirectory(e),
@@ -286,6 +357,9 @@ export function loadConfig(): AppConfig {
     lifecycle: loadLifecycle(e),
     integration: loadIntegration(e),
     mail: loadMail(e),
+    pim: loadPim(e),
+    conditionalAccess: loadConditionalAccess(e),
+    externalCollaborator: loadExternalCollaborator(e),
   };
 }
 

@@ -16,6 +16,7 @@ import { LifecycleModule } from './lifecycle/lifecycle.module.js';
 import { ServiceAccountsModule } from './service-accounts/service-accounts.module.js';
 import { ExternalCollaboratorsModule } from './external-collaborators/external-collaborators.module.js';
 import { PimModule } from './pim/pim.module.js';
+import { ConditionalAccessModule } from './conditional-access/conditional-access.module.js';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { PimModule } from './pim/pim.module.js';
     ServiceAccountsModule, // IGA-06/S021 — governed service/technical-account provisioning
     ExternalCollaboratorsModule, // IGA-07/S025 — governed external-collaborator identities
     PimModule, // IGA-07/S031 — PIM: privileged/JIT role flags + eligibility
+    ConditionalAccessModule, // IGA-08/S038 — Conditional Access: tier→Authentik policy binding
   ],
   controllers: [AppController],
   providers: [AppService],

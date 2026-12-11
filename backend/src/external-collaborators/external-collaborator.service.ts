@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -6,8 +7,9 @@ import {
   type ExternalCollaboratorStatus,
   type ExternalCollaboratorType,
 } from './entities/external-collaborator.entity.js';
+import type { AppConfig } from '../config/configuration.js';
 import { AuditService } from '../catalog/audit.service.js';
-import { EXPIRY_CEILING_DAYS, EXPIRY_DEFAULT_DAYS } from './constants.js';
+import { EXPIRY_CEILING_DAYS } from './constants.js';
 
 export interface CreateExternalCollaboratorInput {
   name: string;
@@ -31,11 +33,19 @@ export interface CreateExternalCollaboratorInput {
  */
 @Injectable()
 export class ExternalCollaboratorService {
+  private readonly expiryCeilingDays: number;
+  private readonly expiryDefaultDays: number;
+
   constructor(
     @InjectRepository(ExternalCollaborator)
     private readonly repo: Repository<ExternalCollaborator>,
     private readonly audit: AuditService,
-  ) {}
+    config: ConfigService,
+  ) {
+    const ext = config.get<AppConfig['externalCollaborator']>('externalCollaborator')!;
+    this.expiryCeilingDays = Math.min(ext.expiryCeilingDays, EXPIRY_CEILING_DAYS);
+    this.expiryDefaultDays = Math.min(ext.expiryDefaultDays, this.expiryCeilingDays);
+  }
 
   /** Create a collaborator in `requested` status (unique name) + audit it. */
   async create(input: CreateExternalCollaboratorInput): Promise<ExternalCollaborator> {
@@ -135,7 +145,7 @@ export class ExternalCollaboratorService {
     if (c.status !== 'active') {
       throw new ConflictException(`only an active collaborator can be renewed (is '${c.status}')`);
     }
-    const d = Math.min(days ?? EXPIRY_DEFAULT_DAYS, EXPIRY_CEILING_DAYS);
+    const d = Math.min(days ?? this.expiryDefaultDays, this.expiryCeilingDays);
     c.expiresAt = new Date(Date.now() + d * 24 * 60 * 60 * 1000);
     c.lastRecertifiedAt = new Date();
     const saved = await this.repo.save(c);

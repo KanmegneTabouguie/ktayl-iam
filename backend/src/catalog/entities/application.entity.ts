@@ -33,6 +33,13 @@ export class Application {
   @Column({ name: 'authentik_app_ref', type: 'varchar', length: 160 })
   authentikAppRef!: string;
 
+  /**
+   * IGA-08/S038 (ADR-019) — the bound Authentik **PolicyBinding id** for this app's tier policy
+   * (null = not bound). Lets reconcile detect binding drift without re-deriving it each pass.
+   */
+  @Column({ name: 'authentik_policy_ref', type: 'varchar', length: 160, nullable: true })
+  authentikPolicyRef!: string | null;
+
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 

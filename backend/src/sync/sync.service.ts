@@ -8,6 +8,7 @@ import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { Role } from '../catalog/entities/role.entity.js';
 import { AuditService } from '../catalog/audit.service.js';
 import { AuthentikClient } from '../directory/authentik.client.js';
+import { ConditionalAccessService } from '../conditional-access/conditional-access.service.js';
 import { computeDrift } from './reconcile-diff.js';
 
 export interface ReconcileReport {
@@ -40,6 +41,7 @@ export class SyncService {
     private readonly ak: AuthentikClient,
     private readonly audit: AuditService,
     config: ConfigService,
+    private readonly conditionalAccess: ConditionalAccessService,
   ) {
     this.exclusiveGroups = new Set(config.get<AppConfig['sync']>('sync')!.exclusiveGroups);
   }
@@ -58,6 +60,14 @@ export class SyncService {
         user: assignment.userId,
         group: role.authentikGroupRef,
       } });
+      // IGA-08/S039 — bind-at-provision: ensure the app's tier Conditional-Access policy is bound.
+      // Best-effort + non-fatal: a binding failure must never undo a successful group grant (the hourly
+      // reconcile is the backstop). The reconcile also heals it if we skip here.
+      try {
+        await this.conditionalAccess.ensureBoundById(role.applicationId);
+      } catch (e) {
+        this.log.warn(`conditional-access bind-at-provision for app ${role.applicationId} failed (non-fatal): ${String(e)}`);
+      }
     } catch (e) {
       await this.markPending(assignment, String(e));
       await this.audit.record({ actor: 'system', action: 'assignment.sync_failed', entityType: 'assignment', entityId: assignment.id, detail: {

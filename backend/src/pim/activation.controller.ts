@@ -53,6 +53,7 @@ export class ActivationController {
 
   @Post(':id/step-up')
   stepUp(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.activation.verifyStepUp(actorOf(req), id);
+    const u = req.user as AuthUser | undefined;
+    return this.activation.verifyStepUp(actorOf(req), id, { authTime: u?.authTime, amr: u?.amr });
   }
 }

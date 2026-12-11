@@ -11,6 +11,10 @@ export interface AuthUser {
   groups: string[];
   /** S008: true iff the user is in the admin group — drives the @AdminOnly authorization gate (S009). */
   isAdmin: boolean;
+  /** IGA-08/S042 — OIDC auth context (from the ID token) for PIM step-up freshness. */
+  authTime?: number; // `auth_time` claim (epoch seconds)
+  amr?: string[]; // authentication methods (e.g. ["pwd","mfa"])
+  acr?: string; // authentication context class reference
 }
 
 function asStringArray(v: any): string[] {
@@ -53,6 +57,37 @@ export function pickProfile(args: any[]): any {
   return args.find((a) => a && typeof a === 'object' && (a._json || a.id || a.emails)) ?? {};
 }
 
+/** The ID-token claims an arg carries — the raw id_token JWT payload (reliable) or an object's `._json`. */
+function claimsOf(a: any): any {
+  if (typeof a === 'string' && a.split('.').length === 3) return decodeJwtPayload(a);
+  if (a && typeof a === 'object') return a._json;
+  return undefined;
+}
+
+function hasAuthClaims(c: any): boolean {
+  return Boolean(c) && (c.auth_time !== undefined || c.amr !== undefined || c.acr !== undefined);
+}
+
+function shapeAuthContext(c: any): { authTime?: number; amr?: string[]; acr?: string } {
+  return {
+    authTime: typeof c.auth_time === 'number' ? c.auth_time : undefined,
+    amr: asStringArray(c.amr),
+    acr: typeof c.acr === 'string' ? c.acr : undefined,
+  };
+}
+
+/**
+ * IGA-08/S042 — extract the OIDC auth context (`auth_time`, `amr`, `acr`) for PIM step-up freshness. Scans
+ * the verify args for ID-token claims — the raw id_token JWT payload (reliable) or an object's `._json`.
+ */
+export function collectAuthContext(args: any[]): { authTime?: number; amr?: string[]; acr?: string } {
+  for (const a of args) {
+    const c = claimsOf(a);
+    if (hasAuthClaims(c)) return shapeAuthContext(c);
+  }
+  return {};
+}
+
 /**
  * Pure authorization decision from the raw passport verify args: extract groups + profile, apply the
  * login gate, and shape the AuthUser. **S008 multi-user login:** any authenticated user is admitted
@@ -62,13 +97,21 @@ export function pickProfile(args: any[]): any {
  * authenticated user passes. Exported so it's unit-testable against the exact passport arg shapes.
  */
 /** Shape the AuthUser from the resolved profile object (the `??` fallback chains isolated here). */
-function shapeAuthUser(profile: any, groups: string[], isAdmin: boolean): AuthUser {
+function shapeAuthUser(
+  profile: any,
+  groups: string[],
+  isAdmin: boolean,
+  auth: { authTime?: number; amr?: string[]; acr?: string },
+): AuthUser {
   return {
     id: profile.id,
     username: profile.username ?? profile.displayName ?? profile.id,
     email: profile.emails?.[0]?.value ?? profile._json?.email,
     groups,
     isAdmin,
+    authTime: auth.authTime,
+    amr: auth.amr,
+    acr: auth.acr,
   };
 }
 
@@ -80,7 +123,7 @@ export function authorizeFromVerifyArgs(args: any[], adminGroup: string, staffGr
       `Not authorised for the Access Governance console (membership of "${staffGroup}" required).`,
     );
   }
-  return shapeAuthUser(pickProfile(args), groups, isAdmin);
+  return shapeAuthUser(pickProfile(args), groups, isAdmin, collectAuthContext(args));
 }
 
 /**

@@ -21,6 +21,12 @@ import { Activation } from './entities/activation.entity.js';
 
 const HOUR_MS = 3_600_000;
 
+/** IGA-08/S042 — the OIDC auth context used to verify a FRESH step-up MFA (from the signed-in session). */
+export interface StepUpContext {
+  authTime?: number; // OIDC `auth_time` (epoch seconds)
+  amr?: string[]; // OIDC authentication methods
+}
+
 /**
  * IGA-07 / S032 (ADR-018) — the core PIM control: an **eligible** user **activates** a privileged role
  * for a **bounded window** (mandatory reason, `hours ≤ the role's max`). A non-gated role provisions the
@@ -31,6 +37,8 @@ const HOUR_MS = 3_600_000;
 export class ActivationService {
   private readonly log = new Logger(ActivationService.name);
   private readonly backupApprover: string;
+  private readonly stepUpMaxAgeSeconds: number;
+  private readonly stepUpMethods: Set<string>;
 
   // eslint-disable-next-line max-params -- NestJS DI constructor (injected dependencies)
   constructor(
@@ -43,6 +51,9 @@ export class ActivationService {
     config: ConfigService,
   ) {
     this.backupApprover = config.get<AppConfig['directory']>('directory')!.fallbackApprover;
+    const pim = config.get<AppConfig['pim']>('pim')!;
+    this.stepUpMaxAgeSeconds = pim.stepUpMaxAgeSeconds;
+    this.stepUpMethods = new Set(pim.stepUpMethods);
   }
 
   /**
@@ -179,18 +190,34 @@ export class ActivationService {
   }
 
   /**
-   * S033 — mark the step-up MFA satisfied for the caller's own pending activation, then open if cleared.
-   * TODO(ADR-019 / IGA-08): verify a FRESH Authentik step-up challenge here; today it records the
-   * step-up for the authenticated session (the gate structure is real; the Authentik proof lands with ADR-019).
+   * S042 (ADR-019 / IGA-08) — complete the step-up MFA for the caller's own pending activation, verifying a
+   * **FRESH** Authentik authentication (recent `auth_time` + an MFA `amr`) before opening the window.
+   * Fail-closed: a stale or non-MFA session is rejected (SEC-C4, T19) and nothing is provisioned.
    */
-  async verifyStepUp(actor: string, activationId: string): Promise<Activation> {
+  async verifyStepUp(actor: string, activationId: string, auth: StepUpContext): Promise<Activation> {
     const activation = await this.loadPending(activationId);
     if (activation.activatedBy !== actor) throw new ForbiddenException('you can only complete step-up for your own activation');
+    if (!this.isFreshStepUp(auth)) {
+      throw new UnprocessableEntityException(
+        'a fresh step-up MFA is required to activate this role — re-authenticate with MFA and retry (SEC-C4)',
+      );
+    }
     activation.stepUpVerified = true;
     await this.activations.save(activation);
-    await this.audit.record({ actor, action: 'activation.stepup_verified', entityType: 'activation', entityId: activation.id, detail: {} });
+    await this.audit.record({ actor, action: 'activation.stepup_verified', entityType: 'activation', entityId: activation.id, detail: {
+      authTime: auth.authTime ?? null,
+      amr: auth.amr ?? [],
+    } });
     await this.maybeOpen(activation);
     return activation;
+  }
+
+  /** A step-up is fresh iff the OIDC auth is recent (≤ the configured window) AND used an accepted MFA method. */
+  private isFreshStepUp(auth: StepUpContext): boolean {
+    if (!auth.authTime) return false;
+    const ageSeconds = Date.now() / 1000 - auth.authTime;
+    if (ageSeconds < 0 || ageSeconds > this.stepUpMaxAgeSeconds) return false;
+    return (auth.amr ?? []).some((m) => this.stepUpMethods.has(m.toLowerCase()));
   }
 
   /** Load a `pending` activation with its assignment + role, or throw. */
@@ -281,6 +308,11 @@ export class ActivationService {
    * path), mark the activation `expired`, and return the assignment to `eligible` (eligibility persists —
    * ADR-018). Idempotent: a closed window is excluded by the `status = active` filter; a **failed revoke
    * leaves the window active** so the next sweep retries (no stuck window, AVL-P1).
+   *
+   * Cadence rationale: `@Cron` is a decorator (evaluated at class-load) so it cannot read ConfigService —
+   * a literal is required. One minute is the tightest meaningful granularity for a window measured in
+   * hours (bounded expiry lag << the window). Make it env-driven only if that lag ever needs tuning (would
+   * require SchedulerRegistry + dynamic registration in onModuleInit).
    */
   @Cron(CronExpression.EVERY_MINUTE, { name: 'pim-activation-sweep' })
   async sweepExpired(): Promise<void> {
@@ -299,6 +331,10 @@ export class ActivationService {
    * and alert. Never touches an assignment that DOES hold an active window (no false positive). This is
    * the PIM-specific complement to the core reconcile (which already catches a membership with no active
    * assignment at all); here the gap is an `active` assignment with no live window.
+   *
+   * Cadence: hourly — drift is an out-of-band exception, not the hot path (the per-minute sweep is the
+   * primary expiry control), so an hourly reconciliation is sufficient. Fixed literal for the same
+   * decorator-at-class-load reason as the sweep above.
    */
   @Cron(CronExpression.EVERY_HOUR, { name: 'pim-jit-drift' })
   async detectJitDrift(): Promise<number> {

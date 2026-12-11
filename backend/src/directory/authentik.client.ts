@@ -105,6 +105,74 @@ export class AuthentikClient {
     return (res.status === 204 ? ({} as T) : ((await res.json()) as T));
   }
 
+  private async del(path: string): Promise<void> {
+    const res = await fetch(`${this.base}${path}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${this.token}`, Accept: 'application/json' },
+    });
+    // 404 = already gone → idempotent no-op.
+    if (!res.ok && res.status !== 404) {
+      const txt = await res.text().catch(() => '');
+      throw new Error(`Authentik DELETE ${path} → ${res.status} ${txt}`.trim());
+    }
+  }
+
+  // ── Conditional Access: policy bindings (IGA-08/S038, ADR-019) ───────────────
+  /** The Authentik Application pk (uuid) for a slug — the `target` of a policy binding. Null if unknown. */
+  async getApplicationPk(slug: string): Promise<string | null> {
+    const data = await this.get<{ results: { pk: string }[] }>(
+      `/core/applications/?slug=${encodeURIComponent(slug)}`,
+    );
+    return data.results?.[0]?.pk ?? null;
+  }
+
+  /** The PolicyBinding id binding `policyPk` to the app `targetPk`, or null if not bound. */
+  async findPolicyBinding(targetPk: string, policyPk: string): Promise<string | null> {
+    const data = await this.get<{ results: { pk: string }[] }>(
+      `/policies/bindings/?target=${encodeURIComponent(targetPk)}&policy=${encodeURIComponent(policyPk)}`,
+    );
+    return data.results?.[0]?.pk ?? null;
+  }
+
+  /** Bind `policyPk` to the app `targetPk` (idempotent — returns the existing binding if present). */
+  async bindPolicy(targetPk: string, policyPk: string): Promise<string> {
+    const existing = await this.findPolicyBinding(targetPk, policyPk);
+    if (existing) return existing;
+    const created = await this.send<{ pk: string }>('POST', '/policies/bindings/', {
+      target: targetPk,
+      policy: policyPk,
+      enabled: true,
+      order: 0,
+    });
+    return created.pk;
+  }
+
+  /** Remove a PolicyBinding by id (idempotent — a missing binding is a no-op). */
+  async unbindPolicy(bindingId: string): Promise<void> {
+    await this.del(`/policies/bindings/${bindingId}/`);
+  }
+
+  /** The policy bindings currently on an app target — `{ id, policy }` — for drift detection (S039). */
+  async listPolicyBindings(targetPk: string): Promise<{ id: string; policy: string }[]> {
+    const data = await this.get<{ results: { pk: string; policy: string }[] }>(
+      `/policies/bindings/?target=${encodeURIComponent(targetPk)}`,
+    );
+    return (data.results ?? []).map((b) => ({ id: b.pk, policy: b.policy }));
+  }
+
+  /**
+   * IGA-08/S041 — the enrolled authenticator device **type** strings for a user (e.g. `totp`, `webauthn`,
+   * `static`). Empty = no MFA enrolled. Used by the admin-MFA gap report. Read-only (never provisions a device).
+   */
+  async listMfaDevices(username: string): Promise<string[]> {
+    const pk = await this.getUserPk(username);
+    if (pk === null) return [];
+    const data = await this.get<{ results: { type?: string; verbose_name?: string }[] }>(
+      `/authenticators/admin/?user=${pk}`,
+    );
+    return (data.results ?? []).map((d) => String(d.type ?? d.verbose_name ?? '').toLowerCase());
+  }
+
   // ── reads (S003) ──────────────────────────────────────────────────────────
   async listUsers(): Promise<DirectoryUser[]> {
     const data = await this.get<{ results: any[] }>('/core/users/?page_size=200');

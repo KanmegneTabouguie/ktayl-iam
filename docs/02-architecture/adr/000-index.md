@@ -793,6 +793,30 @@ layer**, no new auth stack, single enforcement point preserved. Cost: model the 
 binding into the sync, author the Authentik flows. *Rejected:* a bespoke risk engine in the platform (duplicates
 Authentik, splits enforcement, large surface); per-app ad-hoc MFA toggles (not governed, not auditable centrally).
 
+### Refinement (IGA-08 BMAD planning, 2026-12-11)
+Elaborated into a document-first BMAD set (nothing built yet): [PRD](../../01-product/iga-08-conditional-access-prd.md) ·
+[Architecture](../iga-08-conditional-access-architecture.md) · [Sprint plan](../../05-delivery/iga-08-conditional-access-sprint-plan.md).
+- **Binding model.** The `Application.tier` (public/internal/restricted) **already exists**; this epic makes
+  it drive auth strength. A **config-driven** tier→policy mapping (not a runtime table) resolves a tier to an
+  Authentik policy/flow; the platform **binds** it to the Authentik application at provision and stores a new
+  nullable **`application.authentik_policy_ref`** (the PolicyBinding id) so drift is detectable.
+- **Enforcement stays in Authentik.** `restricted` → an **MFA-required** flow + stricter session; `internal`
+  → baseline authenticated; `public` → none. The MFA/session/geo logic is **authored in Authentik flows**
+  (ak-shell), never re-implemented — single enforcement point (SEC-C1).
+- **Binding is DRY reuse** of the provision + reconcile paths (`sync.service`): provision binds; reconcile
+  **re-binds on drift** and is **fail-safe toward stronger** (never relaxes a binding).
+- **Admin MFA mandatory** (enrollment flow + a missing-MFA report) and the **PIM step-up** (ADR-018
+  `requires_mfa`) is completed here: `verifyStepUp` accepts only a **fresh** Authentik auth (`auth_time`/`acr`
+  bound), fail-closed on stale (closes the ADR-018 soft dependency).
+- **Tier change is governed** (audited + atomic re-bind, no silent downgrade); the applied policy per app is
+  surfaced in who-has-what + the audit export.
+- **BYOD boundary (explicit).** No device-posture/MDM condition (no managed endpoints — `project-governance.md`);
+  identity is the perimeter → MFA + session/geo carry the control. An accepted, documented scope line.
+- **Threats added:** T17 password-only restricted access (bind MFA at provision), T18 un-MFA'd admin
+  (mandatory enrollment), T19 stale step-up (freshness check), T20 policy-binding tamper (reconcile re-binds),
+  T21 tier downgrade to dodge MFA (governed + audited).
+Stories **S038–S043** (Path B). Status stays **Proposed** pending owner review of this planning set.
+
 ## ADR-020 — Workload-identity authorization: scoped client-credentials {#adr-020}
 **Status: Proposed** (2026-12-04, epic IGA-09). From the IAM reference-model gap analysis (Workflow 6 / Level-5
 agent governance). **Depends on IGA-06** (service-account lifecycle, shipped).
