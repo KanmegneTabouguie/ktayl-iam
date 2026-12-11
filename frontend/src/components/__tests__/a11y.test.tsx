@@ -6,6 +6,7 @@ import { StatusStepper } from "@/components/status-stepper";
 import { RequestCard } from "@/components/access/request-card";
 import { PimPanel } from "@/components/pim-panel";
 import { SodPanel } from "@/components/sod-panel";
+import { RecertPanel } from "@/components/recert-panel";
 import type { AccessRequest } from "@/hooks/use-access-data";
 
 /**
@@ -99,6 +100,18 @@ describe("a11y (axe) — custom components have no violations", () => {
         onCreateRule={() => {}}
         onSetActive={() => {}}
         onDecideException={() => {}}
+      />,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("RecertPanel (reviewer queue) — S054", async () => {
+    const { container } = render(
+      <RecertPanel
+        items={[{ id: "rc1", user: "900009", role: "Finance / approve-payment", dueAt: new Date().toISOString() }]}
+        nameOf={() => "Jane Doe"}
+        onCertify={() => {}}
+        onRevoke={() => {}}
       />,
     );
     expect(await axe(container)).toHaveNoViolations();

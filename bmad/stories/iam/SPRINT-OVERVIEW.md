@@ -26,7 +26,7 @@ backlog as follows — **3 already existed, 3 are new** (added 2026-12-04):
 |---|---|---|
 | W1 Joiner + W5 Leaver (HR→provision, JML) | shipped (IGA-06 era, lifecycle v3) | ✅ live |
 | W3 Access request + four-eyes approval | IGA-01 | ✅ live |
-| W4 Recertification / Access Reviews | **IGA-03** | BMAD set authored (ADR-022 + PRD/architecture/sprint, S050–S054) — ready to build. **Automatique + annuel** (rolling, reviewer = role owner, auto-revoke fail-safe) |
+| W4 Recertification / Access Reviews | **IGA-03** | ✅ code-complete (S050–S054) : clock + item, scheduler auto annuel, décision reviewer (no self-review), auto-révocation fail-safe, UI `/me/reviews`. **Automatique + annuel** (rolling, reviewer = role owner) |
 | App provisioning / SCIM (W1 step 4) | **IGA-04** | existing epic |
 | SoD conflict engine | **IGA-05** | ✅ code-complete (S044–S049) : catalogue de règles, détection fail-closed au grant, exception four-eyes time-boxed + reprise, expiry + scan des violations, rapport evidence, UI admin. SoD = role-pair ; éligibilité par service = contrôle séparé (IGA-02) |
 | W6 agent-identity *lifecycle* | IGA-06 | ✅ live |

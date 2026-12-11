@@ -65,4 +65,11 @@ export class Assignment {
 
   @CreateDateColumn({ name: 'granted_at' })
   grantedAt!: Date;
+
+  /**
+   * IGA-03/S050 (ADR-022) — last time this access was certified (recertification clock). Null → the
+   * `grantedAt` date is the clock start; the access is **due** when older than RECERT_INTERVAL_DAYS.
+   */
+  @Column({ name: 'last_certified_at', type: 'timestamptz', nullable: true })
+  lastCertifiedAt!: Date | null;
 }

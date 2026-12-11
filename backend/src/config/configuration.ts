@@ -189,6 +189,15 @@ export interface AppConfig {
   sod: {
     exceptionWindowDays: number; // SOD_EXCEPTION_WINDOW_DAYS, default 90
   };
+  /**
+   * IGA-03 (ADR-022) — access recertification. `intervalDays` = how often each access is re-reviewed
+   * (env RECERT_INTERVAL_DAYS, default 365 — annual); `graceDays` = how long a pending review may sit before
+   * the non-response auto-revoke fires (env RECERT_GRACE_DAYS, default 30). Policy values, hence config.
+   */
+  recert: {
+    intervalDays: number; // RECERT_INTERVAL_DAYS, default 365
+    graceDays: number; // RECERT_GRACE_DAYS, default 30
+  };
 }
 
 const REQUIRED = [
@@ -369,6 +378,10 @@ export function loadConfig(): AppConfig {
     conditionalAccess: loadConditionalAccess(e),
     externalCollaborator: loadExternalCollaborator(e),
     sod: { exceptionWindowDays: Math.max(1, Number(e.SOD_EXCEPTION_WINDOW_DAYS ?? 90)) },
+    recert: {
+      intervalDays: Math.max(1, Number(e.RECERT_INTERVAL_DAYS ?? 365)),
+      graceDays: Math.max(1, Number(e.RECERT_GRACE_DAYS ?? 30)),
+    },
   };
 }
 

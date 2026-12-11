@@ -7,6 +7,7 @@ import {
   Bot,
   Boxes,
   CheckSquare,
+  ClipboardCheck,
   FilePlus2,
   Inbox,
   KeyRound,
@@ -48,6 +49,7 @@ const MY_ACCESS: NavItem[] = [
   { href: "/me/request", label: "Request access", icon: FilePlus2 },
   { href: "/me/requests", label: "My requests", icon: ListChecks },
   { href: "/me/approvals", label: "My approvals", icon: CheckSquare },
+  { href: "/me/reviews", label: "My reviews", icon: ClipboardCheck },
   { href: "/me/privileged", label: "Privileged access", icon: ShieldCheck },
 ];
 const ADMIN: NavItem[] = [
