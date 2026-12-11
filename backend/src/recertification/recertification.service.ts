@@ -27,6 +27,7 @@ const DAY_MS = 86_400_000;
 export class RecertificationService {
   private readonly log = new Logger(RecertificationService.name);
   private readonly intervalDays: number;
+  private readonly graceDays: number;
   private readonly fallbackApprover: string;
 
   // eslint-disable-next-line max-params -- NestJS DI constructor (injected dependencies)
@@ -39,7 +40,9 @@ export class RecertificationService {
     private readonly sync: SyncService,
     config: ConfigService,
   ) {
-    this.intervalDays = config.get<AppConfig['recert']>('recert')!.intervalDays;
+    const recert = config.get<AppConfig['recert']>('recert')!;
+    this.intervalDays = recert.intervalDays;
+    this.graceDays = recert.graceDays;
     this.fallbackApprover = config.get<AppConfig['directory']>('directory')!.fallbackApprover;
   }
 
@@ -82,6 +85,37 @@ export class RecertificationService {
     return this.recerts.find({
       where: { status: 'pending', dueAt: LessThan(new Date(Date.now() - graceDays * DAY_MS)) },
     });
+  }
+
+  /**
+   * S053 — fail-safe: auto-revoke the access behind any pending item past the grace window (no reviewer
+   * decision). Least-privilege by default — a non-reviewed access is removed, not silently kept (SEC-RC1).
+   * Returns how many were auto-revoked. Idempotent.
+   */
+  async autoRevokeOverdue(): Promise<number> {
+    const overdue = await this.overduePending(this.graceDays);
+    let revoked = 0;
+    for (const item of overdue) {
+      const assignment = await this.assignments.findOne({ where: { id: item.assignmentId } });
+      if (assignment) await this.revokeAssignment(assignment, 'system');
+      item.status = 'auto_revoked';
+      item.decidedBy = 'system';
+      item.decidedAt = new Date();
+      await this.recerts.save(item);
+      await this.audit.record({ actor: 'system', action: 'recertification.auto_revoked', entityType: 'recertification', entityId: item.id, detail: {
+        assignment: item.assignmentId,
+        reviewer: item.reviewer,
+      } });
+      revoked++;
+    }
+    return revoked;
+  }
+
+  /** S053 — daily: auto-revoke access whose recertification was ignored past the grace window (fail-safe). */
+  @Cron(CronExpression.EVERY_DAY_AT_1AM, { name: 'iam-recert-auto-revoke' })
+  async scheduledAutoRevoke(): Promise<void> {
+    const n = await this.autoRevokeOverdue();
+    if (n) this.log.warn(`recertification: auto-revoked ${n} un-reviewed access(es) past the grace window (fail-safe)`);
   }
 
   /** The pending review items assigned to a reviewer (their queue — S054 UI). */

@@ -110,3 +110,34 @@ describe('RecertificationService — S052 reviewer decision (certify / revoke, n
     await expect(svc.certify('rc-1', 'owner-1')).rejects.toBeInstanceOf(ConflictException);
   });
 });
+
+describe('RecertificationService — S053 auto-revoke on non-response (fail-safe)', () => {
+  it('auto-revokes the access behind an overdue pending item + audits', async () => {
+    const item = { id: 'rc-1', assignmentId: 'a1', reviewer: 'owner-1', status: 'pending' };
+    const asg = { id: 'a1', userId: '900009', roleId: 'r1', status: 'active' };
+    const { svc, sync, audit } = build(
+      [],
+      { find: vi.fn(async () => [item]) },
+      { findOne: vi.fn(async () => asg) },
+    );
+    const n = await svc.autoRevokeOverdue();
+    expect(n).toBe(1);
+    expect(item.status).toBe('auto_revoked');
+    expect(asg.status).toBe('revoked');
+    expect(sync.revoke).toHaveBeenCalled();
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'recertification.auto_revoked' }));
+  });
+
+  it('returns 0 when no pending item is overdue', async () => {
+    const { svc, sync } = build([], { find: vi.fn(async () => []) });
+    expect(await svc.autoRevokeOverdue()).toBe(0);
+    expect(sync.revoke).not.toHaveBeenCalled();
+  });
+
+  it('still closes the item if the assignment is already gone (no crash)', async () => {
+    const item = { id: 'rc-1', assignmentId: 'a1', reviewer: 'owner-1', status: 'pending' };
+    const { svc } = build([], { find: vi.fn(async () => [item]) }, { findOne: vi.fn(async () => null) });
+    expect(await svc.autoRevokeOverdue()).toBe(1);
+    expect(item.status).toBe('auto_revoked');
+  });
+});
