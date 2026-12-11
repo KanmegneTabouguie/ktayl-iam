@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.5...ktayl-iam-v0.1.6) (2026-12-11)
+
+
+### Features
+
+* **iam:** IGA-03 Access Recertification — automatic annual review (S050-S054) ([#114](https://github.com/KanmegneTabouguie/ktayl-iam/issues/114)) ([9b529cd](https://github.com/KanmegneTabouguie/ktayl-iam/commit/9b529cd990e958ae360ffe9cb021e8df0295bc8a))
+
 ## [0.1.5](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.4...ktayl-iam-v0.1.5) (2026-12-11)
 
 
