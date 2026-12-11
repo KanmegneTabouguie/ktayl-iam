@@ -190,3 +190,55 @@ describe('SodService — S046 exception workflow (four-eyes, time-boxed)', () =>
     await expect(svc.decideException('exc-1', 'sec-approver', true, 'sec-approver')).rejects.toBeInstanceOf(ConflictException);
   });
 });
+
+describe('SodService — S047 expiry + standing-violation scan', () => {
+  it('expires overdue active exceptions + audits each', async () => {
+    const overdue = [{ id: 'e1', userId: 'u1', ruleId: 'r1', status: 'active' }];
+    const { svc, audit } = build({}, 2, [], { find: vi.fn(async () => overdue) });
+    const n = await svc.sweepExpiredExceptions();
+    expect(n).toBe(1);
+    expect(overdue[0].status).toBe('expired');
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'sod_exception.expired' }));
+  });
+
+  it('returns 0 when no exception is overdue', async () => {
+    const { svc } = build(); // exceptions.find default → []
+    expect(await svc.sweepExpiredExceptions()).toBe(0);
+  });
+
+  it('flags a standing violation: a user holding BOTH roles of an active rule with no exception', async () => {
+    const rule = { id: 'sod-1', roleAId: ROLE_A, roleBId: ROLE_B, active: true };
+    const { svc, assignments } = build({ find: vi.fn(async () => [rule]) });
+    assignments.find.mockResolvedValueOnce([
+      { userId: 'u1', roleId: ROLE_A, status: 'active' },
+      { userId: 'u1', roleId: ROLE_B, status: 'active' },
+      { userId: 'u2', roleId: ROLE_A, status: 'active' }, // only one side → not a violation
+    ] as any);
+    const violations = await svc.scanViolations();
+    expect(violations).toEqual([{ userId: 'u1', rule }]);
+  });
+
+  it('no violation when an in-force exception covers the pair', async () => {
+    const rule = { id: 'sod-1', roleAId: ROLE_A, roleBId: ROLE_B, active: true };
+    const { svc, assignments } = build({ find: vi.fn(async () => [rule]) }, 2, [], { exists: vi.fn(async () => true) });
+    assignments.find.mockResolvedValueOnce([
+      { userId: 'u1', roleId: ROLE_A, status: 'active' },
+      { userId: 'u1', roleId: ROLE_B, status: 'active' },
+    ] as any);
+    expect(await svc.scanViolations()).toEqual([]);
+  });
+
+  it('empty when there are no active rules (assignments not even scanned)', async () => {
+    const { svc, assignments } = build({ find: vi.fn(async () => []) });
+    expect(await svc.scanViolations()).toEqual([]);
+    expect(assignments.find).not.toHaveBeenCalled();
+  });
+
+  it('S048 report() returns standing violations + in-force exceptions', async () => {
+    const activeExc = { id: 'exc-1', status: 'active' };
+    const { svc } = build({ find: vi.fn(async () => []) }, 2, [], { find: vi.fn(async () => [activeExc]) });
+    const r = await svc.report();
+    expect(r.violations).toEqual([]);
+    expect(r.activeExceptions).toEqual([activeExc]);
+  });
+});

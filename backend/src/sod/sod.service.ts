@@ -3,11 +3,13 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MoreThan, Repository } from 'typeorm';
+import { LessThan, MoreThan, Repository } from 'typeorm';
 import { SodRule, type SodSeverity } from './entities/sod-rule.entity.js';
 import { SodException } from './entities/sod-exception.entity.js';
 import { Role } from '../catalog/entities/role.entity.js';
@@ -19,6 +21,12 @@ import type { AppConfig } from '../config/configuration.js';
 export interface SodConflict {
   rule: SodRule;
   heldRoleId: string;
+}
+
+/** A standing SoD violation found by the scan: a user who already holds both roles of an active rule. */
+export interface SodViolation {
+  userId: string;
+  rule: SodRule;
 }
 
 export interface CreateSodRuleInput {
@@ -36,6 +44,7 @@ export interface CreateSodRuleInput {
  */
 @Injectable()
 export class SodService {
+  private readonly log = new Logger(SodService.name);
   private readonly exceptionWindowDays: number;
 
   // eslint-disable-next-line max-params -- NestJS DI constructor (injected dependencies)
@@ -165,6 +174,76 @@ export class SodService {
   /** List exceptions (most recent first), optionally for one user. */
   listExceptions(userId?: string): Promise<SodException[]> {
     return this.exceptions.find({ where: userId ? { userId } : {}, order: { createdAt: 'DESC' } });
+  }
+
+  /**
+   * S047 — expire in-force exceptions past their window (reuse of the ADR-014 scheduled-revocation pattern:
+   * an accepted conflict is never permanent). Returns how many were expired. Idempotent.
+   */
+  async sweepExpiredExceptions(): Promise<number> {
+    const overdue = await this.exceptions.find({
+      where: { status: 'active', expiresAt: LessThan(new Date()) },
+    });
+    for (const e of overdue) {
+      e.status = 'expired';
+      await this.exceptions.save(e);
+      await this.audit.record({ actor: 'system', action: 'sod_exception.expired', entityType: 'sod_exception', entityId: e.id, detail: {
+        userId: e.userId,
+        ruleId: e.ruleId,
+      } });
+    }
+    return overdue.length;
+  }
+
+  /**
+   * S047 — scan **all** active assignments for **standing violations**: a user who already holds **both**
+   * roles of an active rule with **no in-force exception** (a toxic pair that slipped in out-of-band or
+   * predates the rule). Detect + report only, **never auto-revoke** (removing the wrong side is worse).
+   */
+  async scanViolations(): Promise<SodViolation[]> {
+    const rules = await this.rules.find({ where: { active: true } });
+    if (!rules.length) return [];
+    const active = await this.assignments.find({ where: { status: 'active' } });
+    const byUser = new Map<string, Set<string>>();
+    for (const a of active) {
+      const set = byUser.get(a.userId) ?? byUser.set(a.userId, new Set()).get(a.userId)!;
+      set.add(a.roleId);
+    }
+    const violations: SodViolation[] = [];
+    for (const [userId, roles] of byUser) {
+      for (const rule of rules) {
+        if (
+          roles.has(rule.roleAId) &&
+          roles.has(rule.roleBId) &&
+          !(await this.hasInForceException(userId, rule.id))
+        ) {
+          violations.push({ userId, rule });
+        }
+      }
+    }
+    return violations;
+  }
+
+  /**
+   * S048 — the current SoD posture for the auditor: the standing **violations** + the in-force
+   * **exceptions** (with expiry). The rule/conflict/exception/violation *events* are already append-only
+   * audit rows in the existing audit export; this is the current-state snapshot.
+   */
+  async report(): Promise<{ violations: SodViolation[]; activeExceptions: SodException[] }> {
+    const violations = await this.scanViolations();
+    const activeExceptions = await this.exceptions.find({ where: { status: 'active' }, order: { expiresAt: 'ASC' } });
+    return { violations, activeExceptions };
+  }
+
+  /** S047 — hourly SoD maintenance: expire overdue exceptions, then report standing violations (no auto-revoke). */
+  @Cron(CronExpression.EVERY_HOUR, { name: 'iam-sod-maintenance' })
+  async scheduledSodMaintenance(): Promise<void> {
+    const expired = await this.sweepExpiredExceptions();
+    if (expired) this.log.log(`SoD: expired ${expired} exception window(s)`);
+    const violations = await this.scanViolations();
+    if (violations.length) {
+      this.log.warn(`SoD scan: ${violations.length} standing violation(s) detected (no in-force exception)`);
+    }
   }
 
   /** All rules (most recent first); optionally only the active ones. */

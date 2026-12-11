@@ -5,6 +5,7 @@ import { PersonLabel } from "@/components/person-label";
 import { StatusStepper } from "@/components/status-stepper";
 import { RequestCard } from "@/components/access/request-card";
 import { PimPanel } from "@/components/pim-panel";
+import { SodPanel } from "@/components/sod-panel";
 import type { AccessRequest } from "@/hooks/use-access-data";
 
 /**
@@ -74,6 +75,26 @@ describe("a11y (axe) — custom components have no violations", () => {
         ]}
         onActivate={() => {}}
         onDeactivate={() => {}}
+      />,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("SodPanel (violations + rules + create form) — S049", async () => {
+    const { container } = render(
+      <SodPanel
+        rules={[
+          { id: "s1", roleA: "Finance / create-supplier", roleB: "Finance / approve-payment", severity: "high", rationale: "fraud", active: true },
+        ]}
+        violations={[
+          { userId: "900009", ruleId: "s1", roleA: "Finance / create-supplier", roleB: "Finance / approve-payment", severity: "high" },
+        ]}
+        roles={[
+          { id: "r1", name: "Finance / create-supplier" },
+          { id: "r2", name: "Finance / approve-payment" },
+        ]}
+        onCreateRule={() => {}}
+        onSetActive={() => {}}
       />,
     );
     expect(await axe(container)).toHaveNoViolations();

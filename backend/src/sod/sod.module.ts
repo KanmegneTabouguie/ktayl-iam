@@ -8,6 +8,7 @@ import { CatalogModule } from '../catalog/catalog.module.js';
 import { SodService } from './sod.service.js';
 import { SodController } from './sod.controller.js';
 import { SodExceptionController } from './sod-exception.controller.js';
+import { SodReportController } from './sod-report.controller.js';
 
 /**
  * IGA-05 (ADR-021) — Segregation of Duties. S044 ships the rule catalog (toxic role pairs). Needs the
@@ -16,7 +17,7 @@ import { SodExceptionController } from './sod-exception.controller.js';
  */
 @Module({
   imports: [TypeOrmModule.forFeature([SodRule, SodException, Role, Assignment]), CatalogModule],
-  controllers: [SodController, SodExceptionController],
+  controllers: [SodController, SodExceptionController, SodReportController],
   providers: [SodService],
   exports: [SodService],
 })
