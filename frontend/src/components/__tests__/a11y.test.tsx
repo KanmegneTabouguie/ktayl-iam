@@ -89,12 +89,16 @@ describe("a11y (axe) — custom components have no violations", () => {
         violations={[
           { userId: "900009", ruleId: "s1", roleA: "Finance / create-supplier", roleB: "Finance / approve-payment", severity: "high" },
         ]}
+        exceptions={[
+          { id: "e1", userId: "900009", roleA: "Finance / create-supplier", roleB: "Finance / approve-payment", justification: "month-end", status: "pending", expiresAt: null },
+        ]}
         roles={[
           { id: "r1", name: "Finance / create-supplier" },
           { id: "r2", name: "Finance / approve-payment" },
         ]}
         onCreateRule={() => {}}
         onSetActive={() => {}}
+        onDecideException={() => {}}
       />,
     );
     expect(await axe(container)).toHaveNoViolations();
