@@ -233,4 +233,12 @@ describe('SodService — S047 expiry + standing-violation scan', () => {
     expect(await svc.scanViolations()).toEqual([]);
     expect(assignments.find).not.toHaveBeenCalled();
   });
+
+  it('S048 report() returns standing violations + in-force exceptions', async () => {
+    const activeExc = { id: 'exc-1', status: 'active' };
+    const { svc } = build({ find: vi.fn(async () => []) }, 2, [], { find: vi.fn(async () => [activeExc]) });
+    const r = await svc.report();
+    expect(r.violations).toEqual([]);
+    expect(r.activeExceptions).toEqual([activeExc]);
+  });
 });

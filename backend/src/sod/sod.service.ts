@@ -224,6 +224,17 @@ export class SodService {
     return violations;
   }
 
+  /**
+   * S048 — the current SoD posture for the auditor: the standing **violations** + the in-force
+   * **exceptions** (with expiry). The rule/conflict/exception/violation *events* are already append-only
+   * audit rows in the existing audit export; this is the current-state snapshot.
+   */
+  async report(): Promise<{ violations: SodViolation[]; activeExceptions: SodException[] }> {
+    const violations = await this.scanViolations();
+    const activeExceptions = await this.exceptions.find({ where: { status: 'active' }, order: { expiresAt: 'ASC' } });
+    return { violations, activeExceptions };
+  }
+
   /** S047 — hourly SoD maintenance: expire overdue exceptions, then report standing violations (no auto-revoke). */
   @Cron(CronExpression.EVERY_HOUR, { name: 'iam-sod-maintenance' })
   async scheduledSodMaintenance(): Promise<void> {
