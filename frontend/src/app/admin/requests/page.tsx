@@ -44,6 +44,16 @@ export default function AdminRequestsPage() {
     }
   };
 
+  const resume = async (id: string) => {
+    try {
+      const r = await api<{ status: string }>(`/requests/${id}/resume`, { method: "POST" });
+      toast.success(r.status === "approved" ? "Grant resumed and provisioned" : "Still blocked (no in-force exception)");
+      await reload();
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : String(e));
+    }
+  };
+
   const reconcile = async () => {
     try {
       const rep = await api<{ driftCount?: number }>("/sync/reconcile", { method: "POST" });
@@ -68,6 +78,7 @@ export default function AdminRequestsPage() {
             me={myName}
             nameOf={nameOf}
             onLegDecide={admin ? (a, d, c) => legDecide(r.id, a, d, c) : undefined}
+            onResume={() => resume(r.id)}
           />
         ))}
       </div>

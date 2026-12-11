@@ -13,7 +13,7 @@ export type HumanDecision = {
 export interface AccessRequest {
   id: string;
   requesterId: string;
-  status: "pending" | "approved" | "denied" | "cancelled";
+  status: "pending" | "approved" | "denied" | "cancelled" | "sod_blocked";
   managerApprover: string | null;
   ownerApprover: string | null;
   managerDecision: HumanDecision;

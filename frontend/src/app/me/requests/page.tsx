@@ -43,6 +43,30 @@ export default function MyRequestsPage() {
     }
   };
 
+  // IGA-05 — request a four-eyes SoD exception for a grant held `sod_blocked`.
+  const requestException = async (id: string) => {
+    try {
+      const conflicts = await api<{ rule: { id: string } }[]>(`/requests/${id}/sod-conflicts`);
+      if (!conflicts?.length) {
+        toast.info("No active SoD conflict on this request.");
+        await reload();
+        return;
+      }
+      const justification = window.prompt("Justification for the SoD exception (required):")?.trim();
+      if (!justification) return;
+      for (const c of conflicts) {
+        await api("/sod/exceptions", {
+          method: "POST",
+          body: JSON.stringify({ ruleId: c.rule.id, justification }),
+        });
+      }
+      toast.success("Exception requested — awaiting four-eyes approval");
+      await reload();
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : String(e));
+    }
+  };
+
   return (
     <AppShell
       title="My requests"
@@ -100,6 +124,7 @@ export default function MyRequestsPage() {
                       me={myName}
                       nameOf={nameOf}
                       onCancel={() => cancel(r.id)}
+                      onRequestException={() => requestException(r.id)}
                     />
                   ))}
                 </div>
