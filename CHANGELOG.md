@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.2...ktayl-iam-v0.1.3) (2026-12-11)
+
+
+### Features
+
+* **iam:** IGA-05 Segregation of Duties — enforcement vertical (S044–S046) ([#105](https://github.com/KanmegneTabouguie/ktayl-iam/issues/105)) ([14964de](https://github.com/KanmegneTabouguie/ktayl-iam/commit/14964de62c2a3f45605b1ca158b814b9208e9660))
+
 ## [0.1.2](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.1...ktayl-iam-v0.1.2) (2026-12-11)
 
 
