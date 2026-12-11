@@ -22,6 +22,7 @@ import { ManagerResolverService } from '../directory/manager-resolver.service.js
 import { AuthentikClient, type DirectoryUser } from '../directory/authentik.client.js';
 import { SyncService } from '../sync/sync.service.js';
 import { MailerService } from '../mail/mailer.service.js';
+import { SodService } from '../sod/sod.service.js';
 import { resolveApprovers } from './approver-resolution.js';
 
 export type Leg = 'manager' | 'owner';
@@ -53,6 +54,7 @@ export class WorkflowService {
     private readonly mailer: MailerService,
     private readonly authentik: AuthentikClient,
     config: ConfigService,
+    private readonly sod: SodService,
   ) {
     this.backupApprover = config.get<AppConfig['directory']>('directory')!.fallbackApprover;
     this.frontendUrl = (config.get<string>('frontendUrl') ?? '').replace(/\/$/, '');
@@ -211,6 +213,19 @@ export class WorkflowService {
       return req;
     }
 
+    // IGA-05/S045 — SoD gate (fail-closed): block a grant that would create a toxic role combination.
+    // Nothing is provisioned; the request stays `sod_blocked` until a four-eyes exception clears it (S046).
+    const conflicts = await this.sod.conflictsFor(req.requesterId, req.roleId);
+    if (conflicts.length > 0) {
+      req.status = 'sod_blocked';
+      await this.requests.save(req);
+      await this.audit.record({ actor, action: 'request.sod_blocked', entityType: 'request', entityId: req.id, detail: {
+        requester: req.requesterId,
+        conflicts: conflicts.map((c) => ({ rule: c.rule.id, heldRole: c.heldRoleId, severity: c.rule.severity })),
+      } });
+      return req;
+    }
+
     // Both approved → grant. Create/activate the Assignment (pending-sync) and hand to S005.
     req.status = 'approved';
     await this.requests.save(req);
@@ -221,6 +236,34 @@ export class WorkflowService {
     } });
     // AC-5: provisioning to Authentik happens ONLY now, via S005. A failed sync does not lose the
     // assignment (it stays active/pending-sync); the reconcile job heals it (AVL-3).
+    await this.sync.provision(assignment).catch((e) => {
+      this.log.warn(`provision of assignment ${assignment.id} failed (will reconcile): ${e}`);
+    });
+    await this.notifyRequester(req, 'approved'); // #64 — best-effort
+    return req;
+  }
+
+  /**
+   * IGA-05/S046 — resume a grant held `sod_blocked` (S045), once a four-eyes SoD exception has made the
+   * conflict covered. Re-runs the (now exception-aware) SoD check: if clear → grant + provision + `approved`;
+   * if still conflicting (no in-force exception yet) → left `sod_blocked`, nothing provisioned.
+   */
+  async resumeSodBlocked(requestId: string, actor: string): Promise<AccessRequest> {
+    const req = await this.requests.findOne({ where: { id: requestId } });
+    if (!req) throw new NotFoundException(`request ${requestId} not found`);
+    if (req.status !== 'sod_blocked') {
+      throw new ConflictException(`request is ${req.status}, not sod_blocked`);
+    }
+    const conflicts = await this.sod.conflictsFor(req.requesterId, req.roleId);
+    if (conflicts.length > 0) return req; // still blocked — no in-force exception covers it yet
+
+    req.status = 'approved';
+    await this.requests.save(req);
+    const assignment = await this.grant(req.requesterId, req.roleId, 'workflow:sod-exception-cleared');
+    await this.audit.record({ actor, action: 'request.sod_resumed', entityType: 'request', entityId: req.id, detail: {
+      requester: req.requesterId,
+      assignmentId: assignment.id,
+    } });
     await this.sync.provision(assignment).catch((e) => {
       this.log.warn(`provision of assignment ${assignment.id} failed (will reconcile): ${e}`);
     });

@@ -10,7 +10,9 @@ import {
 } from 'typeorm';
 import { Role } from './role.entity.js';
 
-export type RequestStatus = 'pending' | 'approved' | 'denied' | 'cancelled';
+// IGA-05/S045 — `sod_blocked`: dual-approved but held back by a Segregation-of-Duties conflict (fail-closed,
+// not provisioned) until a four-eyes exception clears it (S046). `status` is varchar(20) → no schema change.
+export type RequestStatus = 'pending' | 'approved' | 'denied' | 'cancelled' | 'sod_blocked';
 
 /** A single approval leg (manager or role owner) — recorded on the request. */
 export interface ApprovalDecision {

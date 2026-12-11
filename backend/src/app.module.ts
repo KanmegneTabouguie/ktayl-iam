@@ -17,6 +17,7 @@ import { ServiceAccountsModule } from './service-accounts/service-accounts.modul
 import { ExternalCollaboratorsModule } from './external-collaborators/external-collaborators.module.js';
 import { PimModule } from './pim/pim.module.js';
 import { ConditionalAccessModule } from './conditional-access/conditional-access.module.js';
+import { SodModule } from './sod/sod.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { ConditionalAccessModule } from './conditional-access/conditional-access
     ExternalCollaboratorsModule, // IGA-07/S025 — governed external-collaborator identities
     PimModule, // IGA-07/S031 — PIM: privileged/JIT role flags + eligibility
     ConditionalAccessModule, // IGA-08/S038 — Conditional Access: tier→Authentik policy binding
+    SodModule, // IGA-05/S044 — Segregation of Duties: toxic role-pair rule catalog
   ],
   controllers: [AppController],
   providers: [AppService],
