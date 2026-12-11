@@ -23,6 +23,7 @@ import { Activation1727002100000 } from './1727002100000-Activation.js';
 import { ConditionalAccessPolicyRef1727002200000 } from './1727002200000-ConditionalAccessPolicyRef.js';
 import { SodRule1727002300000 } from './1727002300000-SodRule.js';
 import { SodException1727002400000 } from './1727002400000-SodException.js';
+import { Recertification1727002500000 } from './1727002500000-Recertification.js';
 
 /** Ordered migration set (run on boot via TypeORM `migrationsRun`). Append new migrations here. */
 export const MIGRATIONS = [
@@ -51,4 +52,5 @@ export const MIGRATIONS = [
   ConditionalAccessPolicyRef1727002200000, // IGA-08/S038 (ADR-019) — application.authentik_policy_ref (bound policy id)
   SodRule1727002300000, // IGA-05/S044 (ADR-021) — sod_rule table (toxic role pairs)
   SodException1727002400000, // IGA-05/S046 (ADR-021) — sod_exception table (governed time-boxed overrides)
+  Recertification1727002500000, // IGA-03/S050 (ADR-022) — assignment.last_certified_at + recertification table
 ];
