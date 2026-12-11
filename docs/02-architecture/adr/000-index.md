@@ -24,6 +24,7 @@
 | [019](#adr-019) | **Conditional Access = Authentik-orchestrated, tier-bound** (IGA-08): the risk/MFA/geo/session policy layer lives in **Authentik flows**, NOT re-implemented; the platform stays the **binding authority** — an app's `tier` (public/internal/restricted) selects which Authentik policy/flow binds when its group is provisioned; mandatory admin MFA | Proposed | SA/SEC |
 | [020](#adr-020) | **Workload-identity authorization = scoped client-credentials** (IGA-09): extends IGA-06 service accounts with a **least-privilege policy** (allowed actions × resource scopes); the agent gets a **short-lived OAuth client-credentials token** (Authentik) whose scopes match the policy — never a static secret; scope enforced + audited at the protected API | Proposed | SA/SEC |
 | [021](#adr-021) | **Segregation of Duties = a role-pair conflict engine, fail-closed at grant** (IGA-05): a catalog of **toxic role pairs** checked **inside the dual-approval grant** (before provisioning) — a conflict is not provisioned without a **four-eyes, time-boxed exception**; a scheduled scan flags standing violations; SoD is role-pair (service-based eligibility is a separate control) | Proposed | SA/SEC |
+| [022](#adr-022) | **Access recertification = automatic, rolling annual review** (IGA-03): each active assignment carries a `last_certified_at` clock; a scheduled job opens a review item at the yearly anniversary routed to the **role owner** (certify resets the clock / revoke removes access), and **auto-revokes on non-response** past a grace window (fail-safe). Interval + grace are config; reuses the sweep + S005 revoke + audit | Proposed | SA/SEC |
 | [017](#adr-017) | **Self-service "My Access" + batch access-requests with a trackable instance**: (A) `GET /access/me` (self-scoped) + a `/me/access` table showing the **complete** picture — governed grants (assignments) **merged with live Authentik groups** incl. the Workplace Users birthright, each row tagged by source; (B) a nullable **`batch_id` instance** groups N single-role requests into one "demande" — **each role keeps its own two-leg (manager + owner) four-eyes** — + a batch tracking view that shows per-role leg state so you see exactly **which role is blocked and on which leg**. Per-leg tracking + the stable request id already exist; this adds self-view + batch grouping. | **Accepted** | SA/SEC |
 
 ## ADR-001 — Authentik = IdP + enforcement; a custom platform = the governance layer {#adr-001}
@@ -882,3 +883,34 @@ security-gate blockers. Path B → full L0–L4 + the live QA gate. Elaborated i
 [Sprint plan](../../05-delivery/iga-05-sod-sprint-plan.md). Stories **S044–S049**. *Rejected:* a login-time SoD
 gate (SoD is a governance-layer control, not authentication — that's IGA-08); auto-remediation of violations
 (auto-revoke risks removing the wrong side); entitlement-level SoD (a later finer grain).
+
+## ADR-022 — Access recertification: automatic, rolling annual review {#adr-022}
+**Status: Proposed** (2026-12-11, epic IGA-03). From the IAM reference-model gap analysis (Workflow 4 / access reviews).
+
+**Context.** Access is granted (ADR-007) and removed on leave (ADR-014), but nothing **re-checks** that a
+still-held access is still appropriate. Access creep (role changes, ended projects) is the classic audit /
+DORA / ISO-27001 (A.5.18 access review) / Solvency-II finding. The owner's requirement: recertification is
+**automatic and annual** — every access re-reviewed once a year, not on manual demand.
+
+**Decision.** Add **automatic, rolling annual recertification**. Each active `assignment` carries a
+`last_certified_at` clock (defaulting to its grant date); it is **due** when older than `RECERT_INTERVAL_DAYS`
+(default 365). A **scheduled job** (the ADR-014 sweep / reconcile pattern) automatically opens a
+**`recertification`** review item for each due assignment with no open item, routed to the **role owner** (the
+reviewer attests continued need; fallback approver if unresolved). The reviewer **certifies** (resets the clock
+~1 year) or **revokes** (reuse the S005 revoke path); **no self-review** (reviewer ≠ holder). A pending item
+past `RECERT_GRACE_DAYS` with no decision is **auto-revoked** (fail-safe, least-privilege by default) + alerted.
+Every decision is append-only audit evidence. **Rolling, not a big-bang campaign** — per-assignment
+anniversaries spread the load and keep the control continuous.
+
+**Consequences.** A demonstrable periodic-review control (closes access creep) built entirely on existing
+building blocks: it **generalises the service-account recertification** (`lastRecertifiedAt` +
+`listDueForRecertification`, IGA-06) to **human** access, reuses the sweep, the S005 revoke, the role-owner
+resolution, and the audit. Cost: a clock column + a review-item entity + two scheduled passes (open / auto-revoke)
++ a reviewer UI. New threats T27–T30 (access creep, self-review, repudiation, ignored review) are security-gate
+blockers. Path B → full L0–L4 + the live QA gate. Elaborated into a document-first BMAD set:
+[PRD](../../01-product/iga-03-recertification-prd.md) · [Architecture](../iga-03-recertification-architecture.md)
+· [Sprint plan](../../05-delivery/iga-03-recertification-sprint-plan.md). Stories **S050–S054**. *Rejected:*
+manual on-demand campaigns as the core (the requirement is automatic + annual); event-driven micro-certification
+(the mover lifecycle already handles role changes); silently keeping non-reviewed access (fail-open — rejected
+for fail-safe auto-revoke). Interval/grace are config, not hardcoded. **Open at build:** reviewer = role owner
+vs manager; auto-revoke vs flag-then-escalate.
