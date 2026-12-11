@@ -150,6 +150,18 @@ export interface AppConfig {
   pim: {
     maxActivationHours: number; // PIM_MAX_ACTIVATION_HOURS, default 24
   };
+  /**
+   * IGA-08 (ADR-019) — Conditional Access. An application's `tier` selects which Authentik policy binds at
+   * provision. The tier→policy mapping is **configuration** (a governed deployment artefact), not a runtime
+   * table. A blank `restrictedPolicy` is **fail-safe**: a restricted app with no resolvable MFA policy is an
+   * ERROR (SEC-C2), never a silent no-MFA. `internalPolicy` blank = internal apps need no explicit policy
+   * (a valid authenticated session suffices). Values are Authentik policy pks/uuids. Enforcement stays in
+   * Authentik's native flows (this is only the binding mapping).
+   */
+  conditionalAccess: {
+    restrictedPolicy: string; // CA_RESTRICTED_POLICY — bound to restricted-tier apps (MFA)
+    internalPolicy: string; // CA_INTERNAL_POLICY — bound to internal-tier apps; blank = none
+  };
 }
 
 const REQUIRED = [
@@ -286,6 +298,13 @@ function loadPim(e: Env): AppConfig['pim'] {
   };
 }
 
+function loadConditionalAccess(e: Env): AppConfig['conditionalAccess'] {
+  return {
+    restrictedPolicy: (e.CA_RESTRICTED_POLICY ?? '') as string,
+    internalPolicy: (e.CA_INTERNAL_POLICY ?? '') as string,
+  };
+}
+
 export function loadConfig(): AppConfig {
   const e = process.env;
   return {
@@ -305,6 +324,7 @@ export function loadConfig(): AppConfig {
     integration: loadIntegration(e),
     mail: loadMail(e),
     pim: loadPim(e),
+    conditionalAccess: loadConditionalAccess(e),
   };
 }
 
