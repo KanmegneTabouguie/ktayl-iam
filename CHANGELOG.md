@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.4...ktayl-iam-v0.1.5) (2026-12-11)
+
+
+### Features
+
+* **iam:** admin UI to approve/deny pending SoD exceptions (ADR-021) ([#112](https://github.com/KanmegneTabouguie/ktayl-iam/issues/112)) ([a444dcb](https://github.com/KanmegneTabouguie/ktayl-iam/commit/a444dcb934447d43822f5c347926d0d328920955))
+* **iam:** surface SoD-blocked state + exception request/resume inline in the requests UI ([#110](https://github.com/KanmegneTabouguie/ktayl-iam/issues/110)) ([8ce6c8e](https://github.com/KanmegneTabouguie/ktayl-iam/commit/8ce6c8e15965346f6c1df77778176b3912f816cb))
+
 ## [0.1.4](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.3...ktayl-iam-v0.1.4) (2026-12-11)
 
 
