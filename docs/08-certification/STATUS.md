@@ -26,7 +26,11 @@ non-acquise → bloc raté).
 > L3 contrat, L4 e2e) · **contrat OpenAPI** committé + Swagger UI + drift-check · **robustesse REST**
 > (pagination, rate-limit, erreurs standardisées — ADR-024/025) · **docs d'architecture**
 > (authentification, autorisation, cycle de vie rôle, enforcement & PIM, design API) · **nomenclature de
-> rôles multi-pays** (`code` + `scope`, recherche/demande par id ou code — ADR-026, v0.1.13).
+> rôles multi-pays** (`code` + `scope`, recherche/demande par id ou code — ADR-026) exposée aussi au
+> **frontend** (`/admin` scope + colonnes code/scope ; `/me/request` recherche + demande par code —
+> v0.1.13/v0.1.14) · **gestion du cycle de vie d'API** : les 7 étapes outillées + politique de dépréciation
+> 3-phases + headers **RFC 8594** (`Deprecation`/`Sunset`) + exemple testé — ADR-027, `api-lifecycle.md`,
+> v0.1.15.
 
 ## Vue d'ensemble
 
