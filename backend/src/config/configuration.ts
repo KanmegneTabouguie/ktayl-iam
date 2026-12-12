@@ -209,6 +209,16 @@ export interface AppConfig {
     defaultToken: string;
     tokensByKey: Record<string, string>;
   };
+  /**
+   * IGA-09 (ADR-020) — workload / AI-agent authorization tokens. `signingKey` signs the short-lived HS256
+   * client-credentials token (Vault→ESO in prod). **Blank → the /oauth/token endpoint + the WorkloadTokenGuard
+   * are DISABLED (fail-closed)** — no workload token can be issued or accepted. `ttlSeconds` is the token
+   * lifetime (small blast radius). Policy values, hence config.
+   */
+  workload: {
+    signingKey: string;
+    ttlSeconds: number;
+  };
 }
 
 /** Normalise an app slug to its SCIM env-key suffix (`ktayl-core` → `KTAYL_CORE`). */
@@ -404,6 +414,15 @@ export function loadConfig(): AppConfig {
       graceDays: Math.max(1, Number(e.RECERT_GRACE_DAYS ?? 30)),
     },
     scim: loadScim(e),
+    workload: loadWorkload(e),
+  };
+}
+
+/** IGA-09 — workload token config; blank signing key → the endpoint + guard are fail-closed (disabled). */
+function loadWorkload(e: Env): AppConfig['workload'] {
+  return {
+    signingKey: (e.WORKLOAD_TOKEN_SIGNING_KEY ?? '') as string,
+    ttlSeconds: Math.max(30, Number(e.WORKLOAD_TOKEN_TTL_SECONDS ?? 300)),
   };
 }
 

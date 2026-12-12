@@ -8,6 +8,7 @@ import { PimPanel } from "@/components/pim-panel";
 import { SodPanel } from "@/components/sod-panel";
 import { RecertPanel } from "@/components/recert-panel";
 import { ScimAdminPanel } from "@/components/scim-admin-panel";
+import { WorkloadAdminPanel } from "@/components/workload-admin-panel";
 import type { AccessRequest } from "@/hooks/use-access-data";
 
 /**
@@ -130,6 +131,23 @@ describe("a11y (axe) — custom components have no violations", () => {
         nameOf={() => "Jane Doe"}
         onSaveConnector={() => {}}
         onReconcile={() => {}}
+      />,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("WorkloadAdminPanel (agent authz + evidence) — S065", async () => {
+    const { container } = render(
+      <WorkloadAdminPanel
+        accounts={[
+          { id: "sa-1", name: "ktayl-agent-rh", status: "active", scopes: ["contracts:read"], purpose: "HR assistant", workloadClientId: "wl-1" },
+        ]}
+        events={[
+          { actor: "wl-1", action: "workload.action", entityId: "wl-1", detail: { scope: "contracts:read" }, at: new Date().toISOString() },
+          { actor: "wl-1", action: "workload.denied", entityId: "wl-1", detail: { reason: "out_of_scope", required: "salaries:write" }, at: new Date().toISOString() },
+        ]}
+        onSavePolicy={() => {}}
+        onMint={() => {}}
       />,
     );
     expect(await axe(container)).toHaveNoViolations();

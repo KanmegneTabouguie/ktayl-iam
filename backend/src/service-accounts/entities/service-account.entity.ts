@@ -58,4 +58,29 @@ export class ServiceAccount {
   /** When the owner last re-attested the account (S024 recertification); null until first recert. */
   @Column({ name: 'last_recertified_at', type: 'timestamptz', nullable: true })
   lastRecertifiedAt!: Date | null;
+
+  /**
+   * IGA-09 / S061 (ADR-020) — the least-privilege WORKLOAD authorization policy: the granted scopes
+   * (`resource:action` strings, e.g. `contracts:read`). **Empty = deny everything** (least-privilege
+   * default). Enforced on the policy-protected API via the short-lived scoped token (not the Authentik
+   * group plane).
+   */
+  @Column({ type: 'text', array: true, default: () => "'{}'" })
+  scopes!: string[];
+
+  /** The declared PURPOSE of the agent — what it is for; surfaced + re-reviewed at recertification. */
+  @Column({ type: 'text', nullable: true })
+  purpose!: string | null;
+
+  /**
+   * IGA-09 — the client-credentials identifier for the workload token grant (null until minted). This is a
+   * SEPARATE credential from the Authentik app-password (`vaultSecretRef`): it authenticates the account to
+   * ktayl-iam's `/oauth/token` to obtain a scoped token for the policy-protected API.
+   */
+  @Column({ name: 'workload_client_id', type: 'varchar', length: 160, nullable: true, unique: true })
+  workloadClientId!: string | null;
+
+  /** scrypt(`salt$hash`) of the workload client secret — NEVER the value (shown once at mint). */
+  @Column({ name: 'workload_client_secret_hash', type: 'varchar', length: 400, nullable: true })
+  workloadClientSecretHash!: string | null;
 }

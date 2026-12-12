@@ -19,6 +19,7 @@ import { PimModule } from './pim/pim.module.js';
 import { ConditionalAccessModule } from './conditional-access/conditional-access.module.js';
 import { SodModule } from './sod/sod.module.js';
 import { RecertificationModule } from './recertification/recertification.module.js';
+import { WorkloadModule } from './workload/workload.module.js';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { RecertificationModule } from './recertification/recertification.module.
     ConditionalAccessModule, // IGA-08/S038 — Conditional Access: tier→Authentik policy binding
     SodModule, // IGA-05/S044 — Segregation of Duties: toxic role-pair rule catalog
     RecertificationModule, // IGA-03/S051 — access recertification scheduler
+    WorkloadModule, // IGA-09/S062 — workload/AI-agent authz: scoped client-credentials token
   ],
   controllers: [AppController],
   providers: [AppService],
