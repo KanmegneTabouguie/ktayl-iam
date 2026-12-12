@@ -104,6 +104,29 @@ export class WorkloadService {
     return { access_token: token, token_type: 'Bearer', expires_in: this.cfg.ttlSeconds, scope };
   }
 
+  /**
+   * S064 — set an account's least-privilege authorization policy (scopes + purpose). Governed admin action;
+   * scopes are de-duplicated + sorted; a blank purpose stores null. Audited `workload.policy_updated`.
+   */
+  async setPolicy(
+    accountId: string,
+    input: { scopes: string[]; purpose?: string | null },
+    actor: string,
+  ): Promise<ServiceAccount> {
+    const account = await this.accounts.findOneByOrFail({ id: accountId });
+    account.scopes = [...new Set(input.scopes)].sort();
+    account.purpose = input.purpose?.trim() ? input.purpose.trim() : null;
+    await this.accounts.save(account);
+    await this.audit.record({
+      actor,
+      action: 'workload.policy_updated',
+      entityType: 'service_account',
+      entityId: account.id,
+      detail: { account: account.name, scopes: account.scopes, purpose: account.purpose },
+    });
+    return account;
+  }
+
   /** Verify a bearer workload token (signature + expiry). Null if disabled or invalid (used by the guard). */
   verify(token: string): WorkloadTokenClaims | null {
     if (!this.enabled) return null;

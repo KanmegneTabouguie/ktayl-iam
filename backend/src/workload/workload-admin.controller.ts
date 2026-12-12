@@ -1,6 +1,7 @@
-import { Controller, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import { Body, Controller, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { WorkloadService } from './workload.service.js';
+import { UpdateWorkloadPolicyDto } from './dto/update-workload-policy.dto.js';
 import type { AuthUser } from '../auth/oidc.strategy.js';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
 
@@ -22,5 +23,15 @@ export class WorkloadAdminController {
   @Post(':id/workload-credential')
   mint(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.workload.mintCredential(id, actorOf(req));
+  }
+
+  /** Set the account's least-privilege authorization policy (scopes + purpose) — reviewed at recert. */
+  @Patch(':id/workload-policy')
+  setPolicy(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateWorkloadPolicyDto,
+    @Req() req: Request,
+  ) {
+    return this.workload.setPolicy(id, dto, actorOf(req));
   }
 }

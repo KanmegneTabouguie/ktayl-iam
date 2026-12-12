@@ -78,4 +78,14 @@ describe('WorkloadService (S062)', () => {
     await expect(svc.issueToken('wl-ktayl-qa-finance-abcd', 's3cret')).rejects.toThrow(/not enabled/);
     expect(svc.verify('any.token.here')).toBeNull();
   });
+
+  it('setPolicy dedupes + sorts scopes, nulls a blank purpose, and audits', async () => {
+    const account = activeAccount({ scopes: [] });
+    const { svc, accounts, audit } = build({ account });
+    await svc.setPolicy('sa-1', { scopes: ['contracts:read', 'contracts:read', 'a:b'], purpose: '   ' }, 'admin1');
+    const saved = accounts.save.mock.calls.at(-1)![0];
+    expect(saved.scopes).toEqual(['a:b', 'contracts:read']); // deduped + sorted
+    expect(saved.purpose).toBeNull();
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'workload.policy_updated', actor: 'admin1' }));
+  });
 });
