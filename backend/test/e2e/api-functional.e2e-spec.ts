@@ -117,6 +117,21 @@ describe('L4 functional — endpoint families (status + shape + data)', () => {
     await postAdmin('/api/requests', { requesterId: '100001' }).expect(400);
   });
 
+  it('ADR-027 deprecation: GET /access/matrix still responds 200 but carries RFC 8594 Deprecation/Sunset/Link headers', async () => {
+    const res = await admin('/api/access/matrix').expect(200);
+    // still works (within its sunset window) — a deprecated endpoint is NOT a removed endpoint
+    expect(res.body).toBeDefined();
+    // RFC 8594 signalling
+    expect(res.headers['deprecation']).toBeTruthy();
+    expect(res.headers['sunset']).toBe('Wed, 30 Jun 2027 00:00:00 GMT');
+    expect(res.headers['link']).toContain('rel="successor-version"');
+    expect(res.headers['link']).toContain('rel="deprecation"');
+    // a non-deprecated endpoint carries none of them
+    const live = await admin('/api/applications').expect(200);
+    expect(live.headers['sunset']).toBeUndefined();
+    expect(live.headers['deprecation']).toBeUndefined();
+  });
+
   it('error contracts: 400 on a bad body, 400 on a malformed id, 404 on an unknown id', async () => {
     await postAdmin('/api/applications', { name: 'x' }).expect(400); // missing tier + ref
     await admin('/api/applications/not-a-uuid').expect(400); // ParseUUIDPipe

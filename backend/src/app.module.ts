@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { DeprecationInterceptor } from './common/deprecation.interceptor.js';
 import { loadConfig, validateEnv } from './config/configuration.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -55,6 +56,7 @@ import { WorkloadModule } from './workload/workload.module.js';
   providers: [
     AppService,
     { provide: APP_GUARD, useClass: ThrottlerGuard }, // global rate limiting (runs before the auth guards)
+    { provide: APP_INTERCEPTOR, useClass: DeprecationInterceptor }, // ADR-027 — RFC 8594 Sunset/Deprecation headers
   ],
 })
 export class AppModule {}

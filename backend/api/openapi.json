@@ -1298,6 +1298,7 @@
     },
     "/access/matrix": {
       "get": {
+        "deprecated": true,
         "operationId": "AccessController_matrix",
         "parameters": [],
         "responses": {
@@ -1305,6 +1306,7 @@
             "description": ""
           }
         },
+        "summary": "ADR-027 — **DEPRECATED** (worked example of the API deprecation policy). The full cross-join\nwho-has-what matrix is unbounded and does not scale; use the per-entity successors instead:\n`GET /access/users/:matricule` (one user) or `GET /access/applications/:id` (one app). Still responds\nuntil its sunset date; emits RFC 8594 `Deprecation` / `Sunset` / `Link` headers.",
         "tags": [
           "Access"
         ]
