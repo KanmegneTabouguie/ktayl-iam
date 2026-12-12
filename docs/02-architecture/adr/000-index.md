@@ -26,6 +26,7 @@
 | [021](#adr-021) | **Segregation of Duties = a role-pair conflict engine, fail-closed at grant** (IGA-05): a catalog of **toxic role pairs** checked **inside the dual-approval grant** (before provisioning) — a conflict is not provisioned without a **four-eyes, time-boxed exception**; a scheduled scan flags standing violations; SoD is role-pair (service-based eligibility is a separate control) | Proposed | SA/SEC |
 | [022](#adr-022) | **Access recertification = automatic, rolling annual review** (IGA-03): each active assignment carries a `last_certified_at` clock; a scheduled job opens a review item at the yearly anniversary routed to the **role owner** (certify resets the clock / revoke removes access), and **auto-revokes on non-response** past a grace window (fail-safe). Interval + grace are config; reuses the sweep + S005 revoke + audit | Proposed | SA/SEC |
 | [026](#adr-026) | **Role nomenclature = a multi-country `code` + `scope`, decoupled from the enforcement group**: every role gets a unique, human-readable business `code` `ktayl-<scope>-<app>-<role>` (scope = `global` \| ISO-3166 country \| BU) and a `scope` column, so the same platform scales internationally (country distinguished from role) and a role is searchable/requestable by **id OR code**; the Authentik `authentikGroupRef` (enforcement) is left untouched (no retro-rename) | **Accepted** | SA/TL |
+| [027](#adr-027) | **API lifecycle = an explicit deprecation/retirement policy + RFC 8594 signalling**: an endpoint is never removed abruptly — a `@Deprecated()` decorator flags it `deprecated` in the OpenAPI contract and emits `Deprecation`/`Sunset`/`Link` response headers (RFC 8594) while it keeps responding through a ≥6-month window; the committed-OpenAPI drift-check is the guardrail; worked example = `GET /access/matrix` → per-entity successors | **Accepted** | SA/TL |
 | [017](#adr-017) | **Self-service "My Access" + batch access-requests with a trackable instance**: (A) `GET /access/me` (self-scoped) + a `/me/access` table showing the **complete** picture — governed grants (assignments) **merged with live Authentik groups** incl. the Workplace Users birthright, each row tagged by source; (B) a nullable **`batch_id` instance** groups N single-role requests into one "demande" — **each role keeps its own two-leg (manager + owner) four-eyes** — + a batch tracking view that shows per-role leg state so you see exactly **which role is blocked and on which leg**. Per-leg tracking + the stable request id already exist; this adds self-view + batch grouping. | **Accepted** | SA/SEC |
 
 ## ADR-001 — Authentik = IdP + enforcement; a custom platform = the governance layer {#adr-001}
@@ -1057,3 +1058,33 @@ disambiguation) and a `scope` (country/BU facet) — searchable and requestable 
 disruption to the live Authentik enforcement bindings. **Revisit trigger:** the day a country needs
 locale-specific role *semantics* (not just naming), promote `scope` to a first-class tenant dimension (per-scope
 owners, per-scope SoD) rather than a naming facet.
+
+## ADR-027 — API lifecycle: an explicit deprecation/retirement policy + RFC 8594 signalling {#adr-027}
+**Status: Accepted** (2026-12-12). Closes the one under-covered stage of API lifecycle management: retirement.
+
+**Context.** The API was strong on plan/design/test/deploy/secure/version but had **no retirement stage** —
+0 endpoints flagged `deprecated` in the OpenAPI, no `Deprecation`/`Sunset` headers, no documented policy for
+sunsetting an endpoint. A full parallel-versioning machine would be over-engineering (single first-party,
+version-locked consumer — see ADR-025), but "remove it in a commit and hope nothing broke" is the opposite
+failure. API lifecycle management expects a **controlled** end-of-life.
+
+**Decision.** A lightweight, reusable deprecation mechanism + a 3-phase policy (see
+[api-lifecycle.md](../api-lifecycle.md)):
+- **`@Deprecated({ since, sunset, successor, policy })`** on a handler →
+  (a) marks the operation **`deprecated: true`** in the OpenAPI contract (struck through in Swagger UI, caught
+  by the drift-check), and
+  (b) via a global `DeprecationInterceptor`, emits the **RFC 8594** response headers on every call:
+  `Deprecation` (when it became deprecated), `Sunset` (when it may be withdrawn), `Link; rel="successor-version"`
+  and `Link; rel="deprecation"`.
+- **The endpoint keeps responding** through a **≥6-month** window (`since`→`sunset`); only at sunset is it
+  removed (→ `410 Gone`/404), which bumps `API_CONTRACT_VERSION` and goes through the same gated PR + drift-check.
+- **Dates are committed constants** in the decorator (never computed at runtime).
+- **Worked example:** `GET /access/matrix` (an unbounded cross-join that does not scale) is deprecated in
+  favour of the bounded per-entity successors `GET /access/users/:matricule` + `GET /access/applications/:id`.
+  Covered by an L4 test asserting the 200 + the three headers (and their absence on a live endpoint).
+
+**Consequences.** API retirement is now a controlled, signalled, testable process — a consumer sees a sunset
+coming at the transport layer, and the committed-OpenAPI drift-check guarantees a deprecation (or a removal)
+can't land silently. **Cost:** ~40 lines, 0 new dependency. **Revisit trigger:** a third-party consumer →
+pair this with URL/header versioning (ADR-025) so a breaking change ships as a new version rather than a
+sunset of the old shape.

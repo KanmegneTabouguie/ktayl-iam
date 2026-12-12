@@ -4,6 +4,7 @@ import type { AuthUser } from '../auth/oidc.strategy.js';
 import { AccessService } from './access.service.js';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
 import { paginate, parsePage } from '../common/pagination.js';
+import { Deprecated } from '../common/deprecation.decorator.js';
 
 /**
  * The access-visibility + audit API. The **who-has-what + audit** evidence views (S006) are
@@ -34,6 +35,18 @@ export class AccessController {
     return this.access.forApplication(id);
   }
 
+  /**
+   * ADR-027 — **DEPRECATED** (worked example of the API deprecation policy). The full cross-join
+   * who-has-what matrix is unbounded and does not scale; use the per-entity successors instead:
+   * `GET /access/users/:matricule` (one user) or `GET /access/applications/:id` (one app). Still responds
+   * until its sunset date; emits RFC 8594 `Deprecation` / `Sunset` / `Link` headers.
+   */
+  @Deprecated({
+    since: '2026-12-12',
+    sunset: '2027-06-30',
+    successor: '/api/access/users/:matricule',
+    policy: 'https://andrelair-platform.github.io/ktayl-iam/docs/02-architecture/api-lifecycle',
+  })
   @AdminOnly()
   @Get('matrix')
   matrix() {
