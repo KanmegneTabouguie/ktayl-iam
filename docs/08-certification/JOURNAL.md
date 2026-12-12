@@ -310,3 +310,38 @@ v0.1.13 → v0.1.16. Tests : unit 361 · L2/L3/L4 verts.
 
 **Prochaine étape :** plus d'écart de durcissement ouvert. Certification inchangée : decks PowerPoint
 (Blocs 1 & 3) + captures vidéo Playwright + répétitions orales (+ démo live Bloc 3).
+
+---
+
+## 2026-12-12 (suite 4) — Durcissement sorties/monitoring + observabilité OTEL
+
+**Fait :**
+- **Revue sécurité des sorties + monitoring (17 bonnes pratiques)** → audit honnête. In-app renforcé → PR
+  **#160** : `helmet` durci au-delà des défauts (module partagé `security-headers.ts` utilisé par `main.ts`
+  **et** le harness) — **`X-Frame-Options: DENY`** + CSP **`default-src 'none'`** (allowances minimales pour
+  Swagger UI), nosniff + suppression `X-Powered-By` déjà en place. Test **L4** vérifiant
+  nosniff/DENY/CSP/JSON/absence de `X-Powered-By`. Confirmés : tous les endpoints derrière l'auth
+  (default-deny ; chaque `@Public` = login/health ou guard alternatif), **UUID partout**, 0 log sensible,
+  debug off en prod. Délégués plateforme : stack non-exécutable (seccomp), logs centralisés (Loki),
+  alertes (Alertmanager), IDS/IPS (Cilium/Hubble). Mapping 17 items dans `authentication.md`.
+- **OpenTelemetry — tracing distribué** (l'app n'avait **aucun** OTEL) → PR **#162**. Auto-instrumentation
+  (HTTP/Nest, Postgres `pg`/TypeORM, appels sortants → Authentik/ERPNext/n8n) + **exporter OTLP** vers le
+  collector plateforme (Tempo). Builder pur `src/otel.ts` (testé unité) + `src/instrumentation.ts` chargé
+  via `node --import` avant l'app (start:prod + Dockerfile). **Fail-closed/no-op** si
+  `OTEL_EXPORTER_OTLP_ENDPOINT` vide (app identique en dev/test). Doc `observability.md` + NFR **OBS-2** +
+  `.env.example`.
+
+**Décisions clés :**
+- Le module `security-headers.ts` est **partagé main.ts + harness** → les headers sont *testés* comme en
+  prod (pas seulement configurés).
+- CSP `default-src 'none'` : les réponses API sont du JSON (CSP sans effet sur elles) ; les allowances
+  existent uniquement pour le rendu de Swagger UI — posture deny-by-default assumée.
+- OTEL **no-op par défaut** (même discipline que NATS) : livré prêt, activé en renseignant l'endpoint
+  collector côté **gitops** — aucun changement applicatif pour l'allumer (honnête : je ne connais pas le
+  DNS du collector in-cluster, laissé en env à câbler).
+
+**État (après la session) :** sorties/monitoring **in-app complet** (délégations plateforme documentées) ·
+**OTEL en place** (OBS-2). Releases cumulées : v0.1.13 → **v0.1.17**. Tests : unit · L2/L3/L4 verts.
+
+**Prochaine étape :** possible `/metrics` applicatif (`prom-client`, OBS-1) — étape suivante optionnelle.
+Certification inchangée : decks PowerPoint (Blocs 1 & 3) + captures vidéo Playwright + répétitions orales.

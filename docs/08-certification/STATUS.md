@@ -33,7 +33,11 @@ non-acquise → bloc raté).
 > v0.1.15 · **durcissement sécurité** : revues **auth/JWT 7/7** (clé de signature ≥ 32 car. imposée au boot,
 > algo HMAC fixé backend, TTL court, payload minimal — v0.1.16) et **réseau/OAuth 9/9** (throttling, HSTS,
 > code-flow, `state`+`nonce`, scopes validés ; API privées protégées par NetworkPolicy default-deny+allowlist
-> — `integration/network/`), mapping complet dans `authentication.md`.
+> — `integration/network/`), mapping complet dans `authentication.md` · **sécurité des sorties + monitoring
+> (17 pts)** : `X-Frame-Options: DENY` + CSP `default-src 'none'` + nosniff (helmet durci, testé L4), tous
+> endpoints derrière l'auth, UUID partout, 0 log sensible — v0.1.17 · **observabilité OTEL** : tracing
+> distribué OpenTelemetry (HTTP → Postgres → Authentik/ERPNext/NATS) → exporter OTLP → collector plateforme,
+> no-op si endpoint vide — NFR OBS-2, `observability.md`, v0.1.17.
 
 ## Vue d'ensemble
 
