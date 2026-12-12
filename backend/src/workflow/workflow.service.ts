@@ -64,6 +64,18 @@ export class WorkflowService {
    * File a request for a role. Resolves + freezes the two approvers (manager from HR, owner from
    * the role), applying the no-self-approval / four-eyes reassignment. Audited; nothing is granted.
    */
+  /**
+   * ADR-026 — resolve a role reference to its UUID: accept a `roleId` (used as-is) OR a `roleCode` (looked
+   * up). 400 if neither is given, 404 if the code is unknown. Lets a client request by the human-readable code.
+   */
+  async resolveRoleId(roleId?: string, roleCode?: string): Promise<string> {
+    if (roleId) return roleId;
+    if (!roleCode) throw new BadRequestException('a request needs a roleId or a roleCode');
+    const role = await this.roles.findOne({ where: { code: roleCode } });
+    if (!role) throw new NotFoundException(`role with code "${roleCode}" not found`);
+    return role.id;
+  }
+
   async createRequest(
     requesterId: string,
     roleId: string,
