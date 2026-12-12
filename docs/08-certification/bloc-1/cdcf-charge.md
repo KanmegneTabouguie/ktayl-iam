@@ -39,6 +39,10 @@ flowchart TD
     F3 --> F3b["réconciliateur anti-dérive"]
     F4 --> F4a["vue par user / par app"]
     F4 --> F4b["audit append-only + export"]
+    F6 --> F6a["externes (IGA-07) · comptes de service (IGA-06)"]
+    F6 --> F6b["certification (IGA-03) · SoD (IGA-05)"]
+    F6 --> F6c["PIM (IGA-07) · accès conditionnel (IGA-08)"]
+    F6 --> F6d["SCIM (IGA-04) · authz workload/agent (IGA-09)"]
 ```
 
 ### 2.2 Diagramme de cas d'utilisation (UML)
@@ -66,7 +70,10 @@ provisioning, ERPNext HR pour la résolution du manager).
 | F11 | **SCIM** vers apps métier | IGA-04 | Complémentaire | 5 |
 | F12 | **SoD** (combinaisons toxiques) | IGA-05 | Complémentaire | 4 |
 | F13 | **PIM / accès juste-à-temps** | IGA-07 | Complémentaire | 5 |
-| | **Sous-total fonctionnel** | | | **59** |
+| F14 | **Accès conditionnel** (tier → policy Authentik, MFA risk-based) | IGA-08 | Complémentaire | 5 |
+| F15 | **Autorisation workload / agent IA** (scopes + token scopé) | IGA-09 | Complémentaire | 5 |
+| F16 | **Notifications transactionnelles** (mail manager + role owner + demandeur) | #63/#64 | Complémentaire | 2 |
+| | **Sous-total fonctionnel** | | | **71** |
 
 ### Charges transverses
 
@@ -79,8 +86,10 @@ provisioning, ERPNext HR pour la résolution du manager).
 | Documentation (technique + exploitation) | 4 |
 | **Sous-total transverse** | **25** |
 
-> **Charge totale estimée ≈ 84 j/h.** Le périmètre **v1 (fonctions principales F1–F4 + transverses
-> essentielles)** ≈ **40 j/h** ; le reste (F5–F13) relève des itérations suivantes (roadmap).
+> **Charge totale estimée ≈ 96 j/h.** Le périmètre **v1 (fonctions principales F1–F4 + transverses
+> essentielles)** ≈ **40 j/h** ; le reste (F5–F16) relève des itérations suivantes (roadmap) — **toutes
+> livrées à date** (IGA-01→09, releases v0.1.x). Le cadrage incrémental initial est donc validé par la
+> livraison réelle.
 
 ## 4. Couverture technique argumentée
 
@@ -106,6 +115,12 @@ Un cahier des charges délimite explicitement le périmètre :
 | Provisioning Authentik + réconciliation | SoD / combinaisons toxiques (IGA-05) → itération |
 | Who-has-what + audit + export | PIM / accès juste-à-temps (IGA-07) → itération |
 | Gouvernance de Homer + 3 applications | Accès conditionnel / MFA risk-based (IGA-08) → itération |
+| Comptes de service (IGA-06) → itération | Autorisation workload / agent IA (IGA-09) → itération |
+
+> **Mise à jour post-livraison :** les items « → itération » ci-dessus (IGA-03, 04, 05, 06, 07, 08, 09) ont
+> **tous été livrés** dans les itérations v1→v9 (cf. [STATUS](../STATUS.md) + [JOURNAL](../JOURNAL.md)). Ils
+> étaient **délibérément hors du périmètre v1** initial : le cahier reflète le cadrage d'origine (v1 mince)
+> **et** son extension incrémentale effective.
 
 **Exclusions dures** (jamais dans ce produit) : ré-implémentation de l'authentification (déléguée à
 Authentik), autorisation au niveau *donnée* **à l'intérieur** des applications, portail public (admin-first).
