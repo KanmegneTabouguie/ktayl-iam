@@ -222,6 +222,68 @@ export class ScimService {
     return new Set(rows.map((r) => r.userId));
   }
 
+  // ── admin surface (S060) ────────────────────────────────────────────────────
+
+  /** List every app with its SCIM connector config + whether a token is actually wired (`configured`). */
+  async listApps(): Promise<
+    { id: string; name: string; tier: string; scimEnabled: boolean; scimBaseUrl: string | null; configured: boolean }[]
+  > {
+    const apps = await this.apps.find({ order: { name: 'ASC' } });
+    return apps.map((a) => ({
+      id: a.id,
+      name: a.name,
+      tier: a.tier,
+      scimEnabled: a.scimEnabled,
+      scimBaseUrl: a.scimBaseUrl,
+      configured: this.client.configured(this.targetFor(a)),
+    }));
+  }
+
+  /** Enable/disable SCIM on an app + set its base URL (admin). The token stays config/secret (T33). */
+  async setConnector(
+    id: string,
+    input: { enabled: boolean; baseUrl?: string | null },
+    actor: string,
+  ): Promise<void> {
+    const app = await this.apps.findOneByOrFail({ id });
+    app.scimEnabled = input.enabled;
+    app.scimBaseUrl = input.baseUrl?.trim() ? input.baseUrl.trim() : null;
+    await this.apps.save(app);
+    await this.audit.record({
+      actor,
+      action: 'scim.connector_updated',
+      entityType: 'application',
+      entityId: app.id,
+      detail: { app: app.name, scimEnabled: app.scimEnabled, scimBaseUrl: app.scimBaseUrl },
+    });
+  }
+
+  /** The provisioning status / evidence view: every scim_link with its app name (newest first). */
+  async listLinks(): Promise<
+    {
+      id: string;
+      app: string;
+      user: string;
+      externalId: string | null;
+      status: string;
+      lastError: string | null;
+      lastSyncedAt: Date | null;
+    }[]
+  > {
+    return this.links
+      .createQueryBuilder('l')
+      .innerJoin(Application, 'app', 'app.id = l.application_id')
+      .select('l.id', 'id')
+      .addSelect('app.name', 'app')
+      .addSelect('l.user_id', 'user')
+      .addSelect('l.external_id', 'externalId')
+      .addSelect('l.status', 'status')
+      .addSelect('l.last_error', 'lastError')
+      .addSelect('l.last_synced_at', 'lastSyncedAt')
+      .orderBy('l.updated_at', 'DESC')
+      .getRawMany();
+  }
+
   // ── shared helpers (reused by deprovision S058 + reconcile S059) ─────────────
 
   /** The SCIM-enabled application that owns this assignment's role, or null. */

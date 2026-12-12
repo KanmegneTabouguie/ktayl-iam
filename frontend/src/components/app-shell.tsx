@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  PlugZap,
   Scale,
   ScrollText,
   ShieldCheck,
@@ -58,6 +59,7 @@ const ADMIN: NavItem[] = [
   { href: "/admin/service-accounts", label: "Service accounts", icon: Bot, cap: "service_accounts:manage" },
   { href: "/admin/external-collaborators", label: "External collaborators", icon: UserPlus, cap: "collaborators:manage" },
   { href: "/admin/sod", label: "Segregation of Duties", icon: Scale, cap: "catalog:manage" },
+  { href: "/admin/scim", label: "SCIM provisioning", icon: PlugZap, cap: "catalog:manage" },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText, cap: "audit:read:all" },
 ];
 

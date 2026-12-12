@@ -39,6 +39,8 @@ function build(opts: {
   };
   const apps = {
     find: vi.fn().mockResolvedValue(opts.apps ?? (opts.app ? [opts.app] : [])),
+    findOneByOrFail: vi.fn(async () => ({ ...(opts.app ?? {}) })),
+    save: vi.fn(async (v: any) => v),
     createQueryBuilder: vi.fn(() => ({
       innerJoin: () => ({ where: () => ({ getOne: async () => opts.app ?? null }) }),
     })),
@@ -72,7 +74,7 @@ function build(opts: {
     audit as any,
     config as any,
   );
-  return { svc, links, client, audit };
+  return { svc, links, client, audit, apps };
 }
 
 describe('ScimService.provisionForAssignment (S057 joiner fan-out)', () => {
@@ -230,5 +232,24 @@ describe('ScimService.reconcileScim (S059 drift heal)', () => {
     const { svc, client } = build({ app: SCIM_APP, token: '' });
     expect(await svc.reconcileScim()).toEqual([]);
     expect(client.listActiveUsers).not.toHaveBeenCalled();
+  });
+});
+
+describe('ScimService admin surface (S060)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('listApps maps the configured flag (token wired?)', async () => {
+    const { svc } = build({ apps: [SCIM_APP], token: 'tok' });
+    const [a] = await svc.listApps();
+    expect(a).toMatchObject({ id: 'app-1', name: 'Claims', scimEnabled: true, configured: true });
+  });
+
+  it('setConnector saves + audits; a blank base URL is stored as null', async () => {
+    const { svc, apps, audit } = build({ app: SCIM_APP });
+    await svc.setConnector('app-1', { enabled: true, baseUrl: '   ' }, 'admin1');
+    const saved = apps.save.mock.calls.at(-1)![0];
+    expect(saved.scimEnabled).toBe(true);
+    expect(saved.scimBaseUrl).toBeNull();
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'scim.connector_updated', actor: 'admin1' }));
   });
 });

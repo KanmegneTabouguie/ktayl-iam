@@ -5,6 +5,7 @@ import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { ScimClient } from './scim.client.js';
 import { ScimService } from './scim.service.js';
+import { ScimController } from './scim.controller.js';
 import { ScimLink } from './entities/scim-link.entity.js';
 
 /**
@@ -15,6 +16,7 @@ import { ScimLink } from './entities/scim-link.entity.js';
  */
 @Module({
   imports: [TypeOrmModule.forFeature([ScimLink, Application, Assignment]), CatalogModule],
+  controllers: [ScimController],
   providers: [ScimClient, ScimService],
   exports: [ScimService],
 })
