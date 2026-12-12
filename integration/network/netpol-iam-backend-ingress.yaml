@@ -1,0 +1,74 @@
+# Durcissement #5 — "private APIs only reachable from safe-listed sources".
+#
+# In a Kubernetes zero-trust mesh the L3/L4 equivalent of an IP safelist is an INGRESS NetworkPolicy:
+# default-deny all ingress to the IAM backend pod, then allow ONLY the known callers. This is the network
+# counterpart of the app-level auth already in place (Authentik SSO/session + @AdminOnly + @RequireScope +
+# the n8n X-IAM-Service-Key guard) — defence in depth, not a replacement.
+#
+# SOURCE ARTIFACT — apply via minicloud-gitops (platform/security/network-policies/ or is/), NOT from this
+# repo. BEFORE applying:
+#   • adjust `podSelector` to the live Deployment's selector label (placeholder: app=ktayl-iam-backend);
+#   • adjust the container port (placeholder: 3000);
+#   • confirm the frontend/BFF topology — the intra-namespace rule below assumes the Next.js BFF pod lives
+#     in the SAME namespace and calls the backend in-cluster. Verify on dev before enabling on prod.
+# The sibling egress policy (integration/n8n/netpol-automation-egress.yaml) is the matching outbound half.
+#
+# Repeat the four policies for each namespace: ktayl-iam (dev) and ktayl-iam-prod (prod). Shown for dev;
+# duplicate with `namespace: ktayl-iam-prod` for prod.
+---
+# 1. Default-deny ALL ingress to the namespace — the safelist is only load-bearing with this in place.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: ktayl-iam
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# 2. Allow the ingress controller (human UI + SSO callback traffic routed through the Ingress).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-nginx-to-iam
+  namespace: ktayl-iam
+spec:
+  podSelector: { matchLabels: { app: ktayl-iam-backend } } # ADJUST to the live Deployment selector
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: ingress-nginx } }
+      ports:
+        - { protocol: TCP, port: 3000 } # ADJUST to the backend container port
+---
+# 3. Allow ONLY the n8n automation namespace to reach the backend (the machine-to-machine writeback
+#    POST /api/collaborators/:id/hr-worker-ref — already X-IAM-Service-Key guarded at L7).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-n8n-writeback-to-iam
+  namespace: ktayl-iam
+spec:
+  podSelector: { matchLabels: { app: ktayl-iam-backend } } # ADJUST
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: automation } }
+          podSelector: { matchLabels: { app: n8n } }
+      ports:
+        - { protocol: TCP, port: 3000 } # ADJUST
+---
+# 4. Allow intra-namespace traffic (the Next.js BFF pod -> backend, and any same-ns sidecar).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-intra-namespace-to-iam
+  namespace: ktayl-iam
+spec:
+  podSelector: { matchLabels: { app: ktayl-iam-backend } } # ADJUST
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {} # any pod in the ktayl-iam namespace
+      ports:
+        - { protocol: TCP, port: 3000 } # ADJUST
