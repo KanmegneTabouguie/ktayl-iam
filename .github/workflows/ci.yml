@@ -28,6 +28,19 @@ jobs:
       - run: npm run build
       - run: npm test
 
+  backend-integration:
+    name: Backend — L2 integration (real Postgres)
+    runs-on: ubuntu-latest   # Docker is preinstalled on GitHub runners → testcontainers works, no services: needed
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci --legacy-peer-deps
+      - run: npm run test:integration   # spins an ephemeral Postgres (testcontainers), runs the real migrations
+
   frontend:
     name: Frontend — lint + build + test (axe a11y / RGAA)
     runs-on: ubuntu-latest
