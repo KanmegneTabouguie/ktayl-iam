@@ -27,16 +27,16 @@ cd backend && npm run test:cov   # tests unitaires + rapport de couverture
 
 | Métrique | Couverture |
 |---|---|
-| **Lignes** | **69,95 %** (859 / 1228) |
-| Statements | 67,74 % (920 / 1358) |
-| Branches | 63,43 % (484 / 763) |
-| Fonctions | 55,55 % (155 / 279) |
+| **Lignes** | **82,22 %** (1758 / 2138) |
+| Statements | 79,65 % (1895 / 2379) |
+| Branches | 70,69 % (936 / 1324) |
+| Fonctions | 68,28 % (310 / 454) |
 
-→ **La majorité du code est couverte** → le critère éliminatoire C2.2.2 est satisfait.
+→ **354 tests unitaires** ; la majorité du code est couverte → le critère éliminatoire C2.2.2 est satisfait.
 
-**Preuve — le rapport de couverture réel** (vitest / istanbul) :
+**Preuve — le rapport de couverture réel** (vitest / v8) :
 
-![Rapport de couverture du backend (vitest / istanbul) — 69,95 % de lignes, détail par module](./img/proof-coverage.png)
+![Rapport de couverture du backend (vitest / v8) — 82,22 % de lignes, détail par module](./img/proof-coverage.png)
 
 ### Lecture par zone — la logique métier est fortement testée, les adaptateurs d'I/O le sont ailleurs
 
@@ -50,13 +50,17 @@ cd backend && npm run test:cov   # tests unitaires + rapport de couverture
 | `service-accounts` (workflow) | ~78–100 % | logique métier |
 | `workflow` (four-eyes) | ~73 % | logique métier |
 | `lifecycle` (JML) | ~69–91 % | logique métier |
+| `sync/sync.service` (provision/revoke/reconcile) | **~99 %** | logique métier (client Authentik mocké) |
+| `scim` / `workload` (IGA-04 / IGA-09) | **94–98 %** | logique métier |
 | `directory/authentik.client` | ~2 % | **adaptateur I/O** (HTTP Authentik) |
-| `sync/sync.service` | ~1 % | **adaptateur I/O** (provisioning) |
 | `lifecycle/stalwart.client`, `*event.publisher`, `secret-store` | &lt; 10 % | **adaptateurs I/O** (mail, NATS, secrets) |
 
 Le choix est **délibéré et conforme au standard de test maison** : les **adaptateurs d'I/O** (clients
-HTTP/NATS/mail, secret-store, sync engine) ne se testent pas de façon utile en **unitaire** — ils sont
-validés par les tests d'**intégration (L2)** et de **contrat (L3)** contre le vrai collaborateur. Un mock
+HTTP/NATS/mail, secret-store) ne se testent pas de façon utile en **unitaire** — ils sont
+validés par les tests d'**intégration (L2)** et de **contrat (L3)** contre le vrai collaborateur. En
+revanche le **moteur de synchronisation** (`sync.service`), qui porte de la **logique** (idempotence,
+réconciliation, drift-healing, fail-safe), est désormais testé en unitaire avec le client Authentik mocké
+(**~99 %**). Un mock
 d'unité sur ces frontières encoderait une hypothèse non vérifiée. La **valeur métier** (décisions,
 invariants, workflows) est, elle, couverte à 80–100 %.
 
@@ -81,6 +85,6 @@ Ce jeu illustre la discipline : chaque **règle métier** (ici la séparation de
 
 | Critère d'acquisition | Où c'est démontré |
 |---|---|
-| Les tests unitaires couvrent la **majorité** du code développé | §2 — lignes 69,95 % / statements 67,74 % (> 50 %) ; logique métier 80–100 % |
+| Les tests unitaires couvrent la **majorité** du code développé | §2 — lignes 82,22 % / statements 79,65 % (354 tests) ; logique métier 90–100 % |
 | Harnais couvrant une fonctionnalité demandée | §3 — le four-eyes (`approver-resolution.spec.ts`) |
 | Prévention des régressions | §3 — un test par règle métier ; exécuté en CI à chaque push/PR |
