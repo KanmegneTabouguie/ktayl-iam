@@ -71,6 +71,13 @@ describe('L4 E2E — request → dual approval → provisioned → who-has-what'
     const rows = JSON.stringify(access.body);
     expect(rows).toContain('ZZ-E2E-App');
     expect(rows).toContain('Member');
+
+    // 6. The audit trail (unbounded list) is PAGINATED: a bounded envelope with navigation links.
+    const audit = await admin.get('/api/access/audit?page=1&limit=10').expect(200);
+    expect(Array.isArray(audit.body.data)).toBe(true);
+    expect(audit.body.data.length).toBeLessThanOrEqual(10);
+    expect(audit.body.total).toBeGreaterThan(0);
+    expect(audit.body.links.self).toContain('/api/access/audit');
   });
 
   it('rejects self-approval (the four-eyes control is real, not bypassed)', async () => {

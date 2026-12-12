@@ -36,8 +36,8 @@ export default function AuditPage() {
 
   useEffect(() => {
     let active = true;
-    api<AuditRow[]>("/access/audit?limit=200")
-      .then((r) => active && setRows(r))
+    api<{ data: AuditRow[] }>("/access/audit?limit=200")
+      .then((r) => active && setRows(r.data))
       .catch((e) => active && setError(e instanceof ApiError ? e.message : String(e)))
       .finally(() => active && setLoading(false));
     return () => {
