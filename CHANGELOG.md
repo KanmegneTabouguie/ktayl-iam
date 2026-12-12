@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.9](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.8...ktayl-iam-v0.1.9) (2026-12-12)
+
+
+### Features
+
+* **iam:** generate + commit the OpenAPI contract (SA artefact [#8](https://github.com/KanmegneTabouguie/ktayl-iam/issues/8)) + Swagger UI ([#131](https://github.com/KanmegneTabouguie/ktayl-iam/issues/131)) ([e923c5a](https://github.com/KanmegneTabouguie/ktayl-iam/commit/e923c5aab6f1e776f9585e6e2475bc2b952ff107))
+
 ## [0.1.8](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.7...ktayl-iam-v0.1.8) (2026-12-12)
 
 
