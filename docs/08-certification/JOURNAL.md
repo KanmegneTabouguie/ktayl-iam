@@ -274,3 +274,39 @@ outillées**. Tests : unit 358 · L2/L3/L4 verts.
 
 **Prochaine étape :** plus de dev en attente côté nomenclature/API. Certification inchangée : decks
 PowerPoint (Blocs 1 & 3) + captures vidéo Playwright + répétitions orales (+ démo live Bloc 3).
+
+---
+
+## 2026-12-12 (suite 3) — Durcissement sécurité : revues auth/JWT + réseau/OAuth (16 bonnes pratiques)
+
+**Fait :**
+- **Revue durcissement authentification / JWT (7 exigences)** → audit honnête : 6 déjà respectées,
+  **1 écart** (clé de signature non validée). Comblé → PR **#156** → release **v0.1.16**. `validateEnv`
+  **refuse de booter** si `WORKLOAD_TOKEN_SIGNING_KEY` / `HR_LIFECYCLE_SIGNING_KEY` est renseignée mais
+  **< 32 car.** (~256 bits HMAC-SHA256) ; blank reste autorisé (fail-closed). Tests unitaires
+  (blank/32/faible) ; harness d'intégration rallongé à ≥ 32. Points forts confirmés : **algo imposé backend**
+  (HMAC-SHA256 jamais pris du header → immunisé `alg:none`), **TTL 300 s**, payload `sub/scope/iat/exp`
+  (0 secret, 0 PII). Mapping des 7 pratiques documenté dans `authentication.md`.
+- **Revue durcissement réseau / OAuth (9 exigences)** → audit honnête : 8 déjà respectées (plusieurs
+  **correctement déléguées** — TLS/ciphers à ingress-nginx, `redirect_uri` à Authentik), **1 écart**
+  (safelist des API privées). Comblé → PR **#158**. Ajout de `integration/network/` : **NetworkPolicy
+  ingress default-deny + allowlist** (ingress-nginx / n8n / intra-ns) = l'équivalent **L3/L4** d'un safelist
+  d'IP, en défense en profondeur par-dessus les guards service-key/admin/scope. Confirmé au passage :
+  **authorization code flow** (pas d'implicit), **`state`+`nonce` OIDC** (SessionStateStore), HSTS (helmet),
+  0 directory listing, scopes par défaut + validés par endpoint. Mapping des 9 pratiques dans
+  `authentication.md`.
+
+**Décisions clés :**
+- Le **garde-fou longueur-de-clé mord au boot** (il a fait échouer le harness d'intégration à 29 car. →
+  rallongé) : un secret faible ne peut plus passer silencieusement.
+- **#5 réseau** : « identité = périmètre » (BYOD/zero-trust) → un IP-safelist in-app serait la mauvaise
+  couche ; la bonne réponse k8s est une NetworkPolicy. Livrée comme **artefact source** (appliquée via
+  minicloud-gitops, gate CODEOWNERS) — pas appliquée à l'aveugle (dépend de la topologie du déploiement).
+- Délégations assumées (TLS→ingress, redirect_uri→Authentik) documentées comme **bonnes couches**, pas des
+  manques — posture défendable à l'oral.
+
+**État (après la session) :** auth/JWT **7/7** · réseau/OAuth **9/9**. Releases cumulées de la session :
+v0.1.13 → v0.1.16. Tests : unit 361 · L2/L3/L4 verts.
+
+**Prochaine étape :** plus d'écart de durcissement ouvert. Certification inchangée : decks PowerPoint
+(Blocs 1 & 3) + captures vidéo Playwright + répétitions orales (+ démo live Bloc 3).
