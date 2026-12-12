@@ -8,6 +8,7 @@ import { AuditLog } from './entities/audit-log.entity.js';
 import { CatalogService } from './catalog.service.js';
 import { AuditService } from './audit.service.js';
 import { CatalogController } from './catalog.controller.js';
+import { RolesController } from './roles.controller.js';
 
 /**
  * The application/role catalog (S002) — source of truth for apps → roles → owners.
@@ -15,7 +16,7 @@ import { CatalogController } from './catalog.controller.js';
  */
 @Module({
   imports: [TypeOrmModule.forFeature([Application, Role, Assignment, Request, AuditLog])],
-  controllers: [CatalogController],
+  controllers: [CatalogController, RolesController],
   providers: [CatalogService, AuditService],
   exports: [CatalogService, AuditService],
 })

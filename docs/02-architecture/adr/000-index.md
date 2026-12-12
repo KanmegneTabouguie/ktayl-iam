@@ -25,6 +25,7 @@
 | [020](#adr-020) | **Workload-identity authorization = scoped client-credentials** (IGA-09): extends IGA-06 service accounts with a **least-privilege policy** (allowed actions × resource scopes); the agent gets a **short-lived OAuth client-credentials token** (Authentik) whose scopes match the policy — never a static secret; scope enforced + audited at the protected API | Proposed | SA/SEC |
 | [021](#adr-021) | **Segregation of Duties = a role-pair conflict engine, fail-closed at grant** (IGA-05): a catalog of **toxic role pairs** checked **inside the dual-approval grant** (before provisioning) — a conflict is not provisioned without a **four-eyes, time-boxed exception**; a scheduled scan flags standing violations; SoD is role-pair (service-based eligibility is a separate control) | Proposed | SA/SEC |
 | [022](#adr-022) | **Access recertification = automatic, rolling annual review** (IGA-03): each active assignment carries a `last_certified_at` clock; a scheduled job opens a review item at the yearly anniversary routed to the **role owner** (certify resets the clock / revoke removes access), and **auto-revokes on non-response** past a grace window (fail-safe). Interval + grace are config; reuses the sweep + S005 revoke + audit | Proposed | SA/SEC |
+| [026](#adr-026) | **Role nomenclature = a multi-country `code` + `scope`, decoupled from the enforcement group**: every role gets a unique, human-readable business `code` `ktayl-<scope>-<app>-<role>` (scope = `global` \| ISO-3166 country \| BU) and a `scope` column, so the same platform scales internationally (country distinguished from role) and a role is searchable/requestable by **id OR code**; the Authentik `authentikGroupRef` (enforcement) is left untouched (no retro-rename) | **Accepted** | SA/TL |
 | [017](#adr-017) | **Self-service "My Access" + batch access-requests with a trackable instance**: (A) `GET /access/me` (self-scoped) + a `/me/access` table showing the **complete** picture — governed grants (assignments) **merged with live Authentik groups** incl. the Workplace Users birthright, each row tagged by source; (B) a nullable **`batch_id` instance** groups N single-role requests into one "demande" — **each role keeps its own two-leg (manager + owner) four-eyes** — + a batch tracking view that shows per-role leg state so you see exactly **which role is blocked and on which leg**. Per-leg tracking + the stable request id already exist; this adds self-view + batch grouping. | **Accepted** | SA/SEC |
 
 ## ADR-001 — Authentik = IdP + enforcement; a custom platform = the governance layer {#adr-001}
@@ -1024,3 +1025,35 @@ a media-type/profile — the pagination envelope already sets the pattern.
 documented versioning posture. **Revisit trigger** (versioning): the day a **third-party/partner** consumes
 the API and must evolve independently → add URL or header versioning (`app.enableVersioning`) — the global
 prefix already makes it a one-line change. Rate-limit thresholds are config-tunable if real traffic warrants.
+
+## ADR-026 — Role nomenclature: a multi-country business `code` + `scope`, decoupled from enforcement {#adr-026}
+**Status: Accepted** (2026-12-12). Standardizes how roles are named/identified so the platform scales internationally.
+
+**Context.** Roles were identified only by a UUID (`id`) and a per-application `name`. The `name` is unique
+**only within its app** (a global unique would forbid two apps each having an `admin`), so it is ambiguous as a
+business key, and nothing in the model distinguished the **country/business-unit** a role belongs to. If
+ktayl-solution opens a subsidiary abroad, the *same* IAM platform must host, say, a French and a German
+underwriter role without collision and let an operator filter by country — the old model couldn't express that.
+
+**Decision.**
+- **A unique, human-readable business `code`** on every role: `ktayl-<scope>-<app>-<role>` (all kebab-case),
+  e.g. `ktayl-fr-core-underwriter`, `ktayl-global-grafana-viewer`. Enforced unique via a **partial unique index**
+  (`uq_role_code`, `WHERE code IS NOT NULL`). Built in code by `src/catalog/role-naming.ts`
+  (`buildRoleGroupRef` / `roleCode` / `parseRoleGroupRef`).
+- **A `scope` column** (`global` by default, or an **ISO-3166 alpha-2 country** / a 2–8-char BU code). It
+  distinguishes *country* from *role*, so one platform serves many countries and lists filter by `?scope=fr`.
+- **Request / search by `id` OR `code`.** `POST /requests` accepts `roleId` **or** `roleCode` (server resolves
+  code → UUID: 400 if neither, 404 if the code is unknown). New `GET /roles?q=&app=&scope=` search returns a
+  lightweight projection (`id, code, name, scope, application, privileged`) so a role can be found by code/name
+  and narrowed by country/app, then requested.
+- **Enforcement group left untouched.** The `authentikGroupRef` (the real Authentik membership that enforces
+  access) is **deliberately not renamed** — it is intentionally non-unique (many roles → one group, e.g. the
+  binary `ktayl-engineering`). The `code` is a *governance* key layered **on top of** enforcement, not a rename
+  of it. Existing roles are backfilled a standard-compliant `global` code by the `RoleCode` migration; their
+  group refs are preserved.
+
+**Consequences.** A role now has a stable UUID (machine), a unique lisible `code` (humans + multi-country
+disambiguation) and a `scope` (country/BU facet) — searchable and requestable by either id or code — with zero
+disruption to the live Authentik enforcement bindings. **Revisit trigger:** the day a country needs
+locale-specific role *semantics* (not just naming), promote `scope` to a first-class tenant dimension (per-scope
+owners, per-scope SoD) rather than a naming facet.

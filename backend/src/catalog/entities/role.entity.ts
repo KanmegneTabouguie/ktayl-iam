@@ -32,6 +32,18 @@ export class Role {
   @Column({ type: 'varchar', length: 120 })
   name!: string;
 
+  /**
+   * ADR-026 — the role's **business code** (unique, human-readable): the standardized nomenclature
+   * `ktayl-<scope>-<app>-<role>`. An addressable key for search + request (alongside the UUID `id` and the
+   * per-app `name`). Nullable only for pre-standard legacy rows; new roles always get one.
+   */
+  @Column({ type: 'varchar', length: 200, nullable: true, unique: true })
+  code!: string | null;
+
+  /** ADR-026 — geographic / organizational scope (`global` or an ISO-3166 country / BU code) → multi-country. */
+  @Column({ type: 'varchar', length: 40, default: 'global' })
+  scope!: string;
+
   /** The role owner — matricule of the person who approves grants of this role (approver #2). */
   @Column({ type: 'varchar', length: 32 })
   owner!: string;

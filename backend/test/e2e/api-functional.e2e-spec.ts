@@ -82,6 +82,41 @@ describe('L4 functional — endpoint families (status + shape + data)', () => {
     expect(Array.isArray(res.body)).toBe(true);
   });
 
+  it('ADR-026 role nomenclature: scoped role gets a unique code, is searchable by code/scope, and is requestable by code', async () => {
+    const app = await postAdmin('/api/applications', {
+      name: 'ZZ-Func-Intl',
+      tier: 'internal',
+      authentikAppRef: 'zz-func-intl',
+    }).expect(201);
+    const role = await postAdmin(`/api/applications/${app.body.id}/roles`, {
+      name: 'Underwriter',
+      scope: 'fr',
+      owner: '900006',
+      authentikGroupRef: 'GRP_zz_intl_fr',
+    }).expect(201);
+    // the code follows ktayl-<scope>-<app>-<role> and is returned on the created role
+    expect(role.body.scope).toBe('fr');
+    expect(role.body.code).toBe('ktayl-fr-zz-func-intl-underwriter');
+
+    // searchable by code fragment + filterable by country/scope
+    const byCode = await admin('/api/roles?q=underwriter&scope=fr').expect(200);
+    expect(byCode.body.some((r: { code: string }) => r.code === role.body.code)).toBe(true);
+    // the scope filter excludes a different country
+    const wrongScope = await admin('/api/roles?q=underwriter&scope=de').expect(200);
+    expect(wrongScope.body.some((r: { code: string }) => r.code === role.body.code)).toBe(false);
+
+    // requestable by code (resolves to the same role as requesting by id)
+    const req = await postAdmin('/api/requests', {
+      roleCode: role.body.code,
+      requesterId: '100001',
+    }).expect(201);
+    expect(req.body.roleId).toBe(role.body.id);
+
+    // unknown code -> 404, neither id nor code -> 400
+    await postAdmin('/api/requests', { roleCode: 'ktayl-fr-nope-nope', requesterId: '100001' }).expect(404);
+    await postAdmin('/api/requests', { requesterId: '100001' }).expect(400);
+  });
+
   it('error contracts: 400 on a bad body, 400 on a malformed id, 404 on an unknown id', async () => {
     await postAdmin('/api/applications', { name: 'x' }).expect(400); // missing tier + ref
     await admin('/api/applications/not-a-uuid').expect(400); // ParseUUIDPipe

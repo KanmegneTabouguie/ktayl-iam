@@ -11,6 +11,7 @@ import { Role } from './entities/role.entity.js';
 import { AuditService } from './audit.service.js';
 import { CreateApplicationDto } from './dto/create-application.dto.js';
 import { CreateRoleDto } from './dto/create-role.dto.js';
+import { roleCode } from './role-naming.js';
 
 /**
  * The application/role catalog — the SOURCE OF TRUTH for what apps exist, what roles they
@@ -65,10 +66,18 @@ export class CatalogService {
     if (await this.roles.exists({ where: { applicationId: app.id, name: dto.name } })) {
       throw new ConflictException(`application "${app.name}" already has a role named "${dto.name}"`);
     }
+    // ADR-026 — standardized business code (unique) + scope, derived from the app ref + role name.
+    const scope = (dto.scope ?? 'global').toLowerCase();
+    const code = roleCode(scope, app.authentikAppRef || app.name, dto.name);
+    if (await this.roles.exists({ where: { code } })) {
+      throw new ConflictException(`a role with code "${code}" already exists (scope + app + name collision)`);
+    }
     const role = await this.roles.save(
       this.roles.create({
         applicationId: app.id,
         name: dto.name,
+        code,
+        scope,
         owner: dto.owner.trim(),
         authentikGroupRef: dto.authentikGroupRef,
         description: dto.description ?? null,
@@ -77,6 +86,8 @@ export class CatalogService {
     await this.audit.record({ actor: actor, action: 'role.created', entityType: 'role', entityId: role.id, detail: {
       application: app.name,
       role: role.name,
+      code: role.code,
+      scope: role.scope,
       owner: role.owner,
       authentikGroupRef: role.authentikGroupRef,
     } });
@@ -85,5 +96,37 @@ export class CatalogService {
 
   listRoles(applicationId: string): Promise<Role[]> {
     return this.roles.find({ where: { applicationId }, order: { name: 'ASC' } });
+  }
+
+  /** ADR-026 — find a role by its unique business code (for request-by-code). Null if unknown. */
+  findRoleByCode(code: string): Promise<Role | null> {
+    return this.roles.findOne({ where: { code }, relations: { application: true } });
+  }
+
+  /**
+   * ADR-026 — search roles by free text (code/name, ILIKE), application (name) and/or scope (country/BU).
+   * Returns a lightweight projection usable to pick a role to request.
+   */
+  async searchRoles(opts: { q?: string; app?: string; scope?: string }): Promise<
+    { id: string; code: string | null; name: string; scope: string; application: string; privileged: boolean }[]
+  > {
+    const qb = this.roles
+      .createQueryBuilder('r')
+      .innerJoinAndSelect('r.application', 'a')
+      .orderBy('a.name', 'ASC')
+      .addOrderBy('r.name', 'ASC')
+      .take(200);
+    if (opts.q) qb.andWhere('(r.code ILIKE :q OR r.name ILIKE :q)', { q: `%${opts.q}%` });
+    if (opts.app) qb.andWhere('a.name ILIKE :app', { app: `%${opts.app}%` });
+    if (opts.scope) qb.andWhere('r.scope = :scope', { scope: opts.scope.toLowerCase() });
+    const rows = await qb.getMany();
+    return rows.map((r) => ({
+      id: r.id,
+      code: r.code,
+      name: r.name,
+      scope: r.scope,
+      application: r.application.name,
+      privileged: r.privileged,
+    }));
   }
 }

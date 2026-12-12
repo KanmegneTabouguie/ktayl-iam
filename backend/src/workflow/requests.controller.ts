@@ -44,14 +44,16 @@ export class RequestsController {
   }
 
   @Post()
-  create(@Body() dto: CreateRequestDto, @Req() req: ExpressRequest) {
+  async create(@Body() dto: CreateRequestDto, @Req() req: ExpressRequest) {
     const actor = actorOf(req);
     // S009 AC-5 (D3): a non-admin may only request for THEMSELVES; only an admin may file on behalf.
     if (dto.requesterId && dto.requesterId !== actor && !isAdminOf(req)) {
       throw new ForbiddenException('You can only request access for yourself.');
     }
     const requester = isAdminOf(req) ? (dto.requesterId ?? actor) : actor;
-    return this.workflow.createRequest(requester, dto.roleId, actor);
+    // ADR-026 — accept a roleId (UUID) OR a roleCode (human-readable); resolve to the UUID.
+    const roleId = await this.workflow.resolveRoleId(dto.roleId, dto.roleCode);
+    return this.workflow.createRequest(requester, roleId, actor);
   }
 
   /** ADR-017 — file a BATCH (N roles as one demande under a trackable `batchId`). Each role keeps its own
