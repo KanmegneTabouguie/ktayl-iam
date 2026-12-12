@@ -6,7 +6,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Info, Plus, X } from "lucide-react";
+import { Info, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { useAccessData, type Application, type Role } from "@/hooks/use-access-data";
@@ -27,8 +27,20 @@ import {
 
 interface BasketItem {
   roleId: string;
+  /** ADR-026 - set when the item was picked via code/name search; drives request-by-code on submit. */
+  code?: string | null;
   roleName: string;
   appName: string;
+}
+
+/** ADR-026 - a hit from GET /roles (search by code/name, filterable by country/scope). */
+interface RoleHit {
+  id: string;
+  code: string | null;
+  name: string;
+  scope: string;
+  application: string;
+  privileged: boolean;
 }
 
 /** The roles of the currently-selected application (empty when none is picked). */
@@ -46,17 +58,23 @@ export default function RequestAccessPage() {
   const [busy, setBusy] = useState(false);
   const roles = rolesFor(apps, appId);
 
+  const addItem = (item: BasketItem) => {
+    if (basket.some((b) => b.roleId === item.roleId)) {
+      toast.info("That role is already in your request");
+      return false;
+    }
+    setBasket((b) => [...b, item]);
+    return true;
+  };
+
   const addToBasket = () => {
     if (!roleId) return;
-    if (basket.some((b) => b.roleId === roleId)) {
-      toast.info("That role is already in your request");
-      return;
-    }
     const app = apps.find((a) => a.id === appId);
     const role = app?.roles.find((r) => r.id === roleId);
     if (!app || !role) return;
-    setBasket((b) => [...b, { roleId: role.id, roleName: role.name, appName: app.name }]);
-    setRoleId("");
+    if (addItem({ roleId: role.id, code: role.code ?? null, roleName: role.name, appName: app.name })) {
+      setRoleId("");
+    }
   };
 
   const removeFromBasket = (id: string) => setBasket((b) => b.filter((x) => x.roleId !== id));
@@ -66,7 +84,10 @@ export default function RequestAccessPage() {
     setBusy(true);
     try {
       if (basket.length === 1) {
-        await api("/requests", { method: "POST", body: JSON.stringify({ roleId: basket[0].roleId }) });
+        // ADR-026 - request by code when the role was picked via search, else by id.
+        const only = basket[0];
+        const body = only.code ? { roleCode: only.code } : { roleId: only.roleId };
+        await api("/requests", { method: "POST", body: JSON.stringify(body) });
         toast.success("Access request submitted");
       } else {
         await api("/requests/batch", {
@@ -140,6 +161,8 @@ export default function RequestAccessPage() {
               </div>
             </div>
 
+            <RoleSearch onAdd={addItem} />
+
             {basket.length > 0 && (
               <div className="grid gap-2 rounded-lg border p-3">
                 <Label className="text-xs text-muted-foreground">
@@ -204,5 +227,100 @@ export default function RequestAccessPage() {
         )}
       </Card>
     </AppShell>
+  );
+}
+
+/** ADR-026 - find a role by code/name (across all apps), optionally filtered by scope, and add it. */
+function RoleSearch({ onAdd }: { onAdd: (item: BasketItem) => boolean }) {
+  const [q, setQ] = useState("");
+  const [scope, setScope] = useState("");
+  const [hits, setHits] = useState<RoleHit[] | null>(null);
+  const [searching, setSearching] = useState(false);
+
+  const runSearch = async () => {
+    setSearching(true);
+    try {
+      const params = new URLSearchParams();
+      if (q.trim()) params.set("q", q.trim());
+      if (scope.trim()) params.set("scope", scope.trim().toLowerCase());
+      setHits(await api<RoleHit[]>(`/roles?${params.toString()}`));
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : String(e));
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-1.5 rounded-lg border border-dashed p-3">
+      <Label className="text-xs text-muted-foreground">
+        …or find a role by code / name (across all applications)
+      </Label>
+      <div className="flex gap-2">
+        <Input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && runSearch()}
+          placeholder="e.g. underwriter or ktayl-fr-core-underwriter"
+          aria-label="Search roles by code or name"
+        />
+        <Input
+          value={scope}
+          onChange={(e) => setScope(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && runSearch()}
+          placeholder="scope"
+          aria-label="Filter by scope (country/BU)"
+          className="w-24"
+        />
+        <Button variant="outline" onClick={runSearch} disabled={searching} title="Search roles">
+          <Search className="size-4" /> {searching ? "…" : "Search"}
+        </Button>
+      </div>
+      {hits !== null &&
+        (hits.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No role matches that search.</p>
+        ) : (
+          <div className="mt-1 grid gap-1.5">
+            {hits.map((h) => (
+              <RoleHitRow key={h.id} hit={h} onAdd={onAdd} />
+            ))}
+          </div>
+        ))}
+    </div>
+  );
+}
+
+/** One search result row with an Add button. */
+function RoleHitRow({ hit, onAdd }: { hit: RoleHit; onAdd: (item: BasketItem) => boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5">
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-sm font-medium">{hit.name}</span>
+          <Badge variant="outline" className="font-mono text-[10px]">
+            {hit.scope}
+          </Badge>
+          {hit.privileged && (
+            <Badge variant="warning" className="text-[10px]">
+              privileged
+            </Badge>
+          )}
+        </div>
+        <div className="truncate font-mono text-[11px] text-muted-foreground">
+          {hit.application} · {hit.code ?? "no code"}
+        </div>
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="shrink-0"
+        onClick={() =>
+          onAdd({ roleId: hit.id, code: hit.code, roleName: hit.name, appName: hit.application })
+        }
+        title={`Add ${hit.name}`}
+      >
+        <Plus className="size-4" /> Add
+      </Button>
+    </div>
   );
 }
