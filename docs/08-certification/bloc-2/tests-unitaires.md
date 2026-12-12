@@ -109,7 +109,7 @@ et au **QA gate live (L4)**. Une frontière seulement mockée n'est pas testée.
 | **L1** unitaire | 354 tests, **82 % lignes** (§2) | chaque push |
 | **L2** intégration | testcontainers + vrai Postgres (ci-dessus) | job `backend-integration` sur **PR → main** |
 | **L3** contrat | OpenAPI + supertest/ajv (§5) | job `backend-integration` sur **PR → main** |
-| **L4** E2E / smoke | **QA gate live** (SCIM, workload vérifiés end-to-end) | avant promotion prod |
+| **L4** E2E / smoke | parcours complet via HTTP réel + vrai Postgres (§6) + le **QA gate live** (SCIM, workload end-to-end) | job `backend-integration` (PR → main) + avant promotion prod |
 
 ## 5. Contrat d'API (L3) + documentation **OpenAPI**
 
@@ -141,7 +141,28 @@ cd backend && npm run test:contract  # valide les réponses live contre la spec 
 > `openapi.json` ci-dessus est **importable** dans Postman — mais le contrat est déjà **vérifié
 > automatiquement en CI**, sans étape manuelle.
 
-## 6. Couverture de la compétence C2.2.2 (grille)
+## 6. E2E / smoke (L4) — le parcours complet sur infra réelle
+
+Au sommet, un test **E2E** rejoue le **parcours cœur du produit** de bout en bout, via le **vrai HTTP** et
+un **vrai Postgres** (testcontainers) : cataloguer une application + un rôle → **déposer une demande** →
+**approuver les DEUX legs** du four-eyes (par **deux approbateurs distincts**) → vérifier que l'accès
+apparaît dans le **who-has-what**. Le contrôle four-eyes n'est **pas contourné** : un 2ᵉ test prouve que
+l'**auto-approbation est refusée**.
+
+| Scénario (`*.e2e-spec.ts`) | Vérifié |
+|---|---|
+| request → double approbation → octroi | une approbation seule laisse la demande `pending` ; les **deux** → `approved` + l'accès est visible en who-has-what |
+| contrôle réel | approuver en tant que demandeur → **refusé** (pas d'auto-approbation) |
+
+```bash
+cd backend && npm run test:e2e   # parcours complet, app bootée en testcontainer
+```
+
+> Les guards réels tournent (l'identité est injectée via un en-tête de test) — la règle métier four-eyes
+> est donc exercée pour de vrai, pas simulée. Le **QA gate live** (SCIM, workload end-to-end) reste le L4
+> complémentaire contre le dev déployé avant promotion prod.
+
+## 7. Couverture de la compétence C2.2.2 (grille)
 
 | Critère d'acquisition | Où c'est démontré |
 |---|---|
@@ -149,4 +170,5 @@ cd backend && npm run test:contract  # valide les réponses live contre la spec 
 | Harnais couvrant une fonctionnalité demandée | §3 — le four-eyes (`approver-resolution.spec.ts`) |
 | **Tests d'intégration** (modules + vraie base) | §4 — 3 suites L2 (testcontainers + Postgres réel) en CI |
 | **Contrat d'API** (OpenAPI + conformité des réponses) | §5 — spec `openapi.json` + 7 tests L3 (supertest/ajv) en CI |
-| Prévention des régressions | §3 — un test par règle métier ; L0–L3 exécutés en CI à chaque push/PR |
+| **E2E / parcours complet** | §6 — le four-eyes de bout en bout (L4) sur infra réelle en CI |
+| Prévention des régressions | §3 — un test par règle métier ; L0–L4 exécutés en CI à chaque push/PR |

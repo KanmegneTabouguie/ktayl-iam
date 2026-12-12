@@ -19,7 +19,17 @@ export interface IntegrationApp {
   container: StartedPostgreSqlContainer;
 }
 
-export async function startIntegrationApp(): Promise<IntegrationApp> {
+/**
+ * `fakeAuth` (L4 only) injects an authenticated principal from the `x-test-user` header via Express
+ * middleware (BEFORE the guards), so supertest can drive a HUMAN journey across admin/approver endpoints
+ * acting as different matricules — the REAL guards still run (they just see a session), and the four-eyes
+ * business rule stays genuine (two distinct approvers). L2/L3 omit it and get the real 401/403 contract.
+ */
+export interface StartOptions {
+  fakeAuth?: boolean;
+}
+
+export async function startIntegrationApp(opts: StartOptions = {}): Promise<IntegrationApp> {
   const container = await new PostgreSqlContainer('postgres:16-alpine').start();
   process.env.DATABASE_HOST = container.getHost();
   process.env.DATABASE_PORT = String(container.getPort());
@@ -29,6 +39,15 @@ export async function startIntegrationApp(): Promise<IntegrationApp> {
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
+  if (opts.fakeAuth) {
+    // Inject a session-like principal from a header (runs before the Nest guards, which then pass).
+    app.use((req: any, _res: any, next: () => void) => {
+      const username = (req.headers['x-test-user'] as string) || '900001';
+      req.user = { username, isAdmin: true };
+      req.isAuthenticated = () => true;
+      next();
+    });
+  }
   // Mirror the prod bootstrap (main.ts) so L3 HTTP contract tests see the real surface: the `/api`
   // prefix + the global ValidationPipe (400 on unknown/invalid body). Session/passport are omitted
   // (the contract suites hit @Public / workload-token endpoints, not session-guarded ones).
