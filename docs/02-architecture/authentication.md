@@ -83,3 +83,24 @@ pratiques de durcissement, mappées à l'implémentation :
   **Vault-ref**, clés via ESO→Vault.
 - **Moindre privilège partout** : `isAdmin` par groupe, scopes workload, four-eyes sur les octrois.
 - **Blast radius réduit** : token workload à TTL court + rate limiting sur le point de brute-force.
+
+## Durcissement réseau & OAuth (transport + flow)
+
+Les bonnes pratiques de durcissement réseau/OAuth, mappées à l'implémentation :
+
+| # | Bonne pratique | État | Implémentation |
+|---|---|:--:|---|
+| 1 | **Access control + throttling (DDoS/brute-force)** | ✅ | `@nestjs/throttler` **120/min/IP** + **30/min sur `/oauth/token`** ; guards en chaîne default-deny. |
+| 2 | **HTTPS server-side + ciphers sûrs** | ⚖️ délégué | TLS terminé à **ingress-nginx** (pod en HTTP derrière le proxy, `trust proxy=1`) ; ciphers = config ingress (plateforme), l'app n'expose jamais de clair. |
+| 3 | **HSTS (anti SSL-strip)** | ✅ | `helmet()` → `Strict-Transport-Security` par défaut (max-age 180 j + includeSubDomains). |
+| 4 | **Pas de directory listing** | ✅ | L'API ne sert **aucun répertoire statique** (0 `ServeStatic`/`express.static`). |
+| 5 | **API privées depuis sources safe-listées** | ✅ (réseau) | « Identité = périmètre » (SSO + Tailscale/Cloudflare) + **NetworkPolicy ingress** default-deny + allowlist (ingress-nginx, n8n, intra-ns) = l'équivalent L3/L4 d'un safelist d'IP → `integration/network/`. Writeback n8n aussi `X-IAM-Service-Key` au L7. |
+| 6 | **OAuth : `redirect_uri` validé côté serveur** | ✅ délégué | **Authentik** valide contre les redirect_uris enregistrées ; l'app a un `callbackURL` **fixe** ; le grant workload est **client-credentials → aucun redirect_uri**. |
+| 7 | **Éviter `response_type=token`, utiliser `code`** | ✅ | `passport-openidconnect` = **authorization code flow** ; pas d'implicit. |
+| 8 | **`state` (anti-CSRF)** | ✅ | `SessionStateStore` par défaut → `state` généré + vérifié (+ `nonce`). |
+| 9 | **Scope par défaut + validé par application** | ✅ | OIDC défaut `openid profile email groups` ; workload : défaut = scopes du compte, sinon **intersection** (jamais au-delà) ; `@RequireScope` validé à chaque endpoint. |
+
+> **#2/#6 sont correctement *délégués*** (ingress-nginx pour le TLS, Authentik pour le redirect_uri) — la
+> bonne couche, pas un manque. **#5** est une décision d'architecture (identité-périmètre) rendue
+> *load-bearing* par la NetworkPolicy ; l'IP-safelist L7 (`whitelist-source-range`) reste le trigger si un
+> path devenait exposé à Internet.
