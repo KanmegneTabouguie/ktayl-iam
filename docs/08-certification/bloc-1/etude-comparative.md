@@ -44,6 +44,10 @@ Notation : ●●● fort · ●●○ moyen · ●○○ faible (au regard du b
 | **B — MidPoint** | mature, complet, open-source | lourd (JVM, config XML/Groovy) ; surdimensionné pour le besoin ; UI générique ; plus à exploiter/apprendre |
 | **C — Entra ID** | prêt à l'emploi, riche | **SaaS externe** (souveraineté, données hors site, dépendance Internet) ; coût par utilisateur ; faible intégration self-hosted |
 
+> **Axe environnemental détaillé → [éco-conception & numérique responsable](./eco-conception.md)** — les
+> arguments de sobriété (empreinte, self-hosted, pas d'agent sur poste) + les métriques chiffrables y sont
+> regroupés, avec le volet social (RGAA/RGPD).
+
 ## 4. Choix retenu et justification
 
 > **Option A — construire sur mesure** (décision [ADR-006](../../02-architecture/adr/000-index.md)).
