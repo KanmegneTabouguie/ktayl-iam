@@ -1,17 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { INestApplication } from '@nestjs/common';
 import type { OpenAPIObject } from '@nestjs/swagger';
 
-/** The release version from the repo-root version.txt (release-please owned); fallbacks keep it resilient. */
-function apiVersion(): string {
-  try {
-    return readFileSync(resolve(process.cwd(), '../version.txt'), 'utf8').trim() || '0.1.8';
-  } catch {
-    return process.env.npm_package_version ?? '0.1.8';
-  }
-}
+/**
+ * The API **contract** version — deliberately decoupled from the app release version (version.txt). The
+ * contract is stable while the app patches/releases; tying it to the release version would make every
+ * release change openapi.json and trip the CI drift check. Bump this only on a real API-contract change.
+ */
+const API_CONTRACT_VERSION = '1.0.0';
 
 /**
  * The OpenAPI contract for the ktayl-IAM API (SA artefact #8). Built once here and reused by:
@@ -29,7 +25,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
         'workload/agent authorization. Most endpoints require an authenticated admin session; the ' +
         'workload plane uses an OAuth2 client-credentials bearer token.',
     )
-    .setVersion(apiVersion())
+    .setVersion(API_CONTRACT_VERSION)
     .addCookieAuth('connect.sid', { type: 'apiKey', in: 'cookie' }, 'session')
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'workload-token')
     .build();
