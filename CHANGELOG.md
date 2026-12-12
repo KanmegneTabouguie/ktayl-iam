@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.7...ktayl-iam-v0.1.8) (2026-12-12)
+
+
+### Features
+
+* **iam:** IGA-09 Workload / AI-Agent Identity Authorization — scoped client-credentials (S061-S065) ([#118](https://github.com/KanmegneTabouguie/ktayl-iam/issues/118)) ([ca7cad8](https://github.com/KanmegneTabouguie/ktayl-iam/commit/ca7cad885c8cd9c4ad7202971dd163a2d48079f7))
+
 ## [0.1.7](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.6...ktayl-iam-v0.1.7) (2026-12-12)
 
 
