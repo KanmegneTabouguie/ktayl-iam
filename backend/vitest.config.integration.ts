@@ -13,6 +13,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.int-spec.ts'],
+    setupFiles: ['./test/integration/env-setup.ts'], // sets REQUIRED env before AppModule is imported
     testTimeout: 60_000,
     hookTimeout: 180_000,
     fileParallelism: false,

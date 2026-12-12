@@ -9,6 +9,9 @@ import { AppModule } from '../../src/app.module.js';
  * The actual TypeORM migrations run on init, so the tests exercise the real schema (FKs, text[], jsonb,
  * the append-only audit RULES, indexes) + the business services against real SQL. Authentik/ERPNext/mail
  * clients are left unconfigured (blank tokens) → they no-op gracefully, keeping the test DB-focused.
+ *
+ * The non-DB REQUIRED env is set by the `env-setup.ts` setupFile (before any import); here we only point
+ * DATABASE_* at the freshly-started container, then boot.
  */
 export interface IntegrationApp {
   app: INestApplication;
@@ -16,29 +19,14 @@ export interface IntegrationApp {
   container: StartedPostgreSqlContainer;
 }
 
-/** Dummy values for the env the app REQUIRES at boot (none point at a real service). */
-const DUMMY_ENV: Record<string, string> = {
-  SESSION_SECRET: 'integration-test-session-secret',
-  AUTHENTIK_ISSUER: 'http://localhost:9100/application/o/ktayl-iam/',
-  AUTHENTIK_AUTH_URL: 'http://localhost:9100/application/o/authorize/',
-  AUTHENTIK_TOKEN_URL: 'http://localhost:9100/application/o/token/',
-  AUTHENTIK_USERINFO_URL: 'http://localhost:9100/application/o/userinfo/',
-  AUTHENTIK_CLIENT_ID: 'integration-test',
-  AUTHENTIK_CLIENT_SECRET: 'integration-test',
-  AUTHENTIK_CALLBACK_URL: 'http://localhost:3000/api/auth/callback',
-  FALLBACK_APPROVER: '900001',
-  NODE_ENV: 'test',
-};
-
 export async function startIntegrationApp(): Promise<IntegrationApp> {
   const container = await new PostgreSqlContainer('postgres:16-alpine').start();
-  Object.assign(process.env, DUMMY_ENV, {
-    DATABASE_HOST: container.getHost(),
-    DATABASE_PORT: String(container.getPort()),
-    DATABASE_USER: container.getUsername(),
-    DATABASE_PASSWORD: container.getPassword(),
-    DATABASE_NAME: container.getDatabase(),
-  });
+  process.env.DATABASE_HOST = container.getHost();
+  process.env.DATABASE_PORT = String(container.getPort());
+  process.env.DATABASE_USER = container.getUsername();
+  process.env.DATABASE_PASSWORD = container.getPassword();
+  process.env.DATABASE_NAME = container.getDatabase();
+
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
   await app.init(); // runs the migrations (migrationsRun: true)
