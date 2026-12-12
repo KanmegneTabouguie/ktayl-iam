@@ -52,6 +52,21 @@ Il y a **trois plans d'authentification** selon le type d'appelant, plus l'autor
 3. **`AdminGuard`** — exige `AuthUser.isAdmin` sur les routes **`@AdminOnly()`** (sinon 403).
 4. **`@RequireScope`** — enforcement fin sur le plan workload.
 
+## Durcissement JWT & brute-force (plan workload — IGA-09)
+
+Le seul JWT du système est le token workload (HS256, `src/workload/workload-crypto.ts`). Les 7 bonnes
+pratiques de durcissement, mappées à l'implémentation :
+
+| # | Bonne pratique | État | Implémentation |
+|---|---|:--:|---|
+| 1 | **Max-retry + jail au login** | ✅/⚠️ | Login **humain = Authentik** (lockout/brute-force côté IdP ; IAM ne voit pas les mots de passe). Endpoint workload `/oauth/token` = **throttle 30/min** + secret vérifié **temps constant** (`timingSafeEqual`). Pas de verrou-après-N sur le workload → compensé par le rate-limit + secret 256-bit. |
+| 2 | **Chiffrement des données sensibles** | ✅ | **Transit** : TLS à ingress-nginx + cookie `httpOnly`/`secure`(prod)/`sameSite:lax`. **Secrets** : client-secret **scrypt-hashé salé**, jamais en clair ; tokens/app-password via **Vault→ESO**. |
+| 3 | **Bon secret JWT (brute-force dur)** | ✅ | HS256 avec `WORKLOAD_TOKEN_SIGNING_KEY` (Vault en prod). Blank → feature **fail-closed**. `validateEnv` **refuse de booter** si une clé est renseignée mais **< 32 car.** (≈256 bits) — idem `HR_LIFECYCLE_SIGNING_KEY` (HMAC des événements NATS). |
+| 4 | **Ne pas prendre l'algo du header — l'imposer backend** | ✅ | `verifyToken` calcule la signature attendue avec **HMAC-SHA256 codé en dur**, la vérifie **d'abord**, puis rejette tout header `alg !== 'HS256'`. Le `alg` du header ne sélectionne jamais l'algo → immunisé `alg:none` / algorithm-confusion. |
+| 5 | **Expiration la plus courte possible** | ✅ | TTL **300 s** par défaut, plancher 30 s (`Math.max(30, …)`) ; `exp` vérifié à chaque appel. |
+| 6 | **Pas de données sensibles dans le payload** | ✅ | Payload = `{ sub: client_id, scope, iat, exp }` — aucun secret, aucune PII. |
+| 7 | **Payload petit** | ✅ | 4 claims, HS256 compact base64url. |
+
 ## Synthèse
 
 | Appelant | Méthode | Validation |

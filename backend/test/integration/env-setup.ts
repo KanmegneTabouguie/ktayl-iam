@@ -14,7 +14,7 @@ const REQUIRED_TEST_ENV: Record<string, string> = {
   AUTHENTIK_CLIENT_SECRET: 'integration-test',
   AUTHENTIK_CALLBACK_URL: 'http://localhost:3000/api/auth/callback',
   FALLBACK_APPROVER: '900001',
-  WORKLOAD_TOKEN_SIGNING_KEY: 'integration-test-workload-key', // enables /oauth/token + the scope guard
+  WORKLOAD_TOKEN_SIGNING_KEY: 'integration-test-workload-signing-key-32char', // >=32 chars (SEC-WL4); enables /oauth/token + guard
   NODE_ENV: 'test',
   DATABASE_HOST: 'placeholder',
   DATABASE_PORT: '5432',

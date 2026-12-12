@@ -246,10 +246,27 @@ const REQUIRED = [
   'AUTHENTIK_CALLBACK_URL',
 ] as const;
 
+/**
+ * HMAC signing keys that, IF set, must be strong enough to resist brute force (SEC-WL4). A blank key is
+ * allowed (the feature is then fail-closed/disabled), but a configured-yet-weak key is a boot-time error —
+ * never a silent weak secret. 32 chars ≈ 256 bits of key material, the floor for HMAC-SHA256.
+ */
+const SIGNING_KEYS = ['WORKLOAD_TOKEN_SIGNING_KEY', 'HR_LIFECYCLE_SIGNING_KEY'] as const;
+export const MIN_SIGNING_KEY_LENGTH = 32;
+
 export function validateEnv(env: Record<string, unknown>): Record<string, unknown> {
   const missing = REQUIRED.filter((k) => !env[k]);
   if (missing.length > 0) {
     throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
+  }
+  const weak = SIGNING_KEYS.filter((k) => {
+    const v = env[k];
+    return typeof v === 'string' && v.length > 0 && v.length < MIN_SIGNING_KEY_LENGTH;
+  });
+  if (weak.length > 0) {
+    throw new Error(
+      `Signing key(s) too short (min ${MIN_SIGNING_KEY_LENGTH} chars for HMAC-SHA256): ${weak.join(', ')}`,
+    );
   }
   return env;
 }
