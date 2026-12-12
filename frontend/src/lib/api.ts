@@ -24,11 +24,17 @@ export async function api<T = unknown>(path: string, init?: RequestInit): Promis
   });
   if (res.status === 401) throw new ApiError("Your session has expired.", 401);
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { message?: string | string[] };
-    const msg = Array.isArray(body.message)
-      ? body.message.join(", ")
-      : (body.message ?? `HTTP ${res.status}`);
-    throw new ApiError(msg, res.status);
+    const body = await res.json().catch(() => ({}));
+    throw new ApiError(errorMessage(body, res.status), res.status);
   }
   return (res.status === 204 ? (null as T) : ((await res.json()) as T));
+}
+
+/** Extract a human message from the standardized `{ error: { message, details } }` body (legacy-tolerant). */
+function errorMessage(body: unknown, status: number): string {
+  const b = body as { error?: { message?: string; details?: { issue: string }[] }; message?: string | string[] };
+  const legacy = Array.isArray(b.message) ? b.message.join(", ") : b.message;
+  const msg = b.error?.message ?? legacy ?? `HTTP ${status}`;
+  const details = b.error?.details?.map((d) => d.issue).join(", ");
+  return details ? `${msg}: ${details}` : msg;
 }

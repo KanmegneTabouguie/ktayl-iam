@@ -10,6 +10,7 @@ import { SwaggerModule } from '@nestjs/swagger';
 import type { AppConfig } from './config/configuration.js';
 import { AppModule } from './app.module.js';
 import { buildOpenApiDocument } from './openapi.js';
+import { AllExceptionsFilter } from './common/http-exception.filter.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -26,6 +27,8 @@ async function bootstrap() {
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );
+  // Standardise every error body to { error: { code, message, details } }.
+  app.useGlobalFilters(new AllExceptionsFilter());
   app.use(helmet());
 
   // OpenAPI (SA artefact #8): Swagger UI at /api/docs + the spec JSON at /api/docs-json. Served as

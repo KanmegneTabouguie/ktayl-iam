@@ -1,4 +1,5 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { WorkloadService } from './workload.service.js';
 import { TokenRequestDto } from './dto/token-request.dto.js';
@@ -16,6 +17,7 @@ export class OAuthController {
   constructor(private readonly workload: WorkloadService) {}
 
   @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } }) // tighter: brute-force protection on client-credentials
   @Post('token')
   @HttpCode(200)
   @ApiOkResponse({ type: TokenResponseDto })
