@@ -5,8 +5,11 @@ title: Management d'équipe
 
 # Management d'équipe : affectation, styles, outils collaboratifs
 
-> **Artefact Bloc 3 — issue `#71`.** Couvre **C3.3.1**. Critères de la grille : *les principes et
-> techniques de management sont présentés et adaptés (empathie, écoute, leadership) ; une analyse critique
+> **Artefact Bloc 3 — issue `#71`.** Couvre **C3.3.1** (piloter l'équipe *en prenant en compte les
+> personnes en situation de handicap, en intégrant les spécificités d'un contexte multiculturel,
+> international*). Critères de la grille : *les principes et techniques de management sont présentés et
+> adaptés (empathie, écoute, leadership) ; les **spécificités des personnes en situation de handicap** sont
+> prises en compte ; la **charge de travail est répartie de manière équilibrée** ; une analyse critique
 > d'une situation ou posture managériale est présentée avec des recommandations réalistes ; les outils
 > collaboratifs intègrent le partage de ressources ; les choix d'outils sont pertinents.*
 
@@ -68,10 +71,40 @@ méritent un ADR), et **time-boxer** l'arbitrage pour ne pas bloquer le sprint.
 **Pertinence :** ces outils sont choisis pour qu'une décision ou une ressource ne vive **jamais dans une
 seule tête** — essentiel sur un projet solo (anti bus-factor).
 
-## 6. Couverture de la compétence C3.3.1 (grille)
+## 6. Management inclusif & contexte multiculturel / international
+
+> Projet mené en solo : la posture ci-dessous décrit **comment l'équipe cible serait managée** — elle est
+> cohérente avec le reste du dispositif (remote-first / BYOD de la [planification](./planification.md) §6,
+> modalités de formation adaptées de [compétences-plan](./competences-plan.md) §4).
+
+### Personnes en situation de handicap (intégration + poste adapté)
+- **Pas de contrainte de site** : travail **web-first / à distance** (BYOD) → l'accès au poste n'est jamais
+  un obstacle physique ; **aménagements** possibles (temps, matériel, poste adapté).
+- **Outils accessibles** : la plateforme elle-même vise le **RGAA** (gate axe en CI, Bloc 2) et la
+  documentation est **accessible** (contraste, sous-titres sur les replays vidéo).
+- **Intégration** : onboarding par **binôme (buddy)** + **docs écrites asynchrones** → la personne monte en
+  autonomie sans dépendre d'un créneau synchrone.
+
+### Contexte multiculturel / international (équipe distribuée)
+- **Asynchrone-first & écrit** : décisions tracées en **ADR**, backlog + revues sur **GitHub**, base de
+  connaissance Docusaurus → une équipe sur **plusieurs fuseaux** n'est jamais bloquée par un créneau commun.
+- **Langue pivot** : code, commits et documentation en **anglais** (bilingue EN/FR) → lingua franca neutre,
+  pas de barrière linguistique à la contribution.
+- **Respect des contextes** : pas de réunion imposée hors des heures locales ; les **rituels** (CR, points
+  de validation) sont documentés et rejouables, sans prérequis de culture partagée.
+
+### Répartition équilibrée de la charge
+La matrice **RACI** (§2 + [planification](./planification.md)) répartit les responsabilités **par rôle/
+compétence** : aucun rôle n'est surchargé, chaque mission a **un R et un A** distincts — la charge est
+lissée sur l'ensemble de l'équipe cible, pas concentrée sur une personne.
+
+## 7. Couverture de la compétence C3.3.1 (grille)
 
 | Critère d'acquisition | Où c'est démontré |
 |---|---|
 | Principes/techniques de management présentés et adaptés | §3 (4 styles situés) + §1 (empathie/écoute des PP) |
+| **Spécificités des personnes en situation de handicap prises en compte** (intégration, poste adapté) | §6 (management inclusif) |
+| **Contexte multiculturel / international intégré** | §6 (équipe distribuée, asynchrone-first, langue pivot) |
+| **Charge de travail répartie de manière équilibrée** | §2 (RACI) + §6 |
 | Analyse critique d'une posture + recommandations réalistes | §4 |
 | Outils collaboratifs intégrant le partage de ressources ; choix pertinents | §5 |
