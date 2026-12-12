@@ -60,6 +60,7 @@ const ADMIN: NavItem[] = [
   { href: "/admin/external-collaborators", label: "External collaborators", icon: UserPlus, cap: "collaborators:manage" },
   { href: "/admin/sod", label: "Segregation of Duties", icon: Scale, cap: "catalog:manage" },
   { href: "/admin/scim", label: "SCIM provisioning", icon: PlugZap, cap: "catalog:manage" },
+  { href: "/admin/workload", label: "Agent authorization", icon: Bot, cap: "service_accounts:manage" },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText, cap: "audit:read:all" },
 ];
 
