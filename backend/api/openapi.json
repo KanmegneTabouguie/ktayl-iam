@@ -2227,14 +2227,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/TokenResponseDto"
                 }
               }
             }
           }
         },
         "tags": [
-          "OAuth"
+          "workload"
         ]
       }
     },
@@ -2253,12 +2253,19 @@
         ],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadCredentialDto"
+                }
+              }
+            }
           }
         },
         "summary": "Mint (or rotate) the account's workload client credential — the secret is shown once.",
         "tags": [
-          "WorkloadAdmin"
+          "workload"
         ]
       }
     },
@@ -2299,7 +2306,7 @@
         },
         "summary": "Set the account's least-privilege authorization policy (scopes + purpose) — reviewed at recert.",
         "tags": [
-          "WorkloadAdmin"
+          "workload"
         ]
       }
     },
@@ -2309,12 +2316,24 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadContractsResponseDto"
+                }
+              }
+            }
           }
         },
+        "security": [
+          {
+            "workload-token": []
+          }
+        ],
         "summary": "Demo protected resource — requires `contracts:read`. Maps to a real agent target later (n8n / dms).",
         "tags": [
-          "WorkloadResource"
+          "workload"
         ]
       }
     }
@@ -3831,6 +3850,49 @@
           "client_secret"
         ]
       },
+      "TokenResponseDto": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expires_in": {
+            "type": "number",
+            "description": "Lifetime in seconds."
+          },
+          "scope": {
+            "type": "string",
+            "description": "Space-separated granted scopes."
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "scope"
+        ]
+      },
+      "WorkloadCredentialDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "clientSecret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientId",
+          "clientSecret"
+        ]
+      },
       "UpdateWorkloadPolicyDto": {
         "type": "object",
         "properties": {
@@ -3849,6 +3911,47 @@
         },
         "required": [
           "scopes"
+        ]
+      },
+      "ContractRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "WorkloadContractsResponseDto": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string"
+          },
+          "scopedTo": {
+            "description": "The scopes carried by the presented token.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contracts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractRowDto"
+            }
+          }
+        },
+        "required": [
+          "resource",
+          "scopedTo",
+          "contracts"
         ]
       }
     }

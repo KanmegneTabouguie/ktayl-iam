@@ -1,6 +1,6 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { Test } from '@nestjs/testing';
-import type { INestApplication } from '@nestjs/common';
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module.js';
 
@@ -29,6 +29,11 @@ export async function startIntegrationApp(): Promise<IntegrationApp> {
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
+  // Mirror the prod bootstrap (main.ts) so L3 HTTP contract tests see the real surface: the `/api`
+  // prefix + the global ValidationPipe (400 on unknown/invalid body). Session/passport are omitted
+  // (the contract suites hit @Public / workload-token endpoints, not session-guarded ones).
+  app.setGlobalPrefix('api');
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   await app.init(); // runs the migrations (migrationsRun: true)
   const ds = app.get(DataSource);
   return { app, ds, container };

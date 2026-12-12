@@ -1,6 +1,8 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { WorkloadService } from './workload.service.js';
 import { TokenRequestDto } from './dto/token-request.dto.js';
+import { TokenResponseDto } from './dto/workload-responses.dto.js';
 import { Public } from '../auth/public.decorator.js';
 
 /**
@@ -8,6 +10,7 @@ import { Public } from '../auth/public.decorator.js';
  * (no human session — it authenticates the caller via its client_id + client_secret), then issues a
  * short-lived scoped token. Bad credentials → 401 (the service decides); disabled feature → 503.
  */
+@ApiTags('workload')
 @Controller('oauth')
 export class OAuthController {
   constructor(private readonly workload: WorkloadService) {}
@@ -15,7 +18,8 @@ export class OAuthController {
   @Public()
   @Post('token')
   @HttpCode(200)
-  token(@Body() dto: TokenRequestDto) {
+  @ApiOkResponse({ type: TokenResponseDto })
+  token(@Body() dto: TokenRequestDto): Promise<TokenResponseDto> {
     return this.workload.issueToken(dto.client_id, dto.client_secret, dto.scope);
   }
 }
