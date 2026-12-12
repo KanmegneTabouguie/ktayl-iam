@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.7](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.6...ktayl-iam-v0.1.7) (2026-12-12)
+
+
+### Features
+
+* **iam:** IGA-04 SCIM Provisioning to Business Apps — outbound SCIM 2.0 (S055-S060) ([#116](https://github.com/KanmegneTabouguie/ktayl-iam/issues/116)) ([96ea7c7](https://github.com/KanmegneTabouguie/ktayl-iam/commit/96ea7c7278b6c8d42ef35ef6789eade128a9e4a0))
+
 ## [0.1.6](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.5...ktayl-iam-v0.1.6) (2026-12-11)
 
 
