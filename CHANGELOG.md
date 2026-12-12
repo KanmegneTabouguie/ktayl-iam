@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.10](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.9...ktayl-iam-v0.1.10) (2026-12-12)
+
+
+### Bug Fixes
+
+* **iam:** decouple the OpenAPI contract version from the release version (fix CI drift) ([#136](https://github.com/KanmegneTabouguie/ktayl-iam/issues/136)) ([ae2bcc1](https://github.com/KanmegneTabouguie/ktayl-iam/commit/ae2bcc192043fc8787b4086243f390ab26878c2a))
+
 ## [0.1.9](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.8...ktayl-iam-v0.1.9) (2026-12-12)
 
 
