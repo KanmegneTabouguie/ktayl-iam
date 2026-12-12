@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.15](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.14...ktayl-iam-v0.1.15) (2026-12-12)
+
+
+### Features
+
+* **api:** API lifecycle — endpoint deprecation policy + RFC 8594 Sunset/Deprecation headers ([#152](https://github.com/KanmegneTabouguie/ktayl-iam/issues/152)) ([7250b8d](https://github.com/KanmegneTabouguie/ktayl-iam/commit/7250b8dd97ffbad56a1a836fc78701c25f4baf39))
+
 ## [0.1.14](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.13...ktayl-iam-v0.1.14) (2026-12-12)
 
 
