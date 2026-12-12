@@ -34,6 +34,27 @@ describe('validateEnv', () => {
       /SESSION_SECRET/,
     );
   });
+
+  it('allows a blank signing key (feature fail-closed/disabled)', () => {
+    expect(() =>
+      validateEnv({ ...COMPLETE_ENV, WORKLOAD_TOKEN_SIGNING_KEY: '', HR_LIFECYCLE_SIGNING_KEY: '' }),
+    ).not.toThrow();
+  });
+
+  it('accepts a signing key of exactly 32 chars (SEC-WL4)', () => {
+    expect(() =>
+      validateEnv({ ...COMPLETE_ENV, WORKLOAD_TOKEN_SIGNING_KEY: 'x'.repeat(32) }),
+    ).not.toThrow();
+  });
+
+  it('rejects boot with a configured-but-weak signing key (<32 chars)', () => {
+    expect(() =>
+      validateEnv({ ...COMPLETE_ENV, WORKLOAD_TOKEN_SIGNING_KEY: 'short' }),
+    ).toThrowError(/WORKLOAD_TOKEN_SIGNING_KEY/);
+    expect(() =>
+      validateEnv({ ...COMPLETE_ENV, HR_LIFECYCLE_SIGNING_KEY: 'also-too-short' }),
+    ).toThrowError(/HR_LIFECYCLE_SIGNING_KEY/);
+  });
 });
 
 describe('loadConfig', () => {
