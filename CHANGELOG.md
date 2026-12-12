@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.12](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.11...ktayl-iam-v0.1.12) (2026-12-12)
+
+
+### Features
+
+* **iam:** API robustness — rate limiting + standardized error body + REST design doc ([#140](https://github.com/KanmegneTabouguie/ktayl-iam/issues/140)) ([1d6d631](https://github.com/KanmegneTabouguie/ktayl-iam/commit/1d6d6310967316ca774c1cbb95063ec270104dfa))
+
 ## [0.1.11](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.10...ktayl-iam-v0.1.11) (2026-12-12)
 
 
