@@ -188,3 +188,52 @@ Bloc 3) ; et le **dev** des notifications mail (#63/#64).
 (request→approval, PIM, SoD, recert, SCIM, agent-authz) + **répétitions orales** (+ démo live Bloc 3). Le
 **MFA go-live** (IGA-08, runbook S040) reste volontairement différé à l'activation finale. Notifications
 mail #63/#64 déjà livrées.
+
+---
+
+## 2026-12-12 (suite) — Durcissement qualité : pyramide de tests complète, contrat OpenAPI, robustesse REST, docs d'architecture, nomenclature de rôles multi-pays
+
+**Fait :**
+- **Pyramide de tests complétée (milieu + haut), tout en CI.** Au-delà des L0/L1 : **L2 intégration**
+  (`@testcontainers/postgresql` — vrai Postgres + vraies migrations), **L3 contrat** (supertest + ajv
+  contre l'OpenAPI committé), **L4 e2e/fonctionnel** (parcours four-eyes + CRUD + contrats d'erreur). Un
+  job CI dédié `Backend — L2 + L3 + L4 (real Postgres)` les exécute. Leçon du standard « unit-only =
+  anti-pattern » appliquée : chaque frontière mockée est désormais adossée à un test contrat/intégration.
+- **Documentation d'API OpenAPI/Swagger.** `@nestjs/swagger` + plugin CLI → spec générée
+  (`backend/api/openapi.json`, **committée + drift-check CI** via `git diff --exit-code`), servie en
+  Swagger UI (`/api/docs`). Version du contrat **découplée** de la version de release
+  (`API_CONTRACT_VERSION=1.0.0`) pour éviter un drift à chaque tag.
+- **Robustesse REST (revue bonnes pratiques).** Honnêtement identifié les écarts, puis : **pagination**
+  sur les grandes listes (`src/common/pagination.ts`, liens self/next/prev), **rate limiting**
+  (`@nestjs/throttler` — 120/min, 30/min sur `/oauth/token`), **format d'erreur standardisé**
+  (`{error:{code,message,details}}` via un filtre global). **HATEOAS** et **versioning URL**
+  *délibérément non implémentés* (consommateur unique = frontend first-party, version-locké via le contrat
+  OpenAPI) → justifiés, pas des oublis. Tracé en **ADR-024** (maturité REST / HATEOAS) + **ADR-025**
+  (rate-limit / erreurs / versioning).
+- **Docs d'architecture (SA artefact) écrites** : `02-architecture/authentication.md`, `authorization.md`,
+  `role-lifecycle.md`, `enforcement-and-pim.md`, `rest-api-design.md` — méthodes d'authentification, modèle
+  d'autorisation, cycle de vie d'un rôle, enforcement & PIM, design d'API.
+- **Nomenclature de rôles orientée multi-pays (ADR-026)** → PR **#147** → release **v0.1.13**. Chaque rôle
+  reçoit un **`code` métier unique** `ktayl-<scope>-<app>-<role>` + une colonne **`scope`**
+  (`global` | pays ISO-3166 | BU) : la même plateforme IAM sert plusieurs pays en **distinguant le pays du
+  rôle** (`ktayl-fr-core-underwriter` vs `ktayl-de-core-underwriter`, sans collision). Recherche
+  `GET /roles?q=&app=&scope=` + **demande par id OU code** (`POST /requests` résout `roleCode`→UUID, 400 si
+  aucun / 404 si inconnu). Le groupe Authentik d'enforcement (`authentikGroupRef`) est **laissé intact**
+  (clé de gouvernance posée par-dessus, pas un renommage) ; les rôles existants sont **backfillés** d'un
+  code `global` conforme par la migration `RoleCode`.
+
+**Décisions clés :**
+- **Trois identifiants, trois usages** : `id` (UUID, unique global, machine) · `code` (unique global,
+  lisible, multi-pays) · `name` (unique **par app** seulement, ambigu seul). On demande par `id` ou `code`,
+  jamais par `name` nu.
+- Le **pays est un facteur (`scope`)**, pas une partie du nom du rôle → extension internationale sans
+  refonte du modèle.
+- Contrat OpenAPI à version figée (1.0.0) séparée de la version de release → plus de faux drift CI.
+- HATEOAS/versioning non faits mais **argumentés** (revisit trigger = un consommateur tiers/partenaire).
+
+**État tests (après la session) :** unit **358** · L2/L3/L4 verts sur Postgres réel (migration `RoleCode`
+validée) · `openapi.json` régénéré (endpoint `/roles` + DTO) drift-check propre · lint propre.
+
+**Prochaine étape :** optionnel — exposer la recherche + la demande-par-code côté frontend (`/admin`,
+`/me/request`). Côté certification, inchangé : decks PowerPoint (Blocs 1 & 3) + captures vidéo Playwright +
+répétitions orales (+ démo live Bloc 3).
