@@ -2341,7 +2341,7 @@
   "info": {
     "title": "ktayl-IAM API",
     "description": "Access-governance API (NestJS) for ktayl-solution: per-application roles, dual-approval access requests provisioned into Authentik, service accounts, PIM, SoD, recertification, SCIM, and workload/agent authorization. Most endpoints require an authenticated admin session; the workload plane uses an OAuth2 client-credentials bearer token.",
-    "version": "0.1.8",
+    "version": "1.0.0",
     "contact": {}
   },
   "tags": [],
