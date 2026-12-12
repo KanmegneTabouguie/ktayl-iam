@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.13](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.12...ktayl-iam-v0.1.13) (2026-12-12)
+
+
+### Features
+
+* **catalog:** multi-country role nomenclature — unique business code + scope, search & request by code ([#147](https://github.com/KanmegneTabouguie/ktayl-iam/issues/147)) ([b06bee9](https://github.com/KanmegneTabouguie/ktayl-iam/commit/b06bee9aebbc01043931f641bf0b9d6cbef82c76))
+
 ## [0.1.12](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.11...ktayl-iam-v0.1.12) (2026-12-12)
 
 
