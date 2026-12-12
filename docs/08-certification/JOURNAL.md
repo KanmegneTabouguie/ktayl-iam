@@ -147,3 +147,44 @@ annexes + 2 schémas : gantt + logigramme). **Deck PPTX en pause** (choix propri
 **Les 4 blocs ont désormais leur contenu produit.** Reste (hors certification-contenu) : les **2 decks**
 PowerPoint (Blocs 1 & 3, en pause) + **captures vidéo Playwright** + **répétitions orales** (+ démo live
 Bloc 3) ; et le **dev** des notifications mail (#63/#64).
+
+---
+
+## 2026-12-12 — Dev terminé (9/9 épics IGA) + backlog + éco-conception consolidée
+
+**Fait :**
+- **IGA-03 Recertification** finalisée (S054 UI reviewer `/me/reviews`) → PR **#114** mergée → release
+  **v0.1.6**. La boucle annuelle automatique est live (scheduler → certify/revoke → auto-révocation).
+- **IGA-04 SCIM provisioning** (sortant, S055–S060) construit de bout en bout → PR **#116** → release
+  **v0.1.7**. ktayl-iam est le **client SCIM 2.0** : fan-out joiner (create) / leaver (deactivate)
+  membership-driven, fail-safe, réconciliation planifiée. **Client vérifié end-to-end contre un mock SCIM
+  2.0 réel**.
+- **IGA-09 Workload / AI-agent authz** (S061–S065) construit → PR **#118** → release **v0.1.8**. Scopes
+  least-privilege + token court via **client-credentials émis par ktayl-iam** (HS256 + scrypt, **0 nouvelle
+  dép**), guard `@RequireScope` + deny/audit, UI admin. **QA gate live passé** (in-scope 200 / out-of-scope
+  403 / tampered 401 + piste d'audit).
+- **PRs Dependabot** #99/#100/#101 mergées (espacées, anti-rafale).
+- **Backlog GitHub Project #1 mis à jour** : les 6 issues-épics IGA (#1 IGA-03, #2 IGA-05, #3 IGA-07,
+  #4 IGA-08, #5 IGA-04, #6 IGA-09) passées **Done + fermées**, chacune **cross-référencée à sa/ses PR(s)**
+  via un commentaire de clôture (lien a posteriori sur des PRs déjà mergées).
+- **Vérification compétence « RSE logicielle »** (crainte d'un éliminatoire) : ce **n'est pas** une
+  compétence autonome du référentiel, mais un **axe transverse** adossé à **C1.3.2 ⛔** (étude comparative),
+  **C1.6 ⛔** (préconisation) et **C2.2.3 ⛔** (accessibilité RGAA) — **tout est couvert**. Argumentaire
+  éclaté **consolidé** dans `bloc-1/eco-conception.md` (2 volets éco-conception + social, **4 métriques de
+  sobriété chiffrables**, exclusion assumée des SaaS ESG/CSRD) → PR **#120** ; référencé depuis
+  l'étude comparative, le script oral (Q&A « démarche RSE ») et le **STATUS.md** → PR **#121**.
+
+**Décisions clés :**
+- **ktayl-iam émet lui-même** le token workload (client-credentials, HS256+scrypt via `crypto` natif) —
+  il possède la politique → émetteur naturel, **démontrable offline** (Authentik/cluster down). Authentik
+  comme émetteur reste l'option de prod documentée (ADR-020).
+- SCIM : ktayl-iam est le **client** (pas Authentik orchestré) → logique/état/preuve dans le cerveau IGA,
+  testable offline (ADR-023).
+- **Pas de nouvelle dépendance** pour IGA-09 (crypto natif) — discipline "no new stack".
+- Anti-rafale respecté sur toute la session (merges espacés, 1 action délibérée à la fois).
+
+**Prochaine étape :** le **dev des 9 épics IGA est COMPLET** → ce qui débloque les livrables restants
+(hors contenu écrit) : **decks PowerPoint Bloc 1 & 3** + **captures vidéo Playwright** des workflows
+(request→approval, PIM, SoD, recert, SCIM, agent-authz) + **répétitions orales** (+ démo live Bloc 3). Le
+**MFA go-live** (IGA-08, runbook S040) reste volontairement différé à l'activation finale. Notifications
+mail #63/#64 déjà livrées.
