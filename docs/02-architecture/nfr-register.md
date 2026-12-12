@@ -34,6 +34,7 @@
 | ID | NFR | Target |
 |---|---|---|
 | OBS-1 | Metrics | requests open/approved/denied, grant latency, sync failures, drift count → Prometheus/Grafana |
+| OBS-2 | Tracing | **OpenTelemetry** distributed traces (HTTP → service → Postgres → Authentik/ERPNext/NATS) → OTLP exporter → platform collector (Tempo); no-op if `OTEL_EXPORTER_OTLP_ENDPOINT` blank. See [observability](./observability.md). |
 | AUD-1 | Access evidence | who-has-what export + full grant/approval history (DORA / ISO-27001 access control) |
 | AUD-2 | Break-glass | the `ktayl-admin` bypass is **sealed, alerted, and heavily audited** (outside the dual flow) |
 

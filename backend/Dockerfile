@@ -31,4 +31,5 @@ RUN --mount=type=secret,id=ca_cert \
 ENV NODE_EXTRA_CA_CERTS=/usr/local/share/minicloud-ca.crt
 USER node
 EXPOSE 3000
-CMD ["node", "dist/main"]
+# --import loads OTEL instrumentation BEFORE the app (no-op if OTEL_EXPORTER_OTLP_ENDPOINT is blank).
+CMD ["node", "--import", "./dist/instrumentation.js", "dist/main.js"]
