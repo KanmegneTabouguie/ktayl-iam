@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.16](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.15...ktayl-iam-v0.1.16) (2026-12-12)
+
+
+### Features
+
+* **config:** reject boot on a weak HMAC signing key (&lt;32 chars) + JWT-hardening doc ([#156](https://github.com/KanmegneTabouguie/ktayl-iam/issues/156)) ([9c7a731](https://github.com/KanmegneTabouguie/ktayl-iam/commit/9c7a7318c3ba9d59fb6481bbaa218b9b8dcbc758))
+
 ## [0.1.15](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.14...ktayl-iam-v0.1.15) (2026-12-12)
 
 
