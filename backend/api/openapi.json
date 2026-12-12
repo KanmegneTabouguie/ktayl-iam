@@ -1,0 +1,3856 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "AppController_getHello",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "App"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The Health Check is successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TerminusHealthCheckResult"
+                    }
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "ok",
+                        "degraded"
+                      ],
+                      "example": "ok"
+                    },
+                    "error": {
+                      "example": {}
+                    },
+                    "details": {
+                      "example": {
+                        "database": {
+                          "status": "up",
+                          "responseTime": 12
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Health Check is not successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TerminusHealthCheckResult"
+                    }
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "error",
+                        "shutting_down"
+                      ],
+                      "example": "error"
+                    },
+                    "error": {
+                      "example": {
+                        "redis": {
+                          "status": "down",
+                          "message": "Could not connect",
+                          "responseTime": 3005
+                        }
+                      }
+                    },
+                    "details": {
+                      "example": {
+                        "database": {
+                          "status": "up",
+                          "responseTime": 12
+                        },
+                        "redis": {
+                          "status": "down",
+                          "message": "Could not connect",
+                          "responseTime": 3005
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/auth/login": {
+      "get": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/callback": {
+      "get": {
+        "operationId": "AuthController_callback",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/applications": {
+      "get": {
+        "operationId": "CatalogController_listApplications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Application"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogController_createApplication",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/applications/{id}": {
+      "get": {
+        "operationId": "CatalogController_getApplication",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/applications/{id}/roles": {
+      "get": {
+        "operationId": "CatalogController_listRoles",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Role"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogController_addRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/directory/status": {
+      "get": {
+        "operationId": "DirectoryController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Which upstreams are wired (ops visibility; the workflow degrades to fallback if HR is off).",
+        "tags": [
+          "Directory"
+        ]
+      }
+    },
+    "/directory/users": {
+      "get": {
+        "operationId": "DirectoryController_users",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Directory"
+        ]
+      }
+    },
+    "/directory/groups": {
+      "get": {
+        "operationId": "DirectoryController_groups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Directory"
+        ]
+      }
+    },
+    "/directory/manager/{matricule}": {
+      "get": {
+        "operationId": "DirectoryController_manager",
+        "parameters": [
+          {
+            "name": "matricule",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resolve approver #1 for a matricule (AC-2/3/4) — manager from HR, else flagged fallback.",
+        "tags": [
+          "Directory"
+        ]
+      }
+    },
+    "/sync/status": {
+      "get": {
+        "operationId": "SyncController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/sync/reconcile": {
+      "post": {
+        "operationId": "SyncController_reconcile",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/applications/{id}/tier": {
+      "patch": {
+        "operationId": "ConditionalAccessController_changeTier",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Change an application's access tier → audited + re-bound to the new tier's policy (SEC-C5).",
+        "tags": [
+          "ConditionalAccess"
+        ]
+      }
+    },
+    "/conditional-access/evidence": {
+      "get": {
+        "operationId": "ConditionalAccessController_evidence",
+        "parameters": [
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The applied Conditional-Access policy per application (evidence). `?format=csv` for a spreadsheet.",
+        "tags": [
+          "ConditionalAccess"
+        ]
+      }
+    },
+    "/conditional-access/admin-mfa-gaps": {
+      "get": {
+        "operationId": "ConditionalAccessController_adminMfaGaps",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "S041 (SEC-C3) — active admin-group users with no enrolled MFA factor (read-only gap report for IT).",
+        "tags": [
+          "ConditionalAccess"
+        ]
+      }
+    },
+    "/scim/apps": {
+      "get": {
+        "operationId": "ScimController_apps",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Every app with its SCIM connector config + whether a token is actually wired.",
+        "tags": [
+          "Scim"
+        ]
+      }
+    },
+    "/scim/apps/{id}": {
+      "patch": {
+        "operationId": "ScimController_setConnector",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateScimConnectorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Enable/disable SCIM on an app + set its base URL.",
+        "tags": [
+          "Scim"
+        ]
+      }
+    },
+    "/scim/links": {
+      "get": {
+        "operationId": "ScimController_links",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The provisioning status / evidence view (every scim_link + its app).",
+        "tags": [
+          "Scim"
+        ]
+      }
+    },
+    "/scim/reconcile": {
+      "post": {
+        "operationId": "ScimController_reconcile",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trigger a reconcile pass on demand (returns the per-app report).",
+        "tags": [
+          "Scim"
+        ]
+      }
+    },
+    "/requests": {
+      "post": {
+        "operationId": "RequestsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Requests"
+        ]
+      },
+      "get": {
+        "operationId": "RequestsController_list",
+        "parameters": [
+          {
+            "name": "approver",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requester",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Requests"
+        ]
+      }
+    },
+    "/requests/batch": {
+      "post": {
+        "operationId": "RequestsController_createBatch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBatchRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "ADR-017 — file a BATCH (N roles as one demande under a trackable `batchId`). Each role keeps its own\n two-leg four-eyes. Non-admin may only batch-request for themselves; admin may file on behalf.",
+        "tags": [
+          "Requests"
+        ]
+      }
+    },
+    "/requests/batch/{batchId}": {
+      "get": {
+        "operationId": "RequestsController_getBatch",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "ADR-017 — the batch tracking view (which roles granted vs blocked + on which leg). Visible to the\n batch requester, any approver of a role in it, or an admin.",
+        "tags": [
+          "Requests"
+        ]
+      }
+    },
+    "/requests/{id}": {
+      "get": {
+        "operationId": "RequestsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Requests"
+        ]
+      }
+    },
+    "/requests/{id}/decide": {
+      "post": {
+        "operationId": "RequestsController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Requests"
+        ]
+      }
+    },
+    "/requests/{id}/cancel": {
+      "post": {
+        "operationId": "RequestsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Requests"
+        ]
+      }
+    },
+    "/requests/{id}/resume": {
+      "post": {
+        "operationId": "RequestsController_resume",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Requests"
+        ]
+      }
+    },
+    "/requests/{id}/sod-conflicts": {
+      "get": {
+        "operationId": "RequestsController_sodConflicts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Requests"
+        ]
+      }
+    },
+    "/requests/assignments/{id}/revoke": {
+      "post": {
+        "operationId": "RequestsController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assignment"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Requests"
+        ]
+      }
+    },
+    "/sod/rules": {
+      "post": {
+        "operationId": "SodController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSodRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SodRule"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Define a toxic role pair.",
+        "tags": [
+          "Sod"
+        ]
+      },
+      "get": {
+        "operationId": "SodController_list",
+        "parameters": [
+          {
+            "name": "active",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SodRule"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List rules; `?active=true` restricts to the enforced ones.",
+        "tags": [
+          "Sod"
+        ]
+      }
+    },
+    "/sod/rules/{id}": {
+      "patch": {
+        "operationId": "SodController_setActive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSodRuleActiveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SodRule"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Retire or reactivate a rule (never a hard delete).",
+        "tags": [
+          "Sod"
+        ]
+      }
+    },
+    "/sod/exceptions": {
+      "post": {
+        "operationId": "SodExceptionController_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestSodExceptionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SodException"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Self-service: the signed-in user requests an exception to a rule that blocks them.",
+        "tags": [
+          "SodException"
+        ]
+      },
+      "get": {
+        "operationId": "SodExceptionController_list",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SodException"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Admin/auditor view of exceptions, optionally filtered to one user.",
+        "tags": [
+          "SodException"
+        ]
+      }
+    },
+    "/sod/exceptions/{id}/decide": {
+      "post": {
+        "operationId": "SodExceptionController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideSodExceptionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SodException"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A designated approver decides a pending exception (four-eyes enforced server-side).",
+        "tags": [
+          "SodException"
+        ]
+      }
+    },
+    "/sod/violations": {
+      "get": {
+        "operationId": "SodReportController_violations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Standing SoD violations (users holding a toxic pair with no in-force exception).",
+        "tags": [
+          "SodReport"
+        ]
+      }
+    },
+    "/sod/report": {
+      "get": {
+        "operationId": "SodReportController_report",
+        "parameters": [
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Full SoD posture: violations + in-force exceptions. `?format=csv` for the violations as a spreadsheet.",
+        "tags": [
+          "SodReport"
+        ]
+      }
+    },
+    "/access/me": {
+      "get": {
+        "operationId": "AccessController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "ADR-017 — the signed-in user's complete access picture (governed grants + birthright/direct groups).",
+        "tags": [
+          "Access"
+        ]
+      }
+    },
+    "/access/users/{matricule}": {
+      "get": {
+        "operationId": "AccessController_forUser",
+        "parameters": [
+          {
+            "name": "matricule",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Access"
+        ]
+      }
+    },
+    "/access/applications/{id}": {
+      "get": {
+        "operationId": "AccessController_forApplication",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Access"
+        ]
+      }
+    },
+    "/access/matrix": {
+      "get": {
+        "operationId": "AccessController_matrix",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Access"
+        ]
+      }
+    },
+    "/access/audit": {
+      "get": {
+        "operationId": "AccessController_audit",
+        "parameters": [
+          {
+            "name": "entityType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditLog"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Access"
+        ]
+      }
+    },
+    "/access/audit/export": {
+      "get": {
+        "operationId": "AccessController_exportAudit",
+        "parameters": [
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Access"
+        ]
+      }
+    },
+    "/service-accounts/requests": {
+      "post": {
+        "operationId": "ServiceAccountsController_fileRequest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateServiceAccountRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccountRequest"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ServiceAccounts"
+        ]
+      },
+      "get": {
+        "operationId": "ServiceAccountsController_listRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceAccountRequest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ServiceAccounts"
+        ]
+      }
+    },
+    "/service-accounts/requests/{id}": {
+      "get": {
+        "operationId": "ServiceAccountsController_getRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ServiceAccounts"
+        ]
+      }
+    },
+    "/service-accounts/requests/{id}/decide": {
+      "post": {
+        "operationId": "ServiceAccountsController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccountRequest"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ServiceAccounts"
+        ]
+      }
+    },
+    "/service-accounts/{id}/provision": {
+      "post": {
+        "operationId": "ServiceAccountsController_provision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccount"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Re-run provisioning for an approved account whose auto-provision failed (S023). Admin-only — it\nhits Authentik + Vault; it is idempotent (an already-active account is a no-op) and audited.",
+        "tags": [
+          "ServiceAccounts"
+        ]
+      }
+    },
+    "/service-accounts/due": {
+      "get": {
+        "operationId": "ServiceAccountsController_due",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceAccount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Active accounts due for recertification (never recertified, or older than `?days=` — default 90).",
+        "tags": [
+          "ServiceAccounts"
+        ]
+      }
+    },
+    "/service-accounts/{id}/recertify": {
+      "post": {
+        "operationId": "ServiceAccountsController_recertify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccount"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Owner/admin re-attestation that an active account is still needed (S024). Only an admin or the\nnamed owner may recertify; stamps `last_recertified_at` and audits it.",
+        "tags": [
+          "ServiceAccounts"
+        ]
+      }
+    },
+    "/service-accounts": {
+      "get": {
+        "operationId": "ServiceAccountsController_listAccounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceAccount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ServiceAccounts"
+        ]
+      }
+    },
+    "/collaborators/requests": {
+      "post": {
+        "operationId": "ExternalCollaboratorsController_fileRequest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExternalCollaboratorRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalCollaboratorRequest"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ExternalCollaborators"
+        ]
+      },
+      "get": {
+        "operationId": "ExternalCollaboratorsController_listRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExternalCollaboratorRequest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ExternalCollaborators"
+        ]
+      }
+    },
+    "/collaborators/requests/{id}": {
+      "get": {
+        "operationId": "ExternalCollaboratorsController_getRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ExternalCollaborators"
+        ]
+      }
+    },
+    "/collaborators/requests/{id}/decide": {
+      "post": {
+        "operationId": "ExternalCollaboratorsController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalCollaboratorRequest"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ExternalCollaborators"
+        ]
+      }
+    },
+    "/collaborators/{id}/provision": {
+      "post": {
+        "operationId": "ExternalCollaboratorsController_provision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalCollaborator"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Re-run provisioning for an approved collaborator whose auto-provision failed (S027). Idempotent, audited.",
+        "tags": [
+          "ExternalCollaborators"
+        ]
+      }
+    },
+    "/collaborators/{id}/hr-worker-ref": {
+      "post": {
+        "operationId": "ExternalCollaboratorsController_bindHrWorker",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalCollaborator"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bind the ERPNext **HR worker ref** (ADR-012/013) — the `HR-EMP-xxxxx` id of the non-payroll worker\nrecord **n8n** created for this collaborator on the `onboarded` event. A **machine** endpoint: `@Public()`\n(no human session) + `ServiceKeyGuard` (the `X-IAM-Service-Key` header, fail-closed). n8n calls it to\nwrite the id back; IAM never creates/writes the ERPNext record. Idempotent + audited.",
+        "tags": [
+          "ExternalCollaborators"
+        ]
+      }
+    },
+    "/collaborators/due": {
+      "get": {
+        "operationId": "ExternalCollaboratorsController_due",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExternalCollaborator"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Active collaborators expiring within `?days=` (default 30) — the renewal worklist (S028).",
+        "tags": [
+          "ExternalCollaborators"
+        ]
+      }
+    },
+    "/collaborators/{id}/renew": {
+      "post": {
+        "operationId": "ExternalCollaboratorsController_renew",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalCollaborator"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Renew an active engagement — extend the expiry (capped at the 180d ceiling), stamp recert (S028).",
+        "tags": [
+          "ExternalCollaborators"
+        ]
+      }
+    },
+    "/collaborators": {
+      "get": {
+        "operationId": "ExternalCollaboratorsController_listCollaborators",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExternalCollaborator"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ExternalCollaborators"
+        ]
+      }
+    },
+    "/pim/roles/{id}/privileged": {
+      "post": {
+        "operationId": "PimController_markPrivileged",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkPrivilegedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Pim"
+        ]
+      }
+    },
+    "/pim/roles/{id}/eligibility": {
+      "post": {
+        "operationId": "PimController_grantEligibility",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantEligibilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assignment"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Pim"
+        ]
+      }
+    },
+    "/pim/activations": {
+      "post": {
+        "operationId": "ActivationController_activate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Activation"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Activation"
+        ]
+      },
+      "get": {
+        "operationId": "ActivationController_all",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Activation"
+        ]
+      }
+    },
+    "/pim/activations/eligible": {
+      "get": {
+        "operationId": "ActivationController_eligible",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Activation"
+        ]
+      }
+    },
+    "/pim/activations/me": {
+      "get": {
+        "operationId": "ActivationController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Activation"
+        ]
+      }
+    },
+    "/pim/activations/{id}/deactivate": {
+      "post": {
+        "operationId": "ActivationController_deactivate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Activation"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Activation"
+        ]
+      }
+    },
+    "/pim/activations/{id}/approve": {
+      "post": {
+        "operationId": "ActivationController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveActivationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Activation"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Activation"
+        ]
+      }
+    },
+    "/pim/activations/{id}/step-up": {
+      "post": {
+        "operationId": "ActivationController_stepUp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Activation"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Activation"
+        ]
+      }
+    },
+    "/recertifications/mine": {
+      "get": {
+        "operationId": "RecertificationController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The signed-in reviewer's pending items.",
+        "tags": [
+          "Recertification"
+        ]
+      }
+    },
+    "/recertifications/{id}/certify": {
+      "post": {
+        "operationId": "RecertificationController_certify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recertification"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Certify (confirm still needed) — resets the yearly clock.",
+        "tags": [
+          "Recertification"
+        ]
+      }
+    },
+    "/recertifications/{id}/revoke": {
+      "post": {
+        "operationId": "RecertificationController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recertification"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke (no longer needed) — removes the access.",
+        "tags": [
+          "Recertification"
+        ]
+      }
+    },
+    "/oauth/token": {
+      "post": {
+        "operationId": "OAuthController_token",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OAuth"
+        ]
+      }
+    },
+    "/service-accounts/{id}/workload-credential": {
+      "post": {
+        "operationId": "WorkloadAdminController_mint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Mint (or rotate) the account's workload client credential — the secret is shown once.",
+        "tags": [
+          "WorkloadAdmin"
+        ]
+      }
+    },
+    "/service-accounts/{id}/workload-policy": {
+      "patch": {
+        "operationId": "WorkloadAdminController_setPolicy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkloadPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccount"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set the account's least-privilege authorization policy (scopes + purpose) — reviewed at recert.",
+        "tags": [
+          "WorkloadAdmin"
+        ]
+      }
+    },
+    "/workload/contracts": {
+      "get": {
+        "operationId": "WorkloadResourceController_contracts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Demo protected resource — requires `contracts:read`. Maps to a real agent target later (n8n / dms).",
+        "tags": [
+          "WorkloadResource"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "ktayl-IAM API",
+    "description": "Access-governance API (NestJS) for ktayl-solution: per-application roles, dual-approval access requests provisioned into Authentik, service accounts, PIM, SoD, recertification, SCIM, and workload/agent authorization. Most endpoints require an authenticated admin session; the workload plane uses an OAuth2 client-credentials bearer token.",
+    "version": "0.1.8",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "connect.sid"
+      },
+      "workload-token": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "TerminusHealthIndicatorResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "up",
+              "degraded",
+              "down"
+            ],
+            "description": "The status of this health indicator"
+          },
+          "responseTime": {
+            "type": "number",
+            "description": "Time the health indicator took to respond, in ms"
+          },
+          "cachedResponse": {
+            "type": "boolean",
+            "description": "Whether this result was served from the cache"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "TerminusHealthCheckResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "error",
+              "ok",
+              "degraded",
+              "shutting_down"
+            ],
+            "example": "ok"
+          },
+          "info": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {
+              "database": {
+                "status": "up",
+                "responseTime": 12
+              }
+            },
+            "nullable": true
+          },
+          "error": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {},
+            "nullable": true
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {
+              "database": {
+                "status": "up",
+                "responseTime": 12
+              }
+            }
+          }
+        },
+        "required": [
+          "status",
+          "details"
+        ]
+      },
+      "Application": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "public",
+              "internal",
+              "restricted"
+            ],
+            "type": "string"
+          },
+          "authentikAppRef": {
+            "type": "string",
+            "description": "The Authentik Application slug this governs (the enforcement object)."
+          },
+          "authentikPolicyRef": {
+            "type": "string",
+            "nullable": true,
+            "description": "IGA-08/S038 (ADR-019) — the bound Authentik **PolicyBinding id** for this app's tier policy\n(null = not bound). Lets reconcile detect binding drift without re-deriving it each pass."
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "scimEnabled": {
+            "type": "boolean",
+            "description": "IGA-04 (ADR-023) — outbound SCIM 2.0 provisioning. When enabled with a base URL, the platform\nfans provisioning out to this app's own user table (joiner create / leaver deactivate). The bearer\ntoken is NOT stored here — it's a config/secret (`SCIM_TOKEN_<SLUG>`, default `SCIM_TOKEN`; T33).\nBlank/false → the app is Authentik-group-only (no SCIM, no regression)."
+          },
+          "scimBaseUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The app's SCIM 2.0 service base (e.g. `https://app/scim/v2`); null = not SCIM-provisioned."
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tier",
+          "authentikAppRef",
+          "authentikPolicyRef",
+          "description",
+          "scimEnabled",
+          "scimBaseUrl",
+          "roles",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "Role": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "application": {
+            "$ref": "#/components/schemas/Application"
+          },
+          "applicationId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string",
+            "description": "The role owner — matricule of the person who approves grants of this role (approver #2)."
+          },
+          "authentikGroupRef": {
+            "type": "string",
+            "description": "The named Authentik group this role provisions membership into (written by S005)."
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "privileged": {
+            "type": "boolean",
+            "description": "IGA-07 / S031 (ADR-018) — this role is **privileged/JIT**: never granted standing, only\n*activated* for a bounded window. Default false → a normal role is unaffected."
+          },
+          "activationMaxHours": {
+            "type": "number",
+            "nullable": true,
+            "description": "Hard cap (hours) on an activation window; null for a non-privileged role."
+          },
+          "activationRequiresApproval": {
+            "type": "boolean",
+            "description": "Gate activation behind the four-eyes approver resolution (ADR-007)."
+          },
+          "activationRequiresMfa": {
+            "type": "boolean",
+            "description": "Require a fresh step-up MFA at activation (an Authentik flow — ADR-019)."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "application",
+          "applicationId",
+          "name",
+          "owner",
+          "authentikGroupRef",
+          "description",
+          "privileged",
+          "activationMaxHours",
+          "activationRequiresApproval",
+          "activationRequiresMfa",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateApplicationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "restricted"
+            ]
+          },
+          "authentikAppRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "name",
+          "tier",
+          "authentikAppRef"
+        ]
+      },
+      "CreateRoleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "owner": {
+            "type": "string",
+            "description": "AC-4: a role must have an owner (approver #2) — required, non-empty.",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "authentikGroupRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "name",
+          "owner",
+          "authentikGroupRef"
+        ]
+      },
+      "ChangeTierDto": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "restricted"
+            ]
+          }
+        },
+        "required": [
+          "tier"
+        ]
+      },
+      "UpdateScimConnectorDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The app's SCIM 2.0 base URL; null/empty clears it. Required when enabling.",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "CreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requesterId": {
+            "type": "string",
+            "description": "The requester's matricule. Optional — defaults to the signed-in user. An admin may file a\nrequest on behalf of another matricule (recorded as the requester; the actor is still audited).",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "roleId"
+        ]
+      },
+      "Request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "requesterId": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "roleId": {
+            "type": "string"
+          },
+          "managerApprover": {
+            "type": "string",
+            "nullable": true,
+            "description": "The resolved approvers for the two legs, frozen at request time (S004). Approver #1 (manager)\ncomes from HR via the resolver; approver #2 (owner) is the role owner. Storing them makes the\nfour-eyes decision deterministic + auditable, and lets a self-approval / same-person clash be\nreassigned to a backup ONCE here (see `WorkflowService.createRequest`), not re-resolved later."
+          },
+          "ownerApprover": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "denied",
+              "cancelled",
+              "sod_blocked"
+            ],
+            "type": "string"
+          },
+          "managerDecision": {
+            "type": "object",
+            "nullable": true
+          },
+          "ownerDecision": {
+            "type": "object",
+            "nullable": true
+          },
+          "batchId": {
+            "type": "string",
+            "nullable": true,
+            "description": "ADR-017 — the **batch instance** this request belongs to. N single-role requests submitted as one\n\"demande\" share one `batchId` (the trackable case id); each still carries its OWN two-leg four-eyes\n(above). Null for a standalone single request. `batchLabel` is an optional human title."
+          },
+          "batchLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "requesterId",
+          "role",
+          "roleId",
+          "managerApprover",
+          "ownerApprover",
+          "status",
+          "managerDecision",
+          "ownerDecision",
+          "batchId",
+          "batchLabel",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateBatchRequestDto": {
+        "type": "object",
+        "properties": {
+          "roleIds": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "label": {
+            "type": "string",
+            "description": "Optional human title for the batch (e.g. \"Onboarding access for Jane\").",
+            "maxLength": 160
+          },
+          "requesterId": {
+            "type": "string",
+            "description": "Optional — defaults to the signed-in user; only an admin may file on behalf of another matricule.",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "roleIds"
+        ]
+      },
+      "DecideDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "enum": [
+              "approved",
+              "denied"
+            ],
+            "type": "string"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "approver": {
+            "type": "string",
+            "description": "DEV-ONLY (honoured only when ALLOW_APPROVER_OVERRIDE=true): the acting approver's matricule,\nso four-eyes can be demoed from the single admin console. Ignored in prod (the signed-in user\nis the approver). The server still enforces approver ≠ requester + must-match-an-assigned-leg.",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "Assignment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "description": "The user who holds the role — matricule (= Authentik username)."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "roleId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "revoked",
+              "eligible"
+            ],
+            "type": "string"
+          },
+          "grantedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "revokedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "revokedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "syncedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the Authentik sync engine (S005) last reconciled this assignment to a real group\nmembership. `null` = pending-sync (granted but not yet enforced, or needs re-sync after a\nfailure) → the reconcile job will apply it. Set to `now()` once the membership is confirmed."
+          },
+          "lastSyncError": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last sync error (if any) — surfaced for drift alerting; cleared on a successful sync."
+          },
+          "grantedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastCertifiedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "IGA-03/S050 (ADR-022) — last time this access was certified (recertification clock). Null → the\n`grantedAt` date is the clock start; the access is **due** when older than RECERT_INTERVAL_DAYS."
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "role",
+          "roleId",
+          "status",
+          "grantedBy",
+          "revokedBy",
+          "revokedAt",
+          "syncedAt",
+          "lastSyncError",
+          "grantedAt",
+          "lastCertifiedAt"
+        ]
+      },
+      "CreateSodRuleDto": {
+        "type": "object",
+        "properties": {
+          "roleAId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roleBId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "roleAId",
+          "roleBId",
+          "severity",
+          "rationale"
+        ]
+      },
+      "SodRule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "roleAId": {
+            "type": "string"
+          },
+          "roleBId": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Why the pair is toxic — audit/evidence for the auditor."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "A retired rule (`false`) is kept for history but no longer enforced/scanned."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "roleAId",
+          "roleBId",
+          "severity",
+          "rationale",
+          "active",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "SetSodRuleActiveDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ]
+      },
+      "RequestSodExceptionDto": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "justification": {
+            "type": "string",
+            "description": "Mandatory justification (the risk acceptance, audit/evidence).",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "ruleId",
+          "justification"
+        ]
+      },
+      "SodException": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "description": "The matricule the exception is for (the holder of the conflicting pair)."
+          },
+          "ruleId": {
+            "type": "string"
+          },
+          "justification": {
+            "type": "string",
+            "description": "Why the conflict is accepted — mandatory, audit/evidence."
+          },
+          "status": {
+            "enum": [
+              "active",
+              "pending",
+              "denied",
+              "expired"
+            ],
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "approvedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Hard expiry — set on approval (mandatory, time-boxed)."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "ruleId",
+          "justification",
+          "status",
+          "requestedBy",
+          "approvedBy",
+          "expiresAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DecideSodExceptionDto": {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "boolean"
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "approved"
+        ]
+      },
+      "AuditLog": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string",
+            "description": "matricule of the actor, or 'system' for automated actions (sync/reconcile)."
+          },
+          "action": {
+            "type": "string",
+            "description": "dotted action name, e.g. `application.created`, `role.created`."
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "actor",
+          "action",
+          "entityType",
+          "entityId",
+          "detail",
+          "at"
+        ]
+      },
+      "CreateServiceAccountRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The Authentik username to create (e.g. `ktayl-qa-finance`) — lowercase alphanumeric + hyphens.",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,118}$"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "qa",
+              "m2m",
+              "automation"
+            ]
+          },
+          "ownerMatricule": {
+            "type": "string",
+            "description": "The accountable human owner (matricule) — also the owner-approval leg.",
+            "pattern": "^\\d{6}$"
+          },
+          "groupRefs": {
+            "description": "The Authentik group(s) the account will carry (the GROUP_<name> authority). At least one.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "justification": {
+            "type": "string",
+            "description": "Why this privileged non-human identity is needed — mandatory audit reason.",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "name",
+          "displayName",
+          "type",
+          "ownerMatricule",
+          "groupRefs",
+          "justification"
+        ]
+      },
+      "ServiceAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "The Authentik username this account provisions to (e.g. `ktayl-qa-finance`). Unique."
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "qa",
+              "m2m",
+              "automation"
+            ],
+            "type": "string"
+          },
+          "ownerMatricule": {
+            "type": "string",
+            "description": "The human owner (matricule → `identity`) accountable for the account — the recert + revoke target."
+          },
+          "groupRefs": {
+            "description": "The Authentik group(s) the account is a member of — the `GROUP_<name>` authority(ies) it carries.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "active",
+              "requested",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "authentikUsername": {
+            "type": "string",
+            "nullable": true,
+            "description": "Set once provisioned to Authentik (S023); null until then."
+          },
+          "vaultSecretRef": {
+            "type": "string",
+            "nullable": true,
+            "description": "Vault path where the credential lives (S023) — NEVER the secret value itself."
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "The human who filed the request (matricule)."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastRecertifiedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the owner last re-attested the account (S024 recertification); null until first recert."
+          },
+          "scopes": {
+            "description": "IGA-09 / S061 (ADR-020) — the least-privilege WORKLOAD authorization policy: the granted scopes\n(`resource:action` strings, e.g. `contracts:read`). **Empty = deny everything** (least-privilege\ndefault). Enforced on the policy-protected API via the short-lived scoped token (not the Authentik\ngroup plane).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "nullable": true,
+            "description": "The declared PURPOSE of the agent — what it is for; surfaced + re-reviewed at recertification."
+          },
+          "workloadClientId": {
+            "type": "string",
+            "nullable": true,
+            "description": "IGA-09 — the client-credentials identifier for the workload token grant (null until minted). This is a\nSEPARATE credential from the Authentik app-password (`vaultSecretRef`): it authenticates the account to\nktayl-iam's `/oauth/token` to obtain a scoped token for the policy-protected API."
+          },
+          "workloadClientSecretHash": {
+            "type": "string",
+            "nullable": true,
+            "description": "scrypt(`salt$hash`) of the workload client secret — NEVER the value (shown once at mint)."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "displayName",
+          "type",
+          "ownerMatricule",
+          "groupRefs",
+          "status",
+          "authentikUsername",
+          "vaultSecretRef",
+          "createdBy",
+          "createdAt",
+          "lastRecertifiedAt",
+          "scopes",
+          "purpose",
+          "workloadClientId",
+          "workloadClientSecretHash"
+        ]
+      },
+      "ServiceAccountRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "requesterId": {
+            "type": "string"
+          },
+          "serviceAccount": {
+            "$ref": "#/components/schemas/ServiceAccount"
+          },
+          "serviceAccountId": {
+            "type": "string"
+          },
+          "justification": {
+            "type": "string",
+            "description": "Why this privileged non-human identity is needed — a mandatory audit reason (AC-1)."
+          },
+          "securityApprover": {
+            "type": "string",
+            "nullable": true,
+            "description": "Leg 1 — the Security/Platform approver (replaces the HR-manager leg), frozen at request time."
+          },
+          "ownerApprover": {
+            "type": "string",
+            "nullable": true,
+            "description": "Leg 2 — the service-account owner."
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "denied",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "securityDecision": {
+            "type": "object",
+            "nullable": true
+          },
+          "ownerDecision": {
+            "type": "object",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "requesterId",
+          "serviceAccount",
+          "serviceAccountId",
+          "justification",
+          "securityApprover",
+          "ownerApprover",
+          "status",
+          "securityDecision",
+          "ownerDecision",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateExternalCollaboratorRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The Authentik username to create (e.g. `ext-acme-jdoe`) — lowercase alphanumeric + hyphens.",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,118}$"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "contractor",
+              "auditor",
+              "broker",
+              "partner"
+            ]
+          },
+          "company": {
+            "type": "string",
+            "description": "The external **firm** they belong to (the ESN). **Leave blank for a freelance** collaborator. ADR-012:\nthis drives the ERPNext HR worker's `employment_type` (set → Prestataire, blank → Freelance) + the\n`custom_agency_or_firm` field. The person is a *worker*, not a supplier.",
+            "maxLength": 200
+          },
+          "sponsorMatricule": {
+            "type": "string",
+            "description": "The accountable internal **sponsor** (matricule) — validated as an ACTIVE employee server-side.",
+            "pattern": "^\\d{6}$"
+          },
+          "groupRefs": {
+            "description": "The SCOPED Authentik group(s) granted. At least one; never birthright-plus.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Why this external party needs access — mandatory audit reason.",
+            "minLength": 5,
+            "maxLength": 500
+          },
+          "expiryDays": {
+            "type": "number",
+            "description": "Engagement length in days — the structural ceiling; the org operational cap/default are enforced server-side.",
+            "minimum": 1,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "name",
+          "displayName",
+          "email",
+          "type",
+          "sponsorMatricule",
+          "groupRefs",
+          "purpose"
+        ]
+      },
+      "ExternalCollaborator": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "The Authentik username to provision (e.g. `ext-acme-jdoe`). Unique."
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "description": "Contact + invitation target (external-party PII — handled minimally, audited). THIS IS THEIR OWN email\n (ESN/personal), used for the Authentik recovery/invite link — NOT the company mailbox below."
+          },
+          "workplaceEmail": {
+            "type": "string",
+            "nullable": true,
+            "description": "The provisioned **company mailbox** (`firstname.lastname@devandre.sbs`) — ADR-015: an external collaborator\ngets the SAME workplace tier as an employee. Separate from `email` (their contact address). Null until\nprovisioned; unique across the whole workplace namespace (see WorkplaceAccessService). Disabled on offboard."
+          },
+          "mailboxProvisioned": {
+            "type": "boolean",
+            "description": "True once the Stalwart company mailbox exists (idempotency guard; ADR-015)."
+          },
+          "type": {
+            "enum": [
+              "contractor",
+              "auditor",
+              "broker",
+              "partner"
+            ],
+            "type": "string"
+          },
+          "company": {
+            "type": "string",
+            "nullable": true,
+            "description": "The external party's **company** (the contractor firm they belong to). **Null = freelance** (no firm)."
+          },
+          "hrWorkerRef": {
+            "type": "string",
+            "nullable": true,
+            "description": "The **HR worker ref** (ADR-012): the canonical ERPNext **Employee** id (`HR-EMP-xxxxx`) of the\n*non-payroll HR worker* record created for this collaborator — `employment_type = Prestataire` (belongs\nto the firm in `company`) or `Freelance` (no firm), **no Salary Structure** → never in a payroll run.\n**n8n** creates that record on the `onboarded` event and **binds the id back** here (IAM never writes\nERPNext — ADR-009). Null until bound. The person is a *worker*, not a supplier."
+          },
+          "sponsorMatricule": {
+            "type": "string",
+            "description": "The accountable internal **sponsor** = the manager who requests + owns this collaborator (matricule →\n an ACTIVE ERPNext employee; validated at request time, S026). The collaborator is attached to them."
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Why this external party needs access — mandatory audit reason."
+          },
+          "groupRefs": {
+            "description": "The SCOPED Authentik group(s) granted — specific `GROUP_<name>`, never birthright-plus.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "active",
+              "expired",
+              "requested",
+              "disabled",
+              "flagged"
+            ],
+            "type": "string"
+          },
+          "authentikUsername": {
+            "type": "string",
+            "nullable": true,
+            "description": "Set once provisioned to Authentik (S027); null until then."
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Hard expiry (ceiling-checked at request/renewal, S026/S028); access auto-suspends past it."
+          },
+          "lastRecertifiedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the engagement was last renewed/re-attested (S028); null until first renewal."
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "The admin who filed the request (matricule)."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "displayName",
+          "email",
+          "workplaceEmail",
+          "mailboxProvisioned",
+          "type",
+          "company",
+          "hrWorkerRef",
+          "sponsorMatricule",
+          "purpose",
+          "groupRefs",
+          "status",
+          "authentikUsername",
+          "expiresAt",
+          "lastRecertifiedAt",
+          "createdBy",
+          "createdAt"
+        ]
+      },
+      "ExternalCollaboratorRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "requesterId": {
+            "type": "string"
+          },
+          "collaborator": {
+            "$ref": "#/components/schemas/ExternalCollaborator"
+          },
+          "collaboratorId": {
+            "type": "string"
+          },
+          "sponsorApprover": {
+            "type": "string",
+            "nullable": true,
+            "description": "Leg 1 — the accountable **sponsor** (an active employee), frozen at request time."
+          },
+          "securityApprover": {
+            "type": "string",
+            "nullable": true,
+            "description": "Leg 2 — the **Security/Platform approver** (scope + expiry guardrail)."
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "denied",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "sponsorDecision": {
+            "type": "object",
+            "nullable": true
+          },
+          "securityDecision": {
+            "type": "object",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "requesterId",
+          "collaborator",
+          "collaboratorId",
+          "sponsorApprover",
+          "securityApprover",
+          "status",
+          "sponsorDecision",
+          "securityDecision",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "MarkPrivilegedDto": {
+        "type": "object",
+        "properties": {
+          "maxHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "requiresApproval": {
+            "type": "boolean"
+          },
+          "requiresMfa": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "maxHours"
+        ]
+      },
+      "GrantEligibilityDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "ActivateDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Mandatory reason (SEC-P4).",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "hours": {
+            "type": "number",
+            "description": "Requested window (hours). The coarse DTO bound is the structural ceiling; the org operational cap\n (config.pim.maxActivationHours) and the per-role max are enforced server-side.",
+            "minimum": 1,
+            "maximum": 24
+          }
+        },
+        "required": [
+          "roleId",
+          "reason",
+          "hours"
+        ]
+      },
+      "Activation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "assignment": {
+            "description": "The eligible assignment being activated.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Assignment"
+              }
+            ]
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "activatedBy": {
+            "type": "string",
+            "description": "The user who activated — matricule (= the eligible holder)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Mandatory reason (SEC-P4) — audit value."
+          },
+          "requestedHours": {
+            "type": "number",
+            "description": "The requested window length (hours ≤ the role's `activationMaxHours`); the expiry is derived from it."
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the window opened (null while `pending`)."
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the window closes (null while `pending`); the S034 sweep revokes at this instant."
+          },
+          "status": {
+            "enum": [
+              "active",
+              "pending",
+              "cancelled",
+              "expired"
+            ],
+            "type": "string"
+          },
+          "approvedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Set if the role requires an activation approval (ADR-007 four-eyes) — S033."
+          },
+          "stepUpVerified": {
+            "type": "boolean",
+            "description": "Set if the role requires a fresh step-up MFA (ADR-019) — S033."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "assignment",
+          "assignmentId",
+          "activatedBy",
+          "reason",
+          "requestedHours",
+          "startedAt",
+          "expiresAt",
+          "status",
+          "approvedBy",
+          "stepUpVerified",
+          "createdAt"
+        ]
+      },
+      "ApproveActivationDto": {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "boolean"
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "approved"
+        ]
+      },
+      "Recertification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "reviewer": {
+            "type": "string",
+            "description": "The matricule who must decide (the role owner; fallback approver if unresolved)."
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the item was opened / became due."
+          },
+          "status": {
+            "enum": [
+              "revoked",
+              "pending",
+              "certified",
+              "auto_revoked"
+            ],
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "assignmentId",
+          "reviewer",
+          "dueAt",
+          "status",
+          "decidedBy",
+          "decidedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "TokenRequestDto": {
+        "type": "object",
+        "properties": {
+          "grant_type": {
+            "type": "string",
+            "enum": [
+              "client_credentials"
+            ]
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "client_secret": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "scope": {
+            "type": "string",
+            "description": "Optional space-separated subset of the granted scopes (least-privilege down-scoping).",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "grant_type",
+          "client_id",
+          "client_secret"
+        ]
+      },
+      "UpdateWorkloadPolicyDto": {
+        "type": "object",
+        "properties": {
+          "scopes": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "scopes"
+        ]
+      }
+    }
+  }
+}

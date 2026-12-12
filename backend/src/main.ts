@@ -6,8 +6,10 @@ import connectPgSimple from 'connect-pg-simple';
 import pg from 'pg';
 import passport from 'passport';
 import helmet from 'helmet';
+import { SwaggerModule } from '@nestjs/swagger';
 import type { AppConfig } from './config/configuration.js';
 import { AppModule } from './app.module.js';
+import { buildOpenApiDocument } from './openapi.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -25,6 +27,13 @@ async function bootstrap() {
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );
   app.use(helmet());
+
+  // OpenAPI (SA artefact #8): Swagger UI at /api/docs + the spec JSON at /api/docs-json. Served as
+  // middleware by SwaggerModule (outside the global guard pipeline) so the schema is browsable.
+  SwaggerModule.setup('api/docs', app, buildOpenApiDocument(app), {
+    jsonDocumentUrl: 'api/docs-json',
+  });
+
   app.enableCors({
     origin: config.get<string>('frontendUrl'),
     credentials: true,
