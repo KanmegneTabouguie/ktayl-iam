@@ -30,7 +30,10 @@ non-acquise → bloc raté).
 > **frontend** (`/admin` scope + colonnes code/scope ; `/me/request` recherche + demande par code —
 > v0.1.13/v0.1.14) · **gestion du cycle de vie d'API** : les 7 étapes outillées + politique de dépréciation
 > 3-phases + headers **RFC 8594** (`Deprecation`/`Sunset`) + exemple testé — ADR-027, `api-lifecycle.md`,
-> v0.1.15.
+> v0.1.15 · **durcissement sécurité** : revues **auth/JWT 7/7** (clé de signature ≥ 32 car. imposée au boot,
+> algo HMAC fixé backend, TTL court, payload minimal — v0.1.16) et **réseau/OAuth 9/9** (throttling, HSTS,
+> code-flow, `state`+`nonce`, scopes validés ; API privées protégées par NetworkPolicy default-deny+allowlist
+> — `integration/network/`), mapping complet dans `authentication.md`.
 
 ## Vue d'ensemble
 
