@@ -3,6 +3,7 @@ import type { Request as ExpressRequest, Response } from 'express';
 import type { AuthUser } from '../auth/oidc.strategy.js';
 import { AccessService } from './access.service.js';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
+import { paginate, parsePage } from '../common/pagination.js';
 
 /**
  * The access-visibility + audit API. The **who-has-what + audit** evidence views (S006) are
@@ -39,10 +40,18 @@ export class AccessController {
     return this.access.matrix();
   }
 
+  /** The audit trail — **paginated** (unbounded list). Returns `{ data, page, limit, total, links }`. */
   @AdminOnly()
   @Get('audit')
-  audit(@Query('entityType') entityType?: string, @Query('limit') limit?: string) {
-    return this.access.listAudit(entityType, limit ? Number(limit) : undefined);
+  async audit(
+    @Query('entityType') entityType?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const p = parsePage(page, limit);
+    const { rows, total } = await this.access.listAudit(entityType, p.skip, p.limit);
+    const qs = entityType ? `entityType=${encodeURIComponent(entityType)}&` : '';
+    return paginate(rows, total, p, (pg) => `/api/access/audit?${qs}page=${pg}&limit=${p.limit}`);
   }
 
   @AdminOnly()

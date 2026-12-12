@@ -24,19 +24,19 @@ export default function WorkloadAdminPage() {
   const load = useCallback(async () => {
     const [a, e] = await Promise.all([
       api<WorkloadAccountView[]>("/service-accounts"),
-      api<WorkloadEventView[]>("/access/audit?entityType=workload&limit=100"),
+      api<{ data: WorkloadEventView[] }>("/access/audit?entityType=workload&limit=100"),
     ]);
     setAccounts(a ?? []);
-    setEvents(e ?? []);
+    setEvents(e?.data ?? []);
   }, []);
 
   useEffect(() => {
     let active = true;
     Promise.all([
       api<WorkloadAccountView[]>("/service-accounts"),
-      api<WorkloadEventView[]>("/access/audit?entityType=workload&limit=100"),
+      api<{ data: WorkloadEventView[] }>("/access/audit?entityType=workload&limit=100"),
     ])
-      .then(([a, e]) => active && (setAccounts(a ?? []), setEvents(e ?? []), setError(null)))
+      .then(([a, e]) => active && (setAccounts(a ?? []), setEvents(e?.data ?? []), setError(null)))
       .catch((err) => active && setError(err instanceof ApiError ? err.message : String(err)))
       .finally(() => active && setLoading(false));
     return () => {

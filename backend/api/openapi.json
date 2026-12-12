@@ -1283,6 +1283,14 @@
             }
           },
           {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -1293,19 +1301,10 @@
         ],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AuditLog"
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
+        "summary": "The audit trail — **paginated** (unbounded list). Returns `{ data, page, limit, total, links }`.",
         "tags": [
           "Access"
         ]
@@ -3097,45 +3096,6 @@
         },
         "required": [
           "approved"
-        ]
-      },
-      "AuditLog": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "actor": {
-            "type": "string",
-            "description": "matricule of the actor, or 'system' for automated actions (sync/reconcile)."
-          },
-          "action": {
-            "type": "string",
-            "description": "dotted action name, e.g. `application.created`, `role.created`."
-          },
-          "entityType": {
-            "type": "string"
-          },
-          "entityId": {
-            "type": "string"
-          },
-          "detail": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "at": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "actor",
-          "action",
-          "entityType",
-          "entityId",
-          "detail",
-          "at"
         ]
       },
       "CreateServiceAccountRequestDto": {

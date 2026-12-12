@@ -152,13 +152,19 @@ export class AccessService {
     }));
   }
 
-  /** The audit trail (most recent first), optionally filtered by entity type. */
-  listAudit(entityType?: string, limit = 500): Promise<AuditLog[]> {
-    return this.audit.find({
+  /** The audit trail (most recent first), optionally filtered by entity type. Unbounded → paginated. */
+  async listAudit(
+    entityType: string | undefined,
+    skip: number,
+    take: number,
+  ): Promise<{ rows: AuditLog[]; total: number }> {
+    const [rows, total] = await this.audit.findAndCount({
       where: entityType ? { entityType } : {},
       order: { at: 'DESC' },
-      take: Math.min(limit, 5000),
+      skip,
+      take,
     });
+    return { rows, total };
   }
 
   /** Export the audit trail as JSON or CSV for an external auditor. */

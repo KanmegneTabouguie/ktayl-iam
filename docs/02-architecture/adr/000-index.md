@@ -965,3 +965,37 @@ token blank); a **SCIM server** (inbound into ktayl-iam — the SoR is ERPNext H
 feed); **hard-delete** on leaver (rejected for auditable `active:false`). Base URL per app is DB; the token is
 config/secret. **Open at build:** the remote `userName` key (matricule vs UPN/email); deactivate vs DELETE for
 apps that only support DELETE; the first demo target app.
+
+## ADR-024 — REST API maturity: Level 2 + pagination on unbounded lists; HATEOAS out-of-scope {#adr-024}
+**Status: Accepted** (2026-12-12). Decides how far to take the REST *uniform-interface* constraint.
+
+**Context.** The « interface uniforme » constraint asks for (a) uniform, religiously-respected endpoints/verbs
+decided by client + server, (b) self-descriptive responses, and (c) bounded responses that **carry links to
+other endpoints** (HATEOAS / Richardson Level 3). The API is **~73 endpoints** consumed by a **single
+first-party client** — our own Next.js frontend, in the same repo, deployed from the same artifact (the
+frontend is always version-locked to the backend).
+
+**Decision.** Target **Richardson Level 2** as the baseline + add Level-3 **where it pays off**:
+- **Uniform interface (met).** Consistent plural-noun resources (`applications`, `requests`,
+  `service-accounts`, `sod/rules`, `recertifications`…), semantic HTTP status codes used religiously
+  (409/403/404/400/401/**422**), and a **machine-readable OpenAPI contract** (`/api/docs` + committed
+  `api/openapi.json`, **drift-checked in CI**) that both sides respect. The contract is the shared,
+  authoritative interface definition — ADR-023 era + the OpenAPI work.
+- **Bounded responses + navigation links (met where it matters).** The one genuinely **unbounded** list — the
+  **audit trail** — is **paginated**: `GET /access/audit?page&limit` returns an envelope
+  `{ data, page, limit, total, links: { self, next, prev } }`. The pagination `links` ARE hypermedia controls
+  (Level-3 for navigation). Reusable helper `src/common/pagination.ts`; applied to other lists as they grow.
+- **HATEOAS resource-body links (deliberately NOT implemented).** Responses do **not** embed `_links` to
+  related resources. **Why it's a sound scope decision, not a gap:** HATEOAS exists so an **external / evolving
+  third-party** client can **discover** the API at runtime without hard-coding routes. Our only consumer is a
+  **first-party, same-repo, version-locked** frontend that already knows the routes via the shared OpenAPI
+  contract; embedding `_links` everywhere would add weight + coupling for **zero discovery benefit**. Industry
+  reality: the vast majority of production REST APIs sit at Level 2 for exactly this reason.
+- **Verbs.** 44 GET / 33 POST / 4 PATCH, **no DELETE** — actions are modelled as POST sub-resources
+  (`/requests/:id/decide`, `/:id/revoke`, `/:id/provision`) and « deletion » is a **soft-retire**
+  (`active:false`) so the history/audit survives (T26). Pragmatic + deliberate, not an oversight.
+
+**Consequences.** Uniform, self-descriptive (status + OpenAPI), bounded on the list that needs it, with
+navigation links — the constraint is satisfied for our context. **Revisit trigger:** if the API gains a
+**third-party / partner consumer** that must evolve independently, add resource-body hypermedia (`_links`) +
+a media-type/profile — the pagination envelope already sets the pattern.
