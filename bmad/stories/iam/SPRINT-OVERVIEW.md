@@ -32,7 +32,7 @@ backlog as follows — **3 already existed, 3 are new** (added 2026-12-04):
 | W6 agent-identity *lifecycle* | IGA-06 | ✅ live |
 | W2 Conditional Access / MFA / risk | **IGA-08** | ✅ code-complete (S038–S043; tier→Authentik policy binding + drift reconcile + PIM step-up freshness + tier-change/evidence + admin-MFA gap report). **MFA activation deferred to go-live** (runbook `iga-08-s040-mfa-go-live-runbook.md`). |
 | PIM / JIT privileged access | **IGA-07** | ✅ built (BMAD set + S031–S037; core + UI live-verified) |
-| W6 agent-identity *fine-grained authz* | **IGA-09** | **new** |
+| W6 agent-identity *fine-grained authz* | **IGA-09** | BMAD set authored (ADR-020 refined + PRD/architecture/sprint, S061–S065) — ready to build. **Least-privilege scopes + purpose** sur le service account, token court scopé via client-credentials (émis par ktayl-iam, HS256+scrypt, no new dep), guard `@RequireScope` + deny/audit, review au recert. Offline-démontrable |
 
 Delivery-path sizing: each of IGA-03/04/05/07/08/09 is a feature-epic (Path B/C) → full BMAD lifecycle
 (PRD/architecture/ADR → stories → sprint readiness gate) before build. New architectural decisions:

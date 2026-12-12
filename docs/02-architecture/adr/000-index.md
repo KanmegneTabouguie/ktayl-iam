@@ -842,6 +842,19 @@ evaluation, Authentik client-credentials wiring, scope enforcement at each prote
 Path C → full lifecycle + security gate. *Rejected:* coarse group-only authz for agents (the status quo —
 can't express per-resource limits); long-lived static secrets (larger blast radius, no scoping).
 
+**Build refinement (2026-12-12).** The scoped token is **issued by ktayl-iam itself** (a client-credentials
+grant it owns: an **HS256 JWT** signed with a config key, short TTL; the client secret stored **scrypt-hashed**,
+both via Node's built-in `crypto` — **no new dependency**). ktayl-iam is the natural issuer because it owns the
+policy — keeping policy → scope → audit in the IGA brain and making the whole flow **demonstrable offline** (no
+Authentik needed, which matters with the cluster/Authentik token down). **Authentik as the OAuth2
+client-credentials issuer stays the documented production alternative**, not built here. The workload credential
+is **separate** from IGA-06's Authentik app-password (two planes: policy-enforced API vs Authentik SSO/API).
+Enforcement is an in-process **`WorkloadTokenGuard` + `@RequireScope`** on the protected API (a gateway/OPA
+sidecar is a later option). Elaborated into a document-first BMAD set:
+[PRD](../../01-product/iga-09-workload-authz-prd.md) · [Architecture](../iga-09-workload-authz-architecture.md)
+· [Sprint plan](../../05-delivery/iga-09-workload-authz-sprint-plan.md). Stories **S061–S065**. Blank signing
+key → the token endpoint + guard are **disabled (fail-closed)**.
+
 ## ADR-021 — Segregation of Duties: a role-pair conflict engine, fail-closed at grant {#adr-021}
 **Status: Proposed** (2026-12-11, epic IGA-05). From the IAM reference-model gap analysis (SoD conflict engine).
 
