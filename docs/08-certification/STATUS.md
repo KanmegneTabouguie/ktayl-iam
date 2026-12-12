@@ -17,10 +17,16 @@ non-acquise → bloc raté).
 **Validation :** un bloc est validé si **≥ 50 % des compétences acquises ET aucune éliminatoire manquante**. Certification = 4 blocs validés.
 
 ## 🎯 Prochaine étape immédiate
-> **Les 4 blocs ont leur contenu produit.** Blocs **2 et 4 terminés** (dossiers écrits). Blocs **1 et 3**
-> (oraux) : **artefacts + scripts + dossiers .docx faits** ; reste, pour chacun, le **deck PowerPoint**
-> (en pause — à assembler quand le dev sera complet, avec **captures vidéo Playwright** des workflows) et
-> la **répétition orale** (+ la **démo live** pour le Bloc 3). Dev restant : notifications mail #63/#64.
+> **Les 4 blocs ont leur contenu produit + le dev est complet** (9/9 épics IGA + notifications mail livrées).
+> Blocs **2 et 4 terminés** (dossiers écrits). Blocs **1 et 3** (oraux) : **artefacts + scripts + dossiers
+> .docx faits** ; reste, pour chacun, le **deck PowerPoint** (en pause — à assembler avec **captures vidéo
+> Playwright** des workflows) et la **répétition orale** (+ la **démo live** pour le Bloc 3).
+>
+> **Durcissement qualité fait (2026-12-12) :** pyramide de tests **L0→L4** complète en CI (L2 Postgres réel,
+> L3 contrat, L4 e2e) · **contrat OpenAPI** committé + Swagger UI + drift-check · **robustesse REST**
+> (pagination, rate-limit, erreurs standardisées — ADR-024/025) · **docs d'architecture**
+> (authentification, autorisation, cycle de vie rôle, enforcement & PIM, design API) · **nomenclature de
+> rôles multi-pays** (`code` + `scope`, recherche/demande par id ou code — ADR-026, v0.1.13).
 
 ## Vue d'ensemble
 
