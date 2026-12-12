@@ -147,7 +147,7 @@ accès, donc **sécurité et correction dominent** :
 | Critère d'acquisition | Où c'est démontré |
 |---|---|
 | Fonctions recensées, caractérisées, ordonnées, hiérarchisées | §2 (arbre + cas d'utilisation) + §3 (niveau principale/secondaire/complémentaire) |
-| Charge exprimée en jour-homme | §3 (colonne charge + total ≈ 84 j/h) |
+| Charge exprimée en jour-homme | §3 (colonne charge + total ≈ 96 j/h) |
 | Outil d'analyse fonctionnelle explicité | §1 (arbre fonctionnel + user stories) + §2.2 (cas d'utilisation UML) |
 | Couverture technique argumentée | §4 |
 | Expérience utilisateur prise en compte | §5 |

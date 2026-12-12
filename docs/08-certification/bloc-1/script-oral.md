@@ -22,7 +22,7 @@ title: Script oral & plan de soutenance
 | 7 | Risques & indicateurs | 2' | C1.2.3 | top risques priorisés + indicateurs de contrôle |
 | 8 | Veille | 2' | C1.3.1 | sources, outils, évolutions classées (SCIM, DORA...) |
 | 9 | Étude comparative (build vs buy) | 3' | **C1.3.2 ⛔** | sur mesure vs MidPoint vs Entra → choix justifié |
-| 10 | CDCF & charge (jour-homme) | 3' | **C1.4.1 ⛔** | arbre fonctionnel + ~84 j/h (v1 ~40 j/h) |
+| 10 | CDCF & charge (jour-homme) | 3' | **C1.4.1 ⛔** | arbre fonctionnel + ~96 j/h (v1 ~40 j/h) |
 | 11 | Budget | 2' | C1.4.2 | ~22 k€ v1, 0 licence, 0 infra, vs SaaS récurrent |
 | 12 | Architecture (C4) | 3' | C1.5 | schéma C4 légendé, interactions SI, qualités |
 | 13 | Préconisation & argumentaire | 2' | **C1.6 ⛔** | axes retenus + objections traitées |
@@ -73,7 +73,7 @@ abonnement. MidPoint est lourd (JVM/XML), le SaaS pose la souveraineté. Décisi
 
 **Diapo 10 — CDCF & charge (⛔).** « J'ai décomposé le besoin en un arbre fonctionnel : six fonctions
 principales — catalogue, demande/double approbation, provisioning, who-has-what — puis des fonctions
-secondaires et complémentaires. Chaque fonction est estimée en **jour-homme** : total ≈ **84 j/h**, dont une
+secondaires et complémentaires. Chaque fonction est estimée en **jour-homme** : total ≈ **96 j/h**, dont une
 **v1 mince ≈ 40 j/h**. L'UX est prise en compte : deux espaces, un stepper, responsive. »
 
 **Diapo 11 — Budget.** « Le budget découle de la charge : 40 j/h × 500 € ≈ **22 000 €** pour la v1, **zéro

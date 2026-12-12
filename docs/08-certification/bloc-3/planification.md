@@ -68,6 +68,13 @@ gantt
 | **v4 — comptes de service** | identités machine gouvernées (four-eyes) | Réalisation | v4 live |
 | **Restitution** | durcissement, recette, QA live, doc, certification | Restitution | promotion prod + dépôt |
 
+> **Baseline vs itérations ultérieures.** Les 4 sprints ci-dessus sont le **plan baseline** (socle de
+> gouvernance). Conformément à la démarche **Agile itérative** (§1), la roadmap a ensuite été **prolongée**
+> par des itérations supplémentaires livrées au-delà du plan initial — **recertification (IGA-03), SCIM
+> (IGA-04), SoD (IGA-05), PIM (IGA-07), accès conditionnel (IGA-08), autorisation workload/agent (IGA-09)**
+> — soit l'ensemble **IGA-01→09** (cf. [STATUS](../STATUS.md) + [CDCF F5–F16](../bloc-1/cdcf-charge.md)).
+> C'est précisément la valeur de l'itératif : découvrir et livrer par tranches plutôt que tout figer en amont.
+
 ## 4. Ressources nécessaires
 
 | Type | Ressource |
@@ -75,7 +82,7 @@ gantt
 | **Humaines** | 1 **Expert développeur** (le candidat) couvrant les rôles techniques ; le contexte IS fournit le **commanditaire** + le **RSSI** (voir [management](./management-equipe.md)) |
 | **Matérielles** | cluster self-hosted existant (quota ns), Authentik + ERPNext + PostgreSQL en place |
 | **Logicielles** | NestJS, Next.js, PostgreSQL, n8n — **open-source** (0 licence) |
-| **Financières** | la charge de développement (~84 j/h, voir [budget Bloc 1](../bloc-1/budget.md)) ; 0 infra/licence |
+| **Financières** | la charge de développement (~96 j/h, voir [budget Bloc 1](../bloc-1/budget.md)) ; 0 infra/licence |
 
 ## 5. Matrice RACI (affectation par compétences)
 

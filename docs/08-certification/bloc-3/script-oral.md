@@ -36,8 +36,9 @@ courtes** — un socle, puis le multi-utilisateur, puis le cycle de vie, puis le
 chacune cadrée, développée, testée et **close par une rétrospective basée sur preuves**. Bénéfice : livrer
 vite une tranche utile et **corriger le tir à chaque itération**, plutôt que tout figer en amont. »
 
-**3 — Planning + RACI (⛔).** « Le planning se lit en **4 sprints** plus le cadrage, découpés en phases
-d'**étude, conception, réalisation et restitution**. Les tâches sont affectées **par compétence** via une
+**3 — Planning + RACI (⛔).** « Le planning se lit en **4 sprints** baseline plus le cadrage, découpés en
+phases d'**étude, conception, réalisation et restitution** — puis **prolongé en itérations** (IGA-05/08/09…)
+au-delà du plan initial, ce qui est le propre de l'Agile (livrer par tranches). Les tâches sont affectées **par compétence** via une
 **matrice RACI** instanciée sur les 15 rôles de gouvernance. Le travail est **web-first**, ce qui facilite
 les **aménagements** (handicap, distance). Points de vigilance : dépendances amont et périmètre à tenir. »
 
