@@ -27,6 +27,9 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - run: npm run openapi:gen   # regenerate the OpenAPI contract from the built app
+      - name: Fail if the committed OpenAPI spec is stale
+        run: git diff --exit-code api/openapi.json
 
   backend-integration:
     name: Backend — L2 integration (real Postgres)
