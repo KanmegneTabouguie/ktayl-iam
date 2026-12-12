@@ -27,8 +27,11 @@ fonctionnement (login SSO Authentik réel) · les deux quand c'est le cas.
 | F5 | L'IT dépose une demande **au nom d'**un employé | Demande créée pour la cible, four-eyes de la **cible**, auteur (admin) tracé | auto (`requests.controller`) |
 | F6 | L'IT onboarde un collaborateur externe (sponsor + Security approuvent) | Compte Authentik + **groupes scopés** + invitation ; statut `active` + `expiresAt` | auto (external-collaborator specs) |
 | F7 | Un événement **Leaver** (JML) est reçu | Compte **désactivé** + sessions révoquées | auto (`lifecycle.service.spec`) |
-| F8 | L'admin consulte le catalogue applications/rôles | Les apps + rôles (seedés) s'affichent avec leurs groupes Authentik | **live** |
-| F9 | L'auditeur consulte le journal d'audit | Les actions de gouvernance sont listées, filtrables, exportables (CSV/JSON) | **live** |
+| F8 | L'admin consulte le catalogue applications/rôles | Les apps + rôles (seedés) s'affichent avec leurs groupes Authentik | **live** + auto (`api-functional.e2e`) |
+| F9 | L'auditeur consulte le journal d'audit | Les actions listées, **paginées** (`{data,total,links}`), filtrables, exportables (CSV/JSON) | **live** + auto (`journey.e2e` pagination) |
+| F10 | **Parcours bout-en-bout** (HTTP) : cataloguer → demander → **approuver les 2 legs** → who-has-what | L'accès apparaît ; l'auto-approbation est **refusée** | auto (`journey.e2e`) |
+| F11 | **CRUD catalog via l'API** : créer app + rôle, puis GET collections | Le créé apparaît dans `/applications`, `/applications/:id`, `/applications/:id/roles` | auto (`api-functional.e2e`) |
+| F12 | **Créer une règle SoD via l'API** | La paire toxique apparaît dans `GET /sod/rules` | auto (`api-functional.e2e`) |
 
 ## 2. Tests structurels
 
@@ -52,6 +55,11 @@ fonctionnement (login SSO Authentik réel) · les deux quand c'est le cas.
 ## Conformité au plan
 
 - **Fonctionnels, structurels et de sécurité** sont couverts (les 3 familles exigées).
+- **Functional testing au niveau HTTP (API).** Au-delà des specs de service, les scénarios F8–F12 sont
+  rejoués **via de vraies requêtes HTTP** (supertest, app bootée sur un Postgres testcontainer) : paires
+  requête/réponse, **codes d'erreur** (400 corps invalide · 400 id malformé · 404 id inconnu · 401/403) et
+  **exactitude des données** (la ressource créée réapparaît dans les GET). C'est la couche **L3 contrat +
+  L4 e2e** (cf. [Tests](./tests-unitaires.md) §4–§6).
 - Les scénarios `auto` sont **rejoués en CI** à chaque push/PR → **détection des régressions**.
 - Les scénarios `live` ont été **vérifiés sur le prototype déployé** (login SSO réel, cf.
   [conception & captures](./conception-prototype.md)).
