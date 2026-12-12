@@ -32,7 +32,7 @@ jobs:
         run: git diff --exit-code api/openapi.json
 
   backend-integration:
-    name: Backend — L2 integration + L3 contract (real Postgres)
+    name: Backend — L2 integration + L3 contract + L4 e2e (real Postgres)
     runs-on: ubuntu-latest   # Docker is preinstalled on GitHub runners → testcontainers works, no services: needed
     defaults:
       run:
@@ -44,6 +44,7 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npm run test:integration     # L2 — ephemeral Postgres (testcontainers) + the real migrations
       - run: npm run test:contract        # L3 — live responses conform to the committed api/openapi.json
+      - run: npm run test:e2e             # L4 — full happy-path journey (request → dual approval → granted)
 
   frontend:
     name: Frontend — lint + build + test (axe a11y / RGAA)
