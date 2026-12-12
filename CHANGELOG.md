@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.11](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.10...ktayl-iam-v0.1.11) (2026-12-12)
+
+
+### Features
+
+* **iam:** paginate the unbounded audit list (bounded envelope + nav links) + ADR-024 REST maturity ([#138](https://github.com/KanmegneTabouguie/ktayl-iam/issues/138)) ([797b691](https://github.com/KanmegneTabouguie/ktayl-iam/commit/797b69106ccba445a83c5f26f94a99380f173aae))
+
 ## [0.1.10](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.9...ktayl-iam-v0.1.10) (2026-12-12)
 
 
