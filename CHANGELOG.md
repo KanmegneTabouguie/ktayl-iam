@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.17](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.16...ktayl-iam-v0.1.17) (2026-12-12)
+
+
+### Features
+
+* **observability:** OpenTelemetry distributed tracing (OTLP → platform collector) ([#162](https://github.com/KanmegneTabouguie/ktayl-iam/issues/162)) ([bf4b3d4](https://github.com/KanmegneTabouguie/ktayl-iam/commit/bf4b3d46792a58bcb45f19c0f7f4bcd239dc4433))
+* **security:** harden output headers — X-Frame-Options DENY + CSP default-src none ([#160](https://github.com/KanmegneTabouguie/ktayl-iam/issues/160)) ([e268935](https://github.com/KanmegneTabouguie/ktayl-iam/commit/e2689355142cc42d9a9ffee0fad87d20069e7e0a))
+
 ## [0.1.16](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.15...ktayl-iam-v0.1.16) (2026-12-12)
 
 
