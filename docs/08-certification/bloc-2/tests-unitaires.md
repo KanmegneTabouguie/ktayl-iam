@@ -108,13 +108,45 @@ et au **QA gate live (L4)**. Une frontière seulement mockée n'est pas testée.
 | **L0** statique | lint + types + clean-code | chaque push |
 | **L1** unitaire | 354 tests, **82 % lignes** (§2) | chaque push |
 | **L2** intégration | testcontainers + vrai Postgres (ci-dessus) | job `backend-integration` sur **PR → main** |
+| **L3** contrat | OpenAPI + supertest/ajv (§5) | job `backend-integration` sur **PR → main** |
 | **L4** E2E / smoke | **QA gate live** (SCIM, workload vérifiés end-to-end) | avant promotion prod |
 
-## 5. Couverture de la compétence C2.2.2 (grille)
+## 5. Contrat d'API (L3) + documentation **OpenAPI**
+
+L'API expose un **contrat OpenAPI** généré depuis le code (`@nestjs/swagger` + plugin CLI) : **Swagger UI**
+sur **`/api/docs`**, le JSON sur **`/api/docs-json`**, et le fichier **commité `backend/api/openapi.json`**
+(73 endpoints, 38 schémas). La CI **régénère** la spec et **échoue si elle diverge** du code
+(`git diff --exit-code`) → la doc ne peut pas se désynchroniser.
+
+Par-dessus, une couche **L3** vérifie que les **réponses réelles se conforment au contrat** : l'app est
+bootée (testcontainers), on tape les endpoints via **supertest**, et chaque corps de réponse est **validé
+contre le schéma OpenAPI** (ajv). C'est la classe de bug « la forme change et casse le consommateur » —
+attrapée **avant le merge**.
+
+| Cas (plan agent / M2M, `*.contract-spec.ts`) | Contrat vérifié |
+|---|---|
+| `GET /api/health` | `200` |
+| `POST /api/oauth/token` mauvais `grant_type` | `400` (contrat de requête, ValidationPipe) |
+| `POST /api/oauth/token` creds invalides | `401` |
+| `POST /api/oauth/token` valide | `200` **conforme à `TokenResponseDto`** |
+| `GET /api/workload/contracts` token in-scope | `200` **conforme à `WorkloadContractsResponseDto`** |
+| `GET /api/workload/contracts` sans token / hors-scope | `401` / `403` |
+
+```bash
+cd backend && npm run openapi:gen    # régénère api/openapi.json depuis le code
+cd backend && npm run test:contract  # valide les réponses live contre la spec (ajv)
+```
+
+> **Postman / Newman ?** Ils taperaient exactement cette couche **L3/L4** (l'API en marche). La spec
+> `openapi.json` ci-dessus est **importable** dans Postman — mais le contrat est déjà **vérifié
+> automatiquement en CI**, sans étape manuelle.
+
+## 6. Couverture de la compétence C2.2.2 (grille)
 
 | Critère d'acquisition | Où c'est démontré |
 |---|---|
 | Les tests unitaires couvrent la **majorité** du code développé | §2 — lignes 82,22 % / statements 79,65 % (354 tests) ; logique métier 90–100 % |
 | Harnais couvrant une fonctionnalité demandée | §3 — le four-eyes (`approver-resolution.spec.ts`) |
 | **Tests d'intégration** (modules + vraie base) | §4 — 3 suites L2 (testcontainers + Postgres réel) en CI |
-| Prévention des régressions | §3 — un test par règle métier ; L0–L2 exécutés en CI à chaque push/PR |
+| **Contrat d'API** (OpenAPI + conformité des réponses) | §5 — spec `openapi.json` + 7 tests L3 (supertest/ajv) en CI |
+| Prévention des régressions | §3 — un test par règle métier ; L0–L3 exécutés en CI à chaque push/PR |
