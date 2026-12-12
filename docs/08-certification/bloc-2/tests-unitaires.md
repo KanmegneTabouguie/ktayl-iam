@@ -1,9 +1,9 @@
 ---
 sidebar_position: 2
-title: Tests unitaires & couverture
+title: Tests unitaires, intégration & couverture
 ---
 
-# Harnais de tests unitaires & couverture
+# Harnais de tests (unitaires L1 + intégration L2) & couverture
 
 > **Livrable Bloc 2 — issue `#10`.** Couvre la compétence **C2.2.2** (⛔ éliminatoire) :
 > *développer un harnais de test unitaire… afin de prévenir les régressions et de s'assurer du bon
@@ -81,10 +81,40 @@ tests unitaires dédié : **`src/workflow/approver-resolution.spec.ts`** (sur `a
 Ce jeu illustre la discipline : chaque **règle métier** (ici la séparation des tâches) a un test qui
 **échoue si la règle est cassée** → prévention des régressions sur l'invariant le plus sensible.
 
-## 4. Couverture de la compétence C2.2.2 (grille)
+## 4. Tests d'intégration (L2) — modules + **vraie base Postgres**
+
+Au-dessus de l'unitaire, une couche **L2** vérifie que plusieurs modules, services et la **base de
+données réelle** fonctionnent ensemble (le « milieu » de la pyramide). Elle utilise **testcontainers** :
+chaque suite démarre un **PostgreSQL éphémère**, y exécute les **vraies migrations**, puis exerce les
+services contre du **SQL réel** — la classe de bugs que l'unitaire (avec mocks) ne peut pas attraper
+(contraintes, FK, `text[]`/`jsonb`, règles de base).
+
+| Suite (`*.int-spec.ts`) | Ce qui est vérifié en base réelle |
+|---|---|
+| `catalog-audit` | relations **app → rôle → assignment**, `ON DELETE CASCADE`, et l'**audit append-only** au niveau DB (les `UPDATE`/`DELETE` sur `audit_log` sont des no-ops — menace T8) |
+| `sod` | `scanViolations()` signale un utilisateur détenant **les deux rôles** d'une paire toxique (jointure réelle `assignment` × `sod_rule`) |
+| `recertification` | `openDue()` ouvre **un** item pour un accès arrivé à échéance (routé au role owner), **idempotent** |
+
+```bash
+cd backend && npm run test:integration   # démarre un Postgres jetable (testcontainers) + migrations réelles
+```
+
+**Discipline du mock (la leçon clé).** Toute frontière mockée en unitaire (client Authentik, etc.) est
+**adossée** soit à un test L2 (vraie base), soit — pour les frontières HTTP externes — au **contrat (L3)**
+et au **QA gate live (L4)**. Une frontière seulement mockée n'est pas testée. La pyramide complète :
+
+| Couche | Ici | Quand (CI) |
+|---|---|---|
+| **L0** statique | lint + types + clean-code | chaque push |
+| **L1** unitaire | 354 tests, **82 % lignes** (§2) | chaque push |
+| **L2** intégration | testcontainers + vrai Postgres (ci-dessus) | job `backend-integration` sur **PR → main** |
+| **L4** E2E / smoke | **QA gate live** (SCIM, workload vérifiés end-to-end) | avant promotion prod |
+
+## 5. Couverture de la compétence C2.2.2 (grille)
 
 | Critère d'acquisition | Où c'est démontré |
 |---|---|
 | Les tests unitaires couvrent la **majorité** du code développé | §2 — lignes 82,22 % / statements 79,65 % (354 tests) ; logique métier 90–100 % |
 | Harnais couvrant une fonctionnalité demandée | §3 — le four-eyes (`approver-resolution.spec.ts`) |
-| Prévention des régressions | §3 — un test par règle métier ; exécuté en CI à chaque push/PR |
+| **Tests d'intégration** (modules + vraie base) | §4 — 3 suites L2 (testcontainers + Postgres réel) en CI |
+| Prévention des régressions | §3 — un test par règle métier ; L0–L2 exécutés en CI à chaque push/PR |
