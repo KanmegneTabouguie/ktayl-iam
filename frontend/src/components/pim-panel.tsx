@@ -1,6 +1,6 @@
 "use client";
 
-/* IGA-07 / S036 — the self-service PIM panel (pure/presentational, axe-testable). Shows the user's
+/* IGA-07 / S036 - the self-service PIM panel (pure/presentational, axe-testable). Shows the user's
    eligible privileged roles (activate with reason + duration), their active windows (remaining time +
    deactivate), and any activation pending an approval/MFA gate. */
 
@@ -29,7 +29,7 @@ export type PimActivation = {
 };
 
 export function formatRemaining(seconds: number | null): string {
-  if (seconds == null) return "—";
+  if (seconds == null) return "-";
   if (seconds <= 0) return "expiring…";
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -148,7 +148,7 @@ export function PimPanel({
               <Card key={a.id} className="flex items-center gap-2 p-4 text-sm">
                 <Hourglass className="size-4 text-muted-foreground" aria-hidden="true" />
                 <span className="font-semibold">{a.role}</span>
-                <span className="text-muted-foreground">— pending an approval or step-up MFA</span>
+                <span className="text-muted-foreground">- pending an approval or step-up MFA</span>
               </Card>
             ))}
           </div>

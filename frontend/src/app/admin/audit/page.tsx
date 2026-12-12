@@ -1,6 +1,6 @@
 "use client";
 
-/* Audit log (admin) — the append-only activity trail (who · when · action · entity). Searchable +
+/* Audit log (admin) - the append-only activity trail (who · when · action · entity). Searchable +
    exportable (CSV/JSON). Read-only; the DB enforces append-only. */
 
 import { useEffect, useState } from "react";
@@ -70,7 +70,7 @@ export default function AuditPage() {
       }
     >
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
-        Append-only activity trail — who did what, when. Every governance action (requests, decisions,
+        Append-only activity trail - who did what, when. Every governance action (requests, decisions,
         catalog, provisioning, service accounts) is recorded.
       </p>
 

@@ -1,6 +1,6 @@
 "use client";
 
-/* IGA-05 / S049 — the admin Segregation-of-Duties panel (pure/presentational, axe-testable). Shows the
+/* IGA-05 / S049 - the admin Segregation-of-Duties panel (pure/presentational, axe-testable). Shows the
    standing violations (who holds a toxic pair), and the rule catalog with create + retire/reactivate. */
 
 import { useState } from "react";

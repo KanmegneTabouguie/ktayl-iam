@@ -1,6 +1,6 @@
 "use client";
 
-/* Employee dashboard — the role-aware landing. Everyone lands here: a snapshot (my open requests,
+/* Employee dashboard - the role-aware landing. Everyone lands here: a snapshot (my open requests,
    awaiting my approval) + the four-eyes inbox (the most actionable) + a quick "request access". */
 
 import Link from "next/link";
@@ -120,7 +120,7 @@ export default function Dashboard() {
             {myApprovals.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-10 text-center">
                 <CheckSquare className="size-7 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">Nothing awaiting your approval. 🎉</p>
+                <p className="text-sm text-muted-foreground">Nothing awaiting your approval.</p>
               </div>
             ) : (
               <div className="space-y-4">

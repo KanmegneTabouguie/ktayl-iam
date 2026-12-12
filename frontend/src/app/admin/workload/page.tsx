@@ -1,6 +1,6 @@
 "use client";
 
-/* IGA-09 / S065 — admin workload/AI-agent authorization: per service account, its least-privilege scopes +
+/* IGA-09 / S065 - admin workload/AI-agent authorization: per service account, its least-privilege scopes +
    purpose, mint/rotate the client credential (secret shown once), and the agent-action evidence trail. */
 
 import { useCallback, useEffect, useState } from "react";
@@ -64,7 +64,7 @@ export default function WorkloadAdminPage() {
         { method: "POST" },
       );
       // The secret is shown ONCE and never retrievable again.
-      toast.success(`Credential minted — copy the secret now (shown once):\n${res?.clientId}\n${res?.clientSecret}`, {
+      toast.success(`Credential minted - copy the secret now (shown once):\n${res?.clientId}\n${res?.clientSecret}`, {
         duration: 30000,
       });
       await load();

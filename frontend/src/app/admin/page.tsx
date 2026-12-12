@@ -1,6 +1,6 @@
 "use client";
 
-/* Application & role catalog (admin) — the source of truth for what apps exist, their roles, and who
+/* Application & role catalog (admin) - the source of truth for what apps exist, their roles, and who
    owns each role (approver #2). Register apps + roles here; access requests target these roles. */
 
 import { useState } from "react";

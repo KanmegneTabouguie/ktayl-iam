@@ -1,6 +1,6 @@
 "use client";
 
-/* IGA-05 / S049 — admin Segregation of Duties: standing violations + toxic-combination rule catalog
+/* IGA-05 / S049 - admin Segregation of Duties: standing violations + toxic-combination rule catalog
    (create / retire / reactivate). Role names are resolved from the catalog; the create form uses dropdowns. */
 
 import { useCallback, useEffect, useState } from "react";

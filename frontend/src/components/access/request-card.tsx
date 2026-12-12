@@ -91,7 +91,7 @@ function LegRow({
  * A human access request as a lifecycle card (Filed → Manager → Owner → Granted) with both legs by name.
  * - `onDecide` → the four-eyes inbox: Approve/Deny the viewer's own open leg (server knows the approver).
  * - `onCancel` → the requester's own pending request.
- * - `onLegDecide` → ADMIN override (act as the leg's assigned approver, audited) to unblock a stuck leg —
+ * - `onLegDecide` → ADMIN override (act as the leg's assigned approver, audited) to unblock a stuck leg -
  *   per-leg Approve/Deny on pending legs. (A dedicated reassign endpoint is a backend follow-up.)
  */
 export function RequestCard({
@@ -110,9 +110,9 @@ export function RequestCard({
   onDecide?: (decision: "approved" | "denied", comment?: string) => void;
   onCancel?: () => void;
   onLegDecide?: (approver: string, decision: "approved" | "denied", comment?: string) => void;
-  /** IGA-05 — admin: resume a SoD-blocked grant once an exception covers the conflict. */
+  /** IGA-05 - admin: resume a SoD-blocked grant once an exception covers the conflict. */
   onResume?: () => void;
-  /** IGA-05 — requester: request a four-eyes SoD exception for their blocked grant. */
+  /** IGA-05 - requester: request a four-eyes SoD exception for their blocked grant. */
   onRequestException?: () => void;
 }) {
   const st = stepState(req);
@@ -197,7 +197,7 @@ export function RequestCard({
   );
 }
 
-/** IGA-05 — the inline notice + actions shown when a grant is held `sod_blocked`. */
+/** IGA-05 - the inline notice + actions shown when a grant is held `sod_blocked`. */
 function SodBlockedNotice({
   req,
   me,

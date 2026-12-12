@@ -25,7 +25,7 @@ function stepIcon(done: boolean, current: boolean, failed: boolean, n: number) {
 }
 
 /**
- * The request lifecycle as a horizontal stepper — steps before `activeIndex` are done (success), the
+ * The request lifecycle as a horizontal stepper - steps before `activeIndex` are done (success), the
  * active one is current (brand, or destructive if `failed`), the rest upcoming. Makes "where is this
  * request right now" obvious at a glance (the redesign's lifecycle-over-lists principle).
  */

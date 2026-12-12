@@ -1,6 +1,6 @@
 "use client";
 
-/* IGA-03 / S054 — the reviewer's recertification queue (pure/presentational, axe-testable). Each pending
+/* IGA-03 / S054 - the reviewer's recertification queue (pure/presentational, axe-testable). Each pending
    item (who holds what, due date) → Certify (still needed) or Revoke (no longer needed). */
 
 import { ClipboardCheck } from "lucide-react";

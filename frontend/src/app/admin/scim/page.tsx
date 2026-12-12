@@ -1,6 +1,6 @@
 "use client";
 
-/* IGA-04 / S060 — admin SCIM provisioning: per-app connectors (enable + base URL) + the provisioning
+/* IGA-04 / S060 - admin SCIM provisioning: per-app connectors (enable + base URL) + the provisioning
    status/evidence (who is provisioned where, with errors) + an on-demand reconcile. */
 
 import { useCallback, useEffect, useState } from "react";
@@ -60,7 +60,7 @@ export default function ScimAdminPage() {
         method: "POST",
       });
       const n = (reports ?? []).reduce((s, r) => s + r.created + r.deactivated, 0);
-      toast.success(`Reconcile done — ${n} change(s) applied`);
+      toast.success(`Reconcile done - ${n} change(s) applied`);
       await load();
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : String(e));

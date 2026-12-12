@@ -1,6 +1,6 @@
 "use client";
 
-/* External collaborators console (IGA-07) — governed onboarding of human non-employees. Request →
+/* External collaborators console (IGA-07) - governed onboarding of human non-employees. Request →
    Sponsor + Security four-eyes → provision (scoped + invite) → renew before expiry. Hard expiry +
    sponsor-Leaver sentinel are enforced server-side; this surfaces the lifecycle + the countdown. */
 
@@ -121,7 +121,7 @@ function hrRecordCell(c: Collaborator) {
 }
 
 function expiryLabel(iso: string | null) {
-  if (!iso) return <span className="text-muted-foreground">—</span>;
+  if (!iso) return <span className="text-muted-foreground">-</span>;
   const days = Math.round((new Date(iso).getTime() - Date.now()) / (24 * 60 * 60 * 1000));
   if (days < 0) return <Badge variant="destructive">expired</Badge>;
   if (days <= 14) return <Badge variant="warning">{days}d left</Badge>;
@@ -196,14 +196,14 @@ export default function ExternalCollaboratorsPage() {
       actions={can("collaborators:manage") ? <NewRequestDialog onDone={reload} /> : null}
     >
       <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
-        Governed access for human non-employees (contractors, brokers, auditors — or freelance). IT files it;
+        Governed access for human non-employees (contractors, brokers, auditors - or freelance). IT files it;
         <strong> the manager + the admin/Security</strong> double-validate before provisioning; a hard expiry
         + a daily sponsor-health sweep keep access time-boxed (never orphaned).
       </p>
 
       {flaggedCount > 0 && (
         <Card className="mb-4 border-warning/40 bg-warning/10 p-4 text-sm text-warning">
-          {flaggedCount} collaborator(s) <strong>flagged</strong> — their sponsor is no longer active.
+          {flaggedCount} collaborator(s) <strong>flagged</strong> - their sponsor is no longer active.
           Reassign a sponsor or disable them.
         </Card>
       )}
@@ -261,7 +261,7 @@ export default function ExternalCollaboratorsPage() {
                     <div className="mb-4 px-2">
                       <StatusStepper steps={STEPS} activeIndex={st.activeIndex} failed={st.failed} />
                     </div>
-                    {c && <p className="mb-4 text-sm text-muted-foreground">“{c.purpose ?? ""}”</p>}
+                    {c && <p className="mb-4 text-sm text-muted-foreground">&quot;{c.purpose ?? ""}&quot;</p>}
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Leg
                         icon={ShieldCheck}
@@ -287,7 +287,7 @@ export default function ExternalCollaboratorsPage() {
                     {c && (
                       <p className="mt-3 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
                         {engagementOf(c)}{c.company ? ` · ${c.company}` : ""} · groups: {c.groupRefs.join(", ")} · expires{" "}
-                        {c.expiresAt ? new Date(c.expiresAt).toLocaleDateString() : "—"}
+                        {c.expiresAt ? new Date(c.expiresAt).toLocaleDateString() : "-"}
                       </p>
                     )}
                   </Card>
@@ -346,7 +346,7 @@ export default function ExternalCollaboratorsPage() {
               <EmptyState icon={RefreshCcw} line="Nothing expiring in the next 30 days." />
             ) : (
               <Card className="p-4 text-sm">
-                {due.length} collaborator(s) expire within 30 days — renew them from the{" "}
+                {due.length} collaborator(s) expire within 30 days - renew them from the{" "}
                 <strong>Collaborators</strong> tab before access auto-suspends.
               </Card>
             )}
@@ -479,7 +479,7 @@ function RowMenu({
       <Dialog open={confirm === "provision"} onOpenChange={(o) => !o && setConfirm(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Provision “{collaborator.name}”?</DialogTitle>
+            <DialogTitle>Provision &quot;{collaborator.name}&quot;?</DialogTitle>
             <DialogDescription>
               Creates/updates the Authentik user, adds it to {collaborator.groupRefs.join(", ")}, and issues
               an invitation so they set their own credential. The collaborator becomes active.
@@ -595,9 +595,9 @@ function NewRequestDialog({ onDone }: { onDone: () => void }) {
           <div className="grid gap-1.5">
             <Field id="ec-company" label="Firm / ESN (blank = freelance)" value={f.company} onChange={(v) => set("company", v)} placeholder="Acme Consulting (ESN)" />
             <p className="text-xs text-muted-foreground">
-              A firm → <strong>Prestataire</strong>; blank → <strong>Freelance</strong>. On provisioning a
+              A firm means <strong>Prestataire</strong>; blank means <strong>Freelance</strong>. On provisioning a
               <strong> non-payroll HR worker</strong> is created in ERPNext (never payroll). Their pay is a
-              firm-level invoice handled in finance — not here, and they are never a supplier.
+              firm-level invoice handled in finance - not here, and they are never a supplier.
             </p>
           </div>
           <Field id="ec-groups" label="Groups (comma-sep)" value={f.groups} onChange={(v) => set("groups", v)} placeholder="GROUP_Claims_ReadOnly" />
