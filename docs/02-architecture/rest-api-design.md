@@ -51,6 +51,41 @@ Niveau **2 de Richardson** (ressources + verbes + statuts + contrat OpenAPI). Le
 [ADR-024](./adr/000-index.md#adr-024)). Les **liens hypermédia dans le corps des ressources** (Niveau 3) sont
 **hors scope assumé** (consommateur first-party + OpenAPI = contrat) ; trigger = client tiers.
 
+## 6. Communication frontend ↔ backend — pas de temps-réel (choix assumé) ⚖️
+
+**Il n'y a aucune API temps-réel entre le frontend et le backend.** La communication est **100 % REST
+request/response**, same-origin via le proxy BFF Next.js (`/api/*`, cookie de session). Vérifié dans le code :
+
+| Primitive temps-réel | Présent ? |
+|---|:--:|
+| WebSocket / socket.io | ❌ 0 |
+| **SSE** / `EventSource` (`@Sse`) | ❌ 0 |
+| GraphQL subscriptions | ❌ 0 (pas de GraphQL) |
+| Long-polling | ❌ 0 |
+| Polling périodique (`refetchInterval`, `setInterval`, SWR/react-query) | ❌ 0 |
+
+- **Un seul client** : `fetch()` dans `frontend/src/lib/api.ts`.
+- **Fraîcheur = pull à la demande** : la donnée est chargée au montage (`useEffect`) puis re-tirée
+  **explicitement après une action** via un `reload()` (ex. `use-access-data.ts` recharge après une soumission).
+  C'est l'action utilisateur qui déclenche le fetch, **jamais un push serveur**.
+
+**Pourquoi c'est cohérent (pas un manque).** Le domaine IAM/IGA est **transactionnel et à cadence humaine**
+(demander un accès, approuver, recertifier) — pas un flux live. Un canal WebSocket/SSE vers le navigateur
+ajouterait un état serveur persistant, de l'auth sur le canal et de la surface d'attaque **pour aucun besoin
+d'affichage continu**. Même logique « consommateur first-party, pas de besoin live » que les choix
+versioning/HATEOAS ([ADR-024](./adr/000-index.md#adr-024) / [ADR-025](./adr/000-index.md#adr-025)).
+
+**Trigger de révision → SSE (pas WebSocket).** Le jour où une vue devrait refléter un changement **initié par
+un autre acteur** sans action de l'utilisateur (tableau d'approbations qui bouge quand *un collègue* approuve ;
+notification live de fin de fenêtre PIM), le bon ajout serait **Server-Sent Events** (`@Sse` NestJS →
+`EventSource`) : le besoin est **unidirectionnel serveur→client**, donc SSE est plus simple et moins coûteux
+que WebSocket (bidirectionnel inutile ici). Non nécessaire aujourd'hui.
+
+> **Distinct du temps-réel inter-services.** Le seul « temps-réel » du système est **serveur-à-serveur** —
+> **NATS JetStream** (backbone Joiner/Mover/Leaver signé) + **webhook n8n** (seam d'intégration, ADR-013) —
+> et n'est **jamais exposé au navigateur**. Les jobs `@Cron` (réconciliateurs, *leaver sweep*, expiry PIM)
+> sont du *polling serveur* de guérison de dérive, pas une API temps-réel.
+
 ## Synthèse
 
 | Domaine | Verdict |
@@ -60,6 +95,7 @@ Niveau **2 de Richardson** (ressources + verbes + statuts + contrat OpenAPI). Le
 | Sécurité (authn/authz/SQLi/XSS/DDoS/secrets) | ✅ conforme |
 | Versioning | ⚖️ choix documenté (OpenAPI + first-party) |
 | HATEOAS complet | ⚖️ choix documenté (Niveau 2 + pagination-links) |
+| Temps-réel frontend↔backend | ⚖️ aucun (REST pull) — justifié ; trigger = SSE si push multi-acteur |
 
-> Les deux ⚖️ sont des **décisions d'architecture justifiées** (ADR-024/025) avec trigger de révision, pas des
+> Les ⚖️ sont des **décisions d'architecture justifiées** (ADR-024/025) avec trigger de révision, pas des
 > oublis — la bonne posture à défendre à l'oral.
