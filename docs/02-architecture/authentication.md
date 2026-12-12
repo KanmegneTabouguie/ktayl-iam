@@ -104,3 +104,31 @@ Les bonnes pratiques de durcissement réseau/OAuth, mappées à l'implémentatio
 > bonne couche, pas un manque. **#5** est une décision d'architecture (identité-périmètre) rendue
 > *load-bearing* par la NetworkPolicy ; l'IP-safelist L7 (`whitelist-source-range`) reste le trigger si un
 > path devenait exposé à Internet.
+
+## Sécurité des sorties & monitoring
+
+Bonnes pratiques de sécurité des réponses + supervision, mappées à l'implémentation :
+
+| # | Bonne pratique | État | Implémentation |
+|---|---|:--:|---|
+| 1 | `X-Content-Type-Options: nosniff` | ✅ | `helmet` (défaut). |
+| 2 | `X-Frame-Options: DENY` | ✅ | `helmet({ frameguard: { action: 'deny' } })` + CSP `frame-ancestors 'none'` (`src/common/security-headers.ts`). |
+| 3 | CSP `default-src 'none'` | ✅ | CSP `default-src 'none'` ; seules quelques directives ouvertes pour le rendu de Swagger UI (`/api/docs`) — les réponses API sont du JSON (CSP sans effet sur elles). |
+| 4 | Retirer les en-têtes de fingerprinting | ✅ | `helmet` supprime `X-Powered-By`. |
+| 5 | Forcer le content-type des réponses | ✅ | NestJS → `application/json` (vérifié par test L4). |
+| 6 | Ne pas renvoyer de données sensibles (creds/token) | ✅ | `AllExceptionsFilter` ne fuit rien (500 générique, log serveur) ; le hash du secret n'est jamais renvoyé ; le secret workload est rendu **une seule fois** à la création (comportement OAuth2 voulu, jamais re-récupérable). |
+| 7 | Codes de réponse adaptés à l'opération | ✅ | 200/201/400/401/403/404/409/422 (cf. `rest-api-design.md`). |
+| 8 | Tous les endpoints derrière l'auth (broken-auth) | ✅ | `AuthenticatedGuard` + `AdminGuard` en **APP_GUARD default-deny** ; chaque `@Public` est login/health **ou** porte un guard alternatif (`WorkloadTokenGuard` / `ServiceKeyGuard`) — aucun endpoint ouvert par accident. |
+| 9 | Pas d'ID personnel dans les URLs | ⚖️ | Tout utilise des **UUID**, sauf `/access/users/:matricule` (matricule = n° d'employé interne 6 chiffres, **admin-only**, ni PII-grade ni secret). Décision assumée : le matricule est la clé naturelle du who-has-what. |
+| 10 | Préférer UUID aux IDs auto-incrémentés | ✅ | Toutes les PK = `@PrimaryGeneratedColumn('uuid')`. |
+| 11 | Debug OFF en production | ✅ | `NODE_ENV=production` ; filtre d'erreur sans stack ; pas d'endpoint debug (Swagger UI derrière SSO + NetworkPolicy). |
+| 12 | Stack non-exécutable | ⚖️ délégué | OS/conteneur + seccomp `RuntimeDefault` (Gatekeeper plateforme). |
+| 13 | Logs centralisés | ✅ délégué | app → stdout (NestJS Logger) → collecte centrale **Loki/Grafana** (plateforme). |
+| 14 | Agents de supervision requêtes/réponses/erreurs | ✅ | **Piste d'audit** applicative (`AuditService`, chaque mutation/déni) + observabilité plateforme (Prometheus/Grafana). |
+| 15 | Alertes | ✅ délégué | Alertmanager + la boucle SDLC (plateforme). |
+| 16 | Ne pas logger de données sensibles | ✅ | Vérifié : aucun secret/token/mot de passe loggé (le log « set initial password » ne journalise que le username). |
+| 17 | IDS/IPS | ⚖️ délégué | Cilium/Hubble + NetworkPolicies (plateforme). |
+
+> Les ⚖️ (#12/#13/#15/#17) sont **délégués à la couche plateforme** (OS/k8s/observabilité) — la bonne
+> couche. **#9** est une décision assumée (matricule = clé métier interne, pas une PII). Tout le reste est
+> **dans l'app** et vérifié (headers testés en L4, couverture d'auth par `@Public` audité, 0 log sensible).
