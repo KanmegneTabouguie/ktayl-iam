@@ -106,7 +106,8 @@ souveraine. Je sollicite votre validation pour lancer la v1. Merci. »
 | Que se passe-t-il si Authentik est indisponible ? | Les octrois en cours sont mis en file ; les accès déjà provisionnés restent appliqués (pas de couplage au chemin de connexion). |
 | Comment prouvez-vous la conformité DORA/ISO ? | Four-eyes + audit append-only + export who-has-what — le produit **est** la preuve de contrôle d'accès. |
 | Et l'accessibilité ? | RGAA visé dès la conception, gate axe en CI (démontré au Bloc 2). |
-| Impact environnemental concret ? | Empreinte minimale : conteneur unique + une base, self-hosted, aucune nouvelle dépense, pas d'agent sur poste. |
+| Impact environnemental concret ? | Empreinte minimale : conteneur unique + une base, self-hosted, aucune nouvelle dépense, pas d'agent sur poste. *(détail + métriques : [éco-conception](./eco-conception.md))* |
+| Et la démarche RSE / numérique responsable ? | Deux volets : **éco-conception** (sobriété code+infra, 0 serveur dédié, 0 dépense nouvelle, BYOD sans agent) et **social** (RGAA éliminatoire + RGPD + moindre privilège). Détail : [éco-conception](./eco-conception.md). |
 | Et si le projet grossit trop pour un build maison ? | Le repli d'achat (MidPoint) est documenté dans l'ADR-006 ; la bascule reste possible. |
 
 ## 4. Checklist de répétition
