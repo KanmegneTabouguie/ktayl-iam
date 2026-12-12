@@ -7,6 +7,7 @@ import { RequestCard } from "@/components/access/request-card";
 import { PimPanel } from "@/components/pim-panel";
 import { SodPanel } from "@/components/sod-panel";
 import { RecertPanel } from "@/components/recert-panel";
+import { ScimAdminPanel } from "@/components/scim-admin-panel";
 import type { AccessRequest } from "@/hooks/use-access-data";
 
 /**
@@ -112,6 +113,23 @@ describe("a11y (axe) — custom components have no violations", () => {
         nameOf={() => "Jane Doe"}
         onCertify={() => {}}
         onRevoke={() => {}}
+      />,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("ScimAdminPanel (connectors + provisioning status) — S060", async () => {
+    const { container } = render(
+      <ScimAdminPanel
+        apps={[
+          { id: "app-1", name: "Claims", tier: "internal", scimEnabled: true, scimBaseUrl: "https://claims/scim/v2", configured: true },
+        ]}
+        links={[
+          { id: "l1", app: "Claims", user: "900009", externalId: "ext-9", status: "active", lastError: null, lastSyncedAt: null },
+        ]}
+        nameOf={() => "Jane Doe"}
+        onSaveConnector={() => {}}
+        onReconcile={() => {}}
       />,
     );
     expect(await axe(container)).toHaveNoViolations();

@@ -43,6 +43,19 @@ export class Application {
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 
+  /**
+   * IGA-04 (ADR-023) — outbound SCIM 2.0 provisioning. When enabled with a base URL, the platform
+   * fans provisioning out to this app's own user table (joiner create / leaver deactivate). The bearer
+   * token is NOT stored here — it's a config/secret (`SCIM_TOKEN_<SLUG>`, default `SCIM_TOKEN`; T33).
+   * Blank/false → the app is Authentik-group-only (no SCIM, no regression).
+   */
+  @Column({ name: 'scim_enabled', type: 'boolean', default: false })
+  scimEnabled!: boolean;
+
+  /** The app's SCIM 2.0 service base (e.g. `https://app/scim/v2`); null = not SCIM-provisioned. */
+  @Column({ name: 'scim_base_url', type: 'varchar', length: 300, nullable: true })
+  scimBaseUrl!: string | null;
+
   @OneToMany(() => Role, (role) => role.application)
   roles!: Relation<Role[]>;
 

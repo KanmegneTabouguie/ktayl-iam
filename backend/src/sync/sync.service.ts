@@ -9,6 +9,7 @@ import { Role } from '../catalog/entities/role.entity.js';
 import { AuditService } from '../catalog/audit.service.js';
 import { AuthentikClient } from '../directory/authentik.client.js';
 import { ConditionalAccessService } from '../conditional-access/conditional-access.service.js';
+import { ScimService } from '../scim/scim.service.js';
 import { computeDrift } from './reconcile-diff.js';
 
 export interface ReconcileReport {
@@ -42,6 +43,7 @@ export class SyncService {
     private readonly audit: AuditService,
     config: ConfigService,
     private readonly conditionalAccess: ConditionalAccessService,
+    private readonly scim: ScimService,
   ) {
     this.exclusiveGroups = new Set(config.get<AppConfig['sync']>('sync')!.exclusiveGroups);
   }
@@ -51,6 +53,8 @@ export class SyncService {
     const role = assignment.role ?? (await this.roles.findOneByOrFail({ id: assignment.roleId }));
     if (!this.ak.configured) {
       await this.markPending(assignment, 'Authentik API not configured — left pending for reconcile');
+      // SCIM is independent of Authentik — fan out regardless (ADR-023).
+      await this.scimProvisionBestEffort(assignment);
       return;
     }
     try {
@@ -68,6 +72,8 @@ export class SyncService {
       } catch (e) {
         this.log.warn(`conditional-access bind-at-provision for app ${role.applicationId} failed (non-fatal): ${String(e)}`);
       }
+      // IGA-04/S057 — SCIM joiner fan-out (alongside the group grant; fail-safe, reconcile heals — SEC-SC2).
+      await this.scimProvisionBestEffort(assignment);
     } catch (e) {
       await this.markPending(assignment, String(e));
       await this.audit.record({ actor: 'system', action: 'assignment.sync_failed', entityType: 'assignment', entityId: assignment.id, detail: {
@@ -82,12 +88,29 @@ export class SyncService {
   /** AC-3: remove the membership for a revoked assignment (idempotent). */
   async revoke(assignment: Assignment): Promise<void> {
     const role = assignment.role ?? (await this.roles.findOneByOrFail({ id: assignment.roleId }));
-    if (!this.ak.configured) return;
-    await this.ak.removeUserFromGroup(assignment.userId, role.authentikGroupRef);
-    await this.audit.record({ actor: 'system', action: 'assignment.unsynced', entityType: 'assignment', entityId: assignment.id, detail: {
-      user: assignment.userId,
-      group: role.authentikGroupRef,
-    } });
+    if (this.ak.configured) {
+      await this.ak.removeUserFromGroup(assignment.userId, role.authentikGroupRef);
+      await this.audit.record({ actor: 'system', action: 'assignment.unsynced', entityType: 'assignment', entityId: assignment.id, detail: {
+        user: assignment.userId,
+        group: role.authentikGroupRef,
+      } });
+    }
+    // IGA-04/S058 — SCIM leaver fan-out, independent of Authentik: when this revoke removes the user's
+    // LAST active access to the app, deactivate the remote account (fail-safe; the reconcile heals — ADR-023).
+    try {
+      await this.scim.deprovisionForAssignment(assignment);
+    } catch (e) {
+      this.log.warn(`SCIM deprovision fan-out for assignment ${assignment.id} failed (non-fatal): ${String(e)}`);
+    }
+  }
+
+  /** IGA-04 — SCIM joiner fan-out, guarded so a SCIM fault never undoes a group grant (ADR-023, SEC-SC2). */
+  private async scimProvisionBestEffort(assignment: Assignment): Promise<void> {
+    try {
+      await this.scim.provisionForAssignment(assignment);
+    } catch (e) {
+      this.log.warn(`SCIM provision fan-out for assignment ${assignment.id} failed (non-fatal): ${String(e)}`);
+    }
   }
 
   private async markSynced(a: Assignment): Promise<void> {

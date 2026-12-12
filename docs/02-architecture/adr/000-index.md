@@ -914,3 +914,41 @@ manual on-demand campaigns as the core (the requirement is automatic + annual); 
 (the mover lifecycle already handles role changes); silently keeping non-reviewed access (fail-open — rejected
 for fail-safe auto-revoke). Interval/grace are config, not hardcoded. **Open at build:** reviewer = role owner
 vs manager; auto-revoke vs flag-then-escalate.
+
+## ADR-023 — SCIM provisioning: ktayl-iam is the outbound SCIM 2.0 client {#adr-023}
+**Status: Proposed** (2026-12-11, epic IGA-04). From the IAM reference-model gap analysis (Workflow 1 step 4 / app provisioning).
+
+**Context.** Governed access reaches Authentik (a group membership enforces SSO/login — IGA-01) but stops
+there. A business app with its **own user table** (a CRM, a claims tool, a BI seat) never learns a joiner
+arrived or a leaver left — the last mile is **manual**, producing the classic **orphan-account** (leaver still
+live on the app) and slow-joiner findings (DORA / ISO-27001 A.5.18 / Solvency-II). The apps in scope speak
+**SCIM 2.0**, the industry provisioning standard.
+
+**Decision.** Close the last mile with **outbound SCIM 2.0**, where **ktayl-iam is the SCIM *client*** (it
+pushes). An `application` is **opt-in SCIM-enabled** by a base URL + a secret bearer token
+(`SCIM_<SLUG>_TOKEN`, Vault→ESO in prod — **not** a DB column, SEC-SC3). A **`scim_link`** per (app, user)
+holds the remote external id + status, making pushes **idempotent** and reconcile possible. Provisioning is
+**membership-driven**: a user's **first** active assignment to any role of a SCIM app (count 0 → ≥1) **creates**
+(or reactivates) the remote account; losing the **last** access (count → 0, via revoke / recertification
+auto-revoke / leaver) **deactivates** it (`active:false`, never a hard delete). The fan-out runs **alongside**
+the existing Authentik-group provisioning on the same `provision`/`revoke` seams, is **non-fatal / fail-safe**
+(a failed push flags the link `error` and keeps the governed grant — the reconcile re-applies it, reusing the
+`AuthentikClient.configured` + `markPending` discipline), and the **ADR-014 reconcile sweep** heals out-of-band
+drift (expected active set vs remote `GET /Users`) + alerts.
+
+**Consequences.** A demonstrable, standards-based deprovisioning control that **closes the orphan-account
+finding**, built entirely on existing building blocks (the provision/revoke hooks, the reconcile sweep, the
+config-gated fail-safe, the audit) — SCIM 2.0 is just HTTP+JSON, so `ScimClient` mirrors `AuthentikClient` (no
+new stack). It is **live-verifiable against a mock SCIM 2.0 server** even with the cluster down (the standard
+makes the mock faithful). Cost: two `application` columns + a `scim_link` entity + a client + a fan-out hooked
+into provision/revoke + a reconcile branch + an admin UI. New threats T31–T35 (orphan, destructive-failure,
+token leak, out-of-band account, duplicate) are security-gate blockers. Path B → full L0–L4 + the live QA gate.
+Elaborated into a document-first BMAD set: [PRD](../../01-product/iga-04-scim-prd.md) ·
+[Architecture](../iga-04-scim-architecture.md) · [Sprint plan](../../05-delivery/iga-04-scim-sprint-plan.md).
+Stories **S055–S060**. *Rejected:* **Authentik's own SCIM providers** (orchestrating Authentik to push) — it
+depends on the Authentik API token and moves provisioning logic, state and evidence **out** of the governed
+platform (the IGA brain should own the fan-out; it also keeps the feature demonstrable with the local Authentik
+token blank); a **SCIM server** (inbound into ktayl-iam — the SoR is ERPNext HR via ADR-012/014, not an inbound
+feed); **hard-delete** on leaver (rejected for auditable `active:false`). Base URL per app is DB; the token is
+config/secret. **Open at build:** the remote `userName` key (matricule vs UPN/email); deactivate vs DELETE for
+apps that only support DELETE; the first demo target app.
