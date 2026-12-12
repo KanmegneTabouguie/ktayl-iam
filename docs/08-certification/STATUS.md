@@ -40,7 +40,7 @@ non-acquise → bloc raté).
 | C2.1.1 Env. déploiement/test + perf/qualité | | [ci-cd-protocol](./bloc-2/ci-cd-protocol.md) | #8 | ✅ |
 | C2.1.2 Intégration continue | | [ci-cd-protocol](./bloc-2/ci-cd-protocol.md) | #8 | ✅ |
 | C2.2.1 Prototype (ergonomie, sécurité) | ⛔ | [conception-prototype](./bloc-2/conception-prototype.md) | #9 | ✅ |
-| C2.2.2 Tests unitaires | ⛔ | [tests-unitaires](./bloc-2/tests-unitaires.md) — **354 tests, 82,2 % lignes** (backend) | #10 | ✅ |
+| C2.2.2 Tests unitaires | ⛔ | [tests-unitaires](./bloc-2/tests-unitaires.md) — **L1 354 tests / 82,2 % lignes** + **L2 intégration** (Postgres réel via testcontainers, en CI) | #10 | ✅ |
 | C2.2.3 Dev sécurisé (OWASP) | ⛔ | [owasp-top10](./bloc-2/owasp-top10.md) | #11 | ✅ |
 | C2.2.3 Accessibilité (RGAA) | ⛔ | [accessibilite-rgaa](./bloc-2/accessibilite-rgaa.md) | #12 | ✅ |
 | C2.2.4 Déploiement progressif + historique versions | | [versioning](./bloc-2/versioning.md) | #13 | ✅ |
