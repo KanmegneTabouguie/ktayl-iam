@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.14](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.13...ktayl-iam-v0.1.14) (2026-12-12)
+
+
+### Features
+
+* **frontend:** expose role code + scope — create scoped roles in /admin, search & request by code in /me/request ([#150](https://github.com/KanmegneTabouguie/ktayl-iam/issues/150)) ([da25d4c](https://github.com/KanmegneTabouguie/ktayl-iam/commit/da25d4ca23e2de8dbeb9d936714662d477a2bd1e))
+
 ## [0.1.13](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.12...ktayl-iam-v0.1.13) (2026-12-12)
 
 
