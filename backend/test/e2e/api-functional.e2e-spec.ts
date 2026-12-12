@@ -132,6 +132,15 @@ describe('L4 functional — endpoint families (status + shape + data)', () => {
     expect(live.headers['deprecation']).toBeUndefined();
   });
 
+  it('output security headers: nosniff, X-Frame-Options DENY, CSP default-src none, no X-Powered-By', async () => {
+    const res = await admin('/api/applications').expect(200);
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(res.headers['content-type']).toContain('application/json'); // forced JSON content type
+    expect(res.headers['x-powered-by']).toBeUndefined(); // no framework fingerprinting
+  });
+
   it('error contracts: 400 on a bad body, 400 on a malformed id, 404 on an unknown id', async () => {
     await postAdmin('/api/applications', { name: 'x' }).expect(400); // missing tier + ref
     await admin('/api/applications/not-a-uuid').expect(400); // ParseUUIDPipe

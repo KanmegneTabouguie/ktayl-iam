@@ -11,6 +11,7 @@ import type { AppConfig } from './config/configuration.js';
 import { AppModule } from './app.module.js';
 import { buildOpenApiDocument } from './openapi.js';
 import { AllExceptionsFilter } from './common/http-exception.filter.js';
+import { helmetOptions } from './common/security-headers.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -29,7 +30,7 @@ async function bootstrap() {
   );
   // Standardise every error body to { error: { code, message, details } }.
   app.useGlobalFilters(new AllExceptionsFilter());
-  app.use(helmet());
+  app.use(helmet(helmetOptions));
 
   // OpenAPI (SA artefact #8): Swagger UI at /api/docs + the spec JSON at /api/docs-json. Served as
   // middleware by SwaggerModule (outside the global guard pipeline) so the schema is browsable.
