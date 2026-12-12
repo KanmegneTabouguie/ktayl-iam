@@ -1,6 +1,6 @@
 "use client";
 
-/* IGA-07 / S036 — self-service Privileged Access (PIM / JIT). Eligible roles → activate for a bounded
+/* IGA-07 / S036 - self-service Privileged Access (PIM / JIT). Eligible roles → activate for a bounded
    window → active windows with remaining time → deactivate. Pending-gate activations are surfaced. */
 
 import { useCallback, useEffect, useState } from "react";
@@ -56,7 +56,7 @@ export default function PrivilegedAccessPage() {
         method: "POST",
         body: JSON.stringify({ roleId, reason, hours }),
       });
-      toast.success(r.status === "pending" ? "Activation requested — awaiting approval / MFA" : "Activated");
+      toast.success(r.status === "pending" ? "Activation requested - awaiting approval / MFA" : "Activated");
       await load();
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : String(e));

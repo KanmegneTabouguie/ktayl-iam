@@ -1,6 +1,6 @@
 "use client";
 
-/* Service accounts console (IGA-06) — the lifecycle redesign. Request → four-eyes (Security + owner,
+/* Service accounts console (IGA-06) - the lifecycle redesign. Request → four-eyes (Security + owner,
    by NAME) → provision → recertify, shown as journeys with state. shadcn/ui + the shared app shell,
    people resolved to name·matricule, states + toasts + confirm dialogs. */
 
@@ -168,7 +168,7 @@ export default function ServiceAccountsPage() {
     <AppShell title="Service accounts" actions={can("service_accounts:manage") ? <NewRequestDialog onDone={reload} /> : null}>
       <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
         Governed non-human identities. A request is <strong>dual-approved</strong> (a Security approver and the
-        owner — four-eyes, no self-approval) before it is provisioned to Authentik and its credential minted
+        owner - four-eyes, no self-approval) before it is provisioned to Authentik and its credential minted
         into Vault. Owners recertify them periodically.
       </p>
 
@@ -196,7 +196,7 @@ export default function ServiceAccountsPage() {
             <TabsTrigger value="due">Due for recert ({due.length})</TabsTrigger>
           </TabsList>
 
-          {/* Pending requests — the lifecycle cards */}
+          {/* Pending requests - the lifecycle cards */}
           <TabsContent value="pending" className="space-y-4 pt-4">
             {pending.length === 0 ? (
               <EmptyState icon={ShieldCheck} line="No requests awaiting a decision." />
@@ -220,7 +220,7 @@ export default function ServiceAccountsPage() {
                     </div>
 
                     <p className="mb-4 text-sm text-muted-foreground">
-                      “{r.justification}” — by{" "}
+                      &quot;{r.justification}&quot; - by{" "}
                       <PersonLabel matricule={r.requesterId} name={nameOf(r.requesterId)} />
                     </p>
 
@@ -347,7 +347,7 @@ export default function ServiceAccountsPage() {
           {/* Due for recert */}
           <TabsContent value="due" className="pt-4">
             {due.length === 0 ? (
-              <EmptyState icon={RefreshCcw} line="Nothing due for recertification. 🎉" />
+              <EmptyState icon={RefreshCcw} line="Nothing due for recertification." />
             ) : (
               <Card className="p-4 text-sm">
                 {due.length} active account(s) need re-attestation (never attested or &gt; 90 days). Recertify
@@ -490,7 +490,7 @@ function AccountMenu({
       <Dialog open={confirmProvision} onOpenChange={setConfirmProvision}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Provision “{account.name}”?</DialogTitle>
+            <DialogTitle>Provision &quot;{account.name}&quot;?</DialogTitle>
             <DialogDescription>
               This creates/updates the Authentik service account, adds it to {account.groupRefs.join(", ")},
               mints its token, and (if configured) writes it to Vault. The account becomes active.

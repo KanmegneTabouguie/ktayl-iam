@@ -12,9 +12,9 @@ import { WorkloadAdminPanel } from "@/components/workload-admin-panel";
 import type { AccessRequest } from "@/hooks/use-access-data";
 
 /**
- * The a11y gate (RGAA / BC02) — axe structural checks on the custom UI building blocks (roles,
+ * The a11y gate (RGAA / BC02) - axe structural checks on the custom UI building blocks (roles,
  * accessible names, aria correctness). Pure components only, so no app-boot/auth is needed. Colour
- * contrast is verified separately (tokens tuned for AA) — axe cannot compute it in jsdom.
+ * contrast is verified separately (tokens tuned for AA) - axe cannot compute it in jsdom.
  */
 
 const STEPS = [
@@ -35,7 +35,7 @@ const REQ: AccessRequest = {
   role: { name: "Viewer", application: { name: "Grafana" } },
 };
 
-describe("a11y (axe) — custom components have no violations", () => {
+describe("a11y (axe) - custom components have no violations", () => {
   it("PersonLabel (name · matricule)", async () => {
     const { container } = render(<PersonLabel matricule="100001" name="Sophie K." />);
     expect(await axe(container)).toHaveNoViolations();
@@ -56,25 +56,25 @@ describe("a11y (axe) — custom components have no violations", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("RequestCard — read-only", async () => {
+  it("RequestCard - read-only", async () => {
     const { container } = render(<RequestCard req={REQ} me="100099" nameOf={() => "Name"} />);
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("RequestCard — admin per-leg override", async () => {
+  it("RequestCard - admin per-leg override", async () => {
     const { container } = render(
       <RequestCard req={REQ} me="100099" nameOf={() => "Name"} onLegDecide={() => {}} />,
     );
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("PimPanel (eligible + active + pending) — S036", async () => {
+  it("PimPanel (eligible + active + pending) - S036", async () => {
     const { container } = render(
       <PimPanel
-        eligible={[{ roleId: "r1", role: "Platform — admin", maxHours: 8, requiresApproval: true, requiresMfa: false }]}
+        eligible={[{ roleId: "r1", role: "Platform - admin", maxHours: 8, requiresApproval: true, requiresMfa: false }]}
         activations={[
-          { id: "a1", status: "active", role: "Platform — admin", reason: "prod hotfix", expiresAt: null, remainingSeconds: 3600 },
-          { id: "a2", status: "pending", role: "Vault — admin", reason: "rotate", expiresAt: null, remainingSeconds: null },
+          { id: "a1", status: "active", role: "Platform - admin", reason: "prod hotfix", expiresAt: null, remainingSeconds: 3600 },
+          { id: "a2", status: "pending", role: "Vault - admin", reason: "rotate", expiresAt: null, remainingSeconds: null },
         ]}
         onActivate={() => {}}
         onDeactivate={() => {}}
@@ -83,7 +83,7 @@ describe("a11y (axe) — custom components have no violations", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("SodPanel (violations + rules + create form) — S049", async () => {
+  it("SodPanel (violations + rules + create form) - S049", async () => {
     const { container } = render(
       <SodPanel
         rules={[
@@ -107,7 +107,7 @@ describe("a11y (axe) — custom components have no violations", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("RecertPanel (reviewer queue) — S054", async () => {
+  it("RecertPanel (reviewer queue) - S054", async () => {
     const { container } = render(
       <RecertPanel
         items={[{ id: "rc1", user: "900009", role: "Finance / approve-payment", dueAt: new Date().toISOString() }]}
@@ -119,7 +119,7 @@ describe("a11y (axe) — custom components have no violations", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("ScimAdminPanel (connectors + provisioning status) — S060", async () => {
+  it("ScimAdminPanel (connectors + provisioning status) - S060", async () => {
     const { container } = render(
       <ScimAdminPanel
         apps={[
@@ -136,7 +136,7 @@ describe("a11y (axe) — custom components have no violations", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("WorkloadAdminPanel (agent authz + evidence) — S065", async () => {
+  it("WorkloadAdminPanel (agent authz + evidence) - S065", async () => {
     const { container } = render(
       <WorkloadAdminPanel
         accounts={[

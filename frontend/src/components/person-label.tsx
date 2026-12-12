@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Renders a person as **name · matricule** (both kept — the name is the human, the matricule is the key).
+ * Renders a person as **name · matricule** (both kept - the name is the human, the matricule is the key).
  * `name` comes resolved from the directory (`useDirectory`); when unknown, shows the matricule alone.
  */
 export function PersonLabel({
@@ -13,7 +13,7 @@ export function PersonLabel({
   name?: string;
   className?: string;
 }) {
-  if (!matricule) return <span className="text-muted-foreground">—</span>;
+  if (!matricule) return <span className="text-muted-foreground">-</span>;
   return (
     <span className={cn("inline-flex items-baseline gap-1.5", className)}>
       {name ? (

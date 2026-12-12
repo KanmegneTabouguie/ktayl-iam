@@ -1,6 +1,6 @@
 "use client";
 
-/* IGA-03 / S054 — the reviewer's access recertification queue. Pending items (who holds what, due) →
+/* IGA-03 / S054 - the reviewer's access recertification queue. Pending items (who holds what, due) →
    Certify (still needed, resets the yearly clock) or Revoke (no longer needed, removes the access). */
 
 import { useCallback, useEffect, useState } from "react";

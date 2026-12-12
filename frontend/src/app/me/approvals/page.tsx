@@ -1,6 +1,6 @@
 "use client";
 
-/* My approvals — the four-eyes inbox: requests with a leg assigned to me (manager or role owner).
+/* My approvals - the four-eyes inbox: requests with a leg assigned to me (manager or role owner).
    I decide MY leg; the server knows the approver is me (no override in the human flow). */
 
 import { CheckSquare } from "lucide-react";
@@ -39,7 +39,7 @@ export default function MyApprovalsPage() {
   return (
     <AppShell title="My approvals">
       <p className="mb-5 text-sm text-muted-foreground">
-        Requests waiting for your decision (four-eyes). You decide the leg assigned to you — you cannot
+        Requests waiting for your decision (four-eyes). You decide the leg assigned to you - you cannot
         approve your own request.
       </p>
       {error && (
@@ -50,7 +50,7 @@ export default function MyApprovalsPage() {
       ) : mine.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-12 text-center">
           <CheckSquare className="size-7 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Nothing awaiting your approval. 🎉</p>
+          <p className="text-sm text-muted-foreground">Nothing awaiting your approval.</p>
         </div>
       ) : (
         <div className="space-y-4">

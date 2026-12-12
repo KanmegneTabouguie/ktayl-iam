@@ -10,7 +10,7 @@ export interface DirUser {
 
 /**
  * The Authentik directory keyed by matricule (= username), for resolving matricule → name across the UI
- * (we keep BOTH — the matricule is the key, the name is the human). Tolerant: if the endpoint is
+ * (we keep BOTH - the matricule is the key, the name is the human). Tolerant: if the endpoint is
  * unavailable the map is empty and `<PersonLabel>` falls back to the matricule only.
  */
 export function useDirectory(): Map<string, DirUser> {

@@ -107,7 +107,7 @@ function Centered({ children }: { children: ReactNode }) {
 }
 
 /**
- * The persistent app shell — a role-aware sidebar + topbar wrapping every authed page. Handles the
+ * The persistent app shell - a role-aware sidebar + topbar wrapping every authed page. Handles the
  * loading, signed-out and no-access states so pages don't re-implement them. Nav items are gated by
  * CAPABILITY (not raw isAdmin), so the ADMIN group adapts to the persona (no dead links / 403s).
  */
@@ -238,7 +238,7 @@ export function AppShell({
                   onSelect={() => {
                     void fetch("/api/auth/logout", { method: "POST", credentials: "include" }).finally(
                       () => {
-                        // Full reload (not a client nav) after sign-out — resets all session-derived state.
+                        // Full reload (not a client nav) after sign-out - resets all session-derived state.
                         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
                         window.location.href = "/";
                       },

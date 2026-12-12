@@ -1,7 +1,7 @@
 import type { Me } from "@/hooks/use-me";
 
 /**
- * Console capability flags — the permission strings the UI gates on (see
+ * Console capability flags - the permission strings the UI gates on (see
  * docs/operation-authorization-model.md). The UI checks a CAPABILITY, never a raw `isAdmin`, so a future
  * `IT Operator` split is a config change here, not a refactor across components.
  */
@@ -28,7 +28,7 @@ const EMPLOYEE: Capability[] = [
   "audit:read:self",
 ];
 
-/** Admin = every capability. (An `IT Operator` role would be ALL minus `governance:edit` — reserved, not active.) */
+/** Admin = every capability. (An `IT Operator` role would be ALL minus `governance:edit` - reserved, not active.) */
 const ADMIN: Capability[] = [
   ...EMPLOYEE,
   "requests:reassign",

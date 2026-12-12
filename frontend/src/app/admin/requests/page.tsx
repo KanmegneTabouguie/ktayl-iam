@@ -1,7 +1,7 @@
 "use client";
 
-/* Access requests — the admin workflow console. All requests + their four-eyes state; unblock a stuck
-   leg via the audited admin override (act as the assigned approver — a dedicated reassign endpoint is a
+/* Access requests - the admin workflow console. All requests + their four-eyes state; unblock a stuck
+   leg via the audited admin override (act as the assigned approver - a dedicated reassign endpoint is a
    backend follow-up); trigger a reconcile; export the audit (Audit log page). */
 
 import { RefreshCcw } from "lucide-react";
@@ -58,7 +58,7 @@ export default function AdminRequestsPage() {
     try {
       const rep = await api<{ driftCount?: number }>("/sync/reconcile", { method: "POST" });
       toast.success(
-        `Reconcile complete${rep?.driftCount != null ? ` — ${rep.driftCount} drift(s) healed` : ""}`,
+        `Reconcile complete${rep?.driftCount != null ? ` - ${rep.driftCount} drift(s) healed` : ""}`,
       );
       await reload();
     } catch (e) {
@@ -95,7 +95,7 @@ export default function AdminRequestsPage() {
     >
       <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
         All access requests + their four-eyes state. Unblock a stuck leg with the admin override
-        (approve/deny acting as the assigned approver) — every action is audited.
+        (approve/deny acting as the assigned approver) - every action is audited.
       </p>
 
       {error && (

@@ -1,6 +1,6 @@
 "use client";
 
-/* IGA-09 / S065 — the admin workload-authz panel (pure/presentational, axe-testable). Per service account:
+/* IGA-09 / S065 - the admin workload-authz panel (pure/presentational, axe-testable). Per service account:
    its least-privilege scopes + purpose (editable), a mint/rotate-credential action (secret shown once), and
    the agent-action evidence (workload token/action/denied audit events). */
 
@@ -62,7 +62,7 @@ function AccountCard({
       </div>
       <div className="space-y-1">
         <Label htmlFor={`scopes-${account.id}`} className="text-xs text-muted-foreground">
-          Scopes (space-separated, least-privilege) — e.g. contracts:read
+          Scopes (space-separated, least-privilege) - e.g. contracts:read
         </Label>
         <Input
           id={`scopes-${account.id}`}
@@ -73,7 +73,7 @@ function AccountCard({
       </div>
       <div className="space-y-1">
         <Label htmlFor={`purpose-${account.id}`} className="text-xs text-muted-foreground">
-          Purpose (what the agent is for — reviewed at recertification)
+          Purpose (what the agent is for - reviewed at recertification)
         </Label>
         <Input
           id={`purpose-${account.id}`}

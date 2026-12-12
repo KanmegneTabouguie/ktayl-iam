@@ -1,4 +1,4 @@
-/* ktayl Access Governance — landing page. Static server component; the only action is
+/* ktayl Access Governance - landing page. Static server component; the only action is
    "Sign in" → the backend OIDC entry (/api/auth/login), which redirects to Authentik. */
 
 const NAVY = "#00375A";
@@ -7,7 +7,7 @@ const ORANGE = "#E8690B";
 const features: { title: string; body: string }[] = [
   {
     title: "Per-application roles",
-    body: "Every app declares its roles. Grant a person exactly the role they need — nothing more.",
+    body: "Every app declares its roles. Grant a person exactly the role they need - nothing more.",
   },
   {
     title: "Dual approval (four-eyes)",
@@ -19,7 +19,7 @@ const features: { title: string; body: string }[] = [
   },
   {
     title: "Fully auditable",
-    body: "Who has what, who approved it, and when — an immutable trail for DORA / ISO-27001 access control.",
+    body: "Who has what, who approved it, and when - an immutable trail for DORA / ISO-27001 access control.",
   },
 ];
 
@@ -47,7 +47,7 @@ export default function Home() {
       <p style={{ margin: 0, maxWidth: 640, fontSize: 18, lineHeight: 1.5, color: "#3b4a55" }}>
         The ktayl-solution platform for managing <strong>who can do what</strong> across every
         application. Request a role, get it double-validated, and it&apos;s provisioned into
-        Authentik — governed, least-privilege, and auditable.
+        Authentik - governed, least-privilege, and auditable.
       </p>
 
       <a
@@ -67,11 +67,11 @@ export default function Home() {
           boxShadow: "0 6px 18px rgba(232,105,11,0.28)",
         }}
       >
-        Sign in with Authentik →
+        Sign in with Authentik
       </a>
       <p style={{ marginTop: 10, fontSize: 13, color: "#7a8894" }}>
         Any employee can sign in to request access &amp; approve what&apos;s assigned to them. Already signed in?{" "}
-        <a href="/me" style={{ color: ORANGE, fontWeight: 600 }}>Open your console →</a>
+        <a href="/me" style={{ color: ORANGE, fontWeight: 600 }}>Open your console</a>
       </p>
 
       <section

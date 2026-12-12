@@ -1,6 +1,6 @@
 "use client";
 
-/* ADR-017 — My Access: the signed-in user's COMPLETE access picture (governed grants + birthright/direct
+/* ADR-017 - My Access: the signed-in user's COMPLETE access picture (governed grants + birthright/direct
    Authentik groups), each row tagged by WHY they have it. Read-only; grants change only via request→four-eyes. */
 
 import { useEffect, useState } from "react";
@@ -120,7 +120,7 @@ export default function MyAccessPage() {
                     </span>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {r.grantedAt ? new Date(r.grantedAt).toLocaleDateString() : "—"}
+                    {r.grantedAt ? new Date(r.grantedAt).toLocaleDateString() : "-"}
                   </TableCell>
                 </TableRow>
               ))}

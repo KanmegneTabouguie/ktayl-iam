@@ -1,6 +1,6 @@
 "use client";
 
-/* My requests — track the access I've requested (lifecycle + cancel a pending one). */
+/* My requests - track the access I've requested (lifecycle + cancel a pending one). */
 
 import Link from "next/link";
 import { FilePlus2, ListChecks } from "lucide-react";
@@ -24,7 +24,7 @@ export default function MyRequestsPage() {
 
   const mine = requests.filter((r) => r.requesterId === myName);
 
-  // ADR-017 — group a multi-role "demande" under its batch instance; standalone requests stay ungrouped.
+  // ADR-017 - group a multi-role "demande" under its batch instance; standalone requests stay ungrouped.
   const standalone = mine.filter((r) => !r.batchId);
   const batchMap = new Map<string, typeof mine>();
   for (const r of mine) {
@@ -43,7 +43,7 @@ export default function MyRequestsPage() {
     }
   };
 
-  // IGA-05 — request a four-eyes SoD exception for a grant held `sod_blocked`.
+  // IGA-05 - request a four-eyes SoD exception for a grant held `sod_blocked`.
   const requestException = async (id: string) => {
     try {
       const conflicts = await api<{ rule: { id: string } }[]>(`/requests/${id}/sod-conflicts`);
@@ -60,7 +60,7 @@ export default function MyRequestsPage() {
           body: JSON.stringify({ ruleId: c.rule.id, justification }),
         });
       }
-      toast.success("Exception requested — awaiting four-eyes approval");
+      toast.success("Exception requested - awaiting four-eyes approval");
       await reload();
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : String(e));
@@ -93,7 +93,7 @@ export default function MyRequestsPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          {/* ADR-017 — batch "demandes": one instance, N roles, each with its own four-eyes */}
+          {/* ADR-017 - batch "demandes": one instance, N roles, each with its own four-eyes */}
           {batches.map(([batchId, reqs]) => {
             const granted = reqs.filter((r) => r.status === "approved").length;
             const blocked = reqs.filter(

@@ -1,6 +1,6 @@
 "use client";
 
-/* IGA-04 / S060 — the admin SCIM panel (pure/presentational, axe-testable). Two sections: the per-app
+/* IGA-04 / S060 - the admin SCIM panel (pure/presentational, axe-testable). Two sections: the per-app
    connectors (enable + base URL; a badge shows whether a token is actually wired) and the provisioning
    status / evidence (every scim_link: who is provisioned where, with errors). A "Run reconcile" action. */
 
@@ -123,7 +123,7 @@ function LinksTable({ links, nameOf }: { links: ScimLinkView[]; nameOf?: (m?: st
               <PersonLabel matricule={l.user} name={nameOf?.(l.user)} />
             </TableCell>
             <TableCell>{statusBadge(l.status)}</TableCell>
-            <TableCell className="font-mono text-xs">{l.externalId ?? "—"}</TableCell>
+            <TableCell className="font-mono text-xs">{l.externalId ?? "-"}</TableCell>
             <TableCell className="max-w-xs truncate text-xs text-destructive">{l.lastError ?? ""}</TableCell>
           </TableRow>
         ))}

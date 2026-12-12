@@ -1,6 +1,6 @@
 "use client";
 
-/* Employee self-service — request one OR several roles (ADR-017 batch). Each role still gets its own
+/* Employee self-service - request one OR several roles (ADR-017 batch). Each role still gets its own
    four-eyes (manager + that role's owner), resolved server-side; a multi-role submission is grouped under
    one trackable batch instance. The requester is forced to self. */
 
@@ -183,7 +183,7 @@ export default function RequestAccessPage() {
               <span>
                 Each role is approved by <strong>both</strong> your <strong>manager</strong> and that{" "}
                 <strong>role&apos;s owner</strong> (four-eyes). A multi-role request is grouped under one
-                trackable instance — a role is granted as soon as its own two approvals clear. Track it under{" "}
+                trackable instance - a role is granted as soon as its own two approvals clear. Track it under{" "}
                 <strong>My requests</strong>.
               </span>
             </div>

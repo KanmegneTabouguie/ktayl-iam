@@ -11,7 +11,7 @@ const geistSans = Geist({
 export const metadata: Metadata = {
   title: "ktayl Access Governance",
   description:
-    "ktayl-solution Access Governance — per-application roles, dual-approval access requests, provisioned into Authentik. Auditable, least-privilege.",
+    "ktayl-solution Access Governance - per-application roles, dual-approval access requests, provisioned into Authentik. Auditable, least-privilege.",
   icons: { icon: "/favicon.svg" },
 };
 
