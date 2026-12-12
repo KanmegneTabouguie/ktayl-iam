@@ -1,0 +1,90 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import request from 'supertest';
+import { startIntegrationApp, stopIntegrationApp, type IntegrationApp } from '../integration/harness.js';
+
+/**
+ * L4 functional API tests — exercise request/response pairs, status codes and data accuracy across the main
+ * endpoint families via real HTTP (supertest, fakeAuth admin). Broadens the critical-path e2e to the CRUD
+ * surfaces. Each case maps to a cahier-de-recettes line (Bloc 2 / C2.3.1).
+ */
+describe('L4 functional — endpoint families (status + shape + data)', () => {
+  let ctx: IntegrationApp;
+  let http: ReturnType<typeof request>;
+  const admin = (url: string) => http.get(url).set('x-test-user', '900001');
+  const postAdmin = (url: string, body: unknown) =>
+    http.post(url).set('x-test-user', '900001').send(body as object);
+
+  beforeAll(async () => {
+    ctx = await startIntegrationApp({ fakeAuth: true });
+    http = request(ctx.app.getHttpServer());
+  });
+  afterAll(async () => stopIntegrationApp(ctx));
+
+  it('catalog CRUD: create app + role, then they appear in the collection GETs', async () => {
+    const app = await postAdmin('/api/applications', {
+      name: 'ZZ-Func-App',
+      tier: 'internal',
+      authentikAppRef: 'zz-func-app',
+    }).expect(201);
+    expect(app.body.id).toBeTruthy();
+    expect(app.body.name).toBe('ZZ-Func-App');
+
+    const role = await postAdmin(`/api/applications/${app.body.id}/roles`, {
+      name: 'Viewer',
+      owner: '900006',
+      authentikGroupRef: 'GRP_zz_func',
+    }).expect(201);
+
+    const list = await admin('/api/applications').expect(200);
+    expect(Array.isArray(list.body)).toBe(true);
+    expect(list.body.some((a: { id: string }) => a.id === app.body.id)).toBe(true);
+
+    const detail = await admin(`/api/applications/${app.body.id}`).expect(200);
+    expect(detail.body.name).toBe('ZZ-Func-App');
+
+    const roles = await admin(`/api/applications/${app.body.id}/roles`).expect(200);
+    expect(roles.body.some((r: { id: string }) => r.id === role.body.id)).toBe(true);
+  });
+
+  it('SoD rules: create a toxic pair, then it appears in the rule list', async () => {
+    const app = await postAdmin('/api/applications', {
+      name: 'ZZ-Func-SoD',
+      tier: 'internal',
+      authentikAppRef: 'zz-func-sod',
+    }).expect(201);
+    const a = await postAdmin(`/api/applications/${app.body.id}/roles`, {
+      name: 'Create',
+      owner: '900006',
+      authentikGroupRef: 'GRP_zz_func_a',
+    });
+    const b = await postAdmin(`/api/applications/${app.body.id}/roles`, {
+      name: 'Approve',
+      owner: '900006',
+      authentikGroupRef: 'GRP_zz_func_b',
+    });
+    await postAdmin('/api/sod/rules', {
+      roleAId: a.body.id,
+      roleBId: b.body.id,
+      severity: 'high',
+      rationale: 'functional test',
+    }).expect(201);
+
+    const rules = await admin('/api/sod/rules').expect(200);
+    const found = rules.body.some(
+      (r: { roleAId: string; roleBId: string }) =>
+        [r.roleAId, r.roleBId].includes(a.body.id) && [r.roleAId, r.roleBId].includes(b.body.id),
+    );
+    expect(found).toBe(true);
+  });
+
+  it('self-service: GET /recertifications/mine returns the reviewer queue (array)', async () => {
+    const res = await admin('/api/recertifications/mine').expect(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+
+  it('error contracts: 400 on a bad body, 400 on a malformed id, 404 on an unknown id', async () => {
+    await postAdmin('/api/applications', { name: 'x' }).expect(400); // missing tier + ref
+    await admin('/api/applications/not-a-uuid').expect(400); // ParseUUIDPipe
+    await admin('/api/applications/00000000-0000-0000-0000-000000000000').expect(404); // unknown
+  });
+});
