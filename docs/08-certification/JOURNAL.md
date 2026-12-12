@@ -237,3 +237,40 @@ validée) · `openapi.json` régénéré (endpoint `/roles` + DTO) drift-check p
 **Prochaine étape :** optionnel — exposer la recherche + la demande-par-code côté frontend (`/admin`,
 `/me/request`). Côté certification, inchangé : decks PowerPoint (Blocs 1 & 3) + captures vidéo Playwright +
 répétitions orales (+ démo live Bloc 3).
+
+---
+
+## 2026-12-12 (suite 2) — Nomenclature de rôles exposée au frontend + gestion du cycle de vie d'API
+
+**Fait :**
+- **Nomenclature multi-pays exposée dans la console** → PR **#150** → release **v0.1.14**. `/admin` : le
+  dialogue de création de rôle gagne un champ **Scope** (`global` | pays ISO-3166 / BU) et le tableau affiche
+  les colonnes **Code** + **Scope**. `/me/request` : nouveau panneau **« find a role by code / name »**
+  (`GET /roles?q=&scope=`, toutes apps, filtrable par pays) ; une demande mono-rôle choisie via la recherche
+  est déposée **par `roleCode`** (ADR-026), les choix via dropdown restent en `roleId`. Composants
+  `RoleSearch`/`RoleHitRow` extraits pour respecter le plancher de complexité clean-code.
+- **Revue « API Lifecycle Management »** : audit honnête des 7 étapes (plan/design/test/déploiement/sécurité/
+  évolution/retrait). **6 couvertes**, **1 écart réel** = retrait/dépréciation (0 `deprecated` dans l'OpenAPI,
+  0 header `Deprecation`/`Sunset`, aucune politique).
+- **Écart comblé** → PR **#152** → release **v0.1.15**. Décorateur réutilisable **`@Deprecated()`** (marque
+  l'opération `deprecated` dans l'OpenAPI + interceptor global qui pose les **headers RFC 8594**
+  `Deprecation`/`Sunset`/`Link`), politique **3-phases** (déprécié → fenêtre ≥ 6 mois → retrait), exemple
+  travaillé `GET /access/matrix` (vue cartésienne non bornée) déprécié vers les vues par-entité. Test **L4**
+  (200 + headers présents ; absents sur un endpoint vivant). Page **`api-lifecycle.md`** (les 7 étapes mappées
+  à l'outillage réel) + **ADR-027**.
+
+**Décisions clés :**
+- Le **drift-check OpenAPI committé** devient le garde-fou du cycle de vie : aucune évolution ni dépréciation
+  ni retrait d'API ne peut atterrir sur `main` sans mise à jour du contrat dans le même commit.
+- Dépréciation **proportionnée au contexte** : consommateur unique first-party → pas de versioning parallèle
+  (sur-ingénierie, ADR-025), mais une politique documentée + signalisation RFC 8594 démontrable (~40 lignes,
+  0 nouvelle dépendance) — exactement ce qu'un jury attend.
+- Frontend : la recherche pioche dans `GET /roles` (ouvert à tout utilisateur authentifié, read-only), pas
+  dans un endpoint admin → self-service cohérent.
+
+**État (après la session) :** 3 releases — **v0.1.13** (nomenclature backend) · **v0.1.14** (exposition
+frontend) · **v0.1.15** (cycle de vie d'API). Les **7 étapes du cycle de vie d'API sont désormais toutes
+outillées**. Tests : unit 358 · L2/L3/L4 verts.
+
+**Prochaine étape :** plus de dev en attente côté nomenclature/API. Certification inchangée : decks
+PowerPoint (Blocs 1 & 3) + captures vidéo Playwright + répétitions orales (+ démo live Bloc 3).
