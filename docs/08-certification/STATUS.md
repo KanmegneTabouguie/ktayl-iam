@@ -69,11 +69,15 @@ non-acquise → bloc raté).
 | C1.4.2 Coûts + budget prévisionnel | | [budget](./bloc-1/budget.md) | #58 | ✅ |
 | C1.5 Modélisation de l'architecture logicielle | | [architecture](./bloc-1/architecture.md) (C4 enrichi : ERPNext HR + n8n + Resend) | #59 | ✅ |
 | C1.6 Préconisation + argumentaire | ⛔ | [preconisation](./bloc-1/preconisation.md) | #60 | ✅ |
+| — Éco-conception / numérique responsable (transverse : adosse C1.3.2 ⛔ · C1.6 ⛔ · C1.5 · C1.2.1 + RGAA C2.2.3 ⛔) | | [eco-conception](./bloc-1/eco-conception.md) | — | ✅ |
 | — Deck + script oral 30' + répétition | | [script-oral](./bloc-1/script-oral.md) ✅ · deck `.pptx` **en pause** | #61 | 🟦 script fait, deck en attente |
 | — Dossier de cadrage (support écrit) | | `certificationdoc/Dossier-Bloc1-ktayl-iam.docx` | — | ✅ |
 
-**Éliminatoires 5/5 ✅** (C1.1.1, C1.2.2, C1.3.2, C1.4.1, C1.6). **Deck PowerPoint en pause** (choix
-propriétaire) → à assembler avec captures **vidéo Playwright** des workflows quand le dev sera complet.
+**Éliminatoires 5/5 ✅** (C1.1.1, C1.2.2, C1.3.2, C1.4.1, C1.6). **RSE logicielle** (éco-conception +
+volet social) consolidée dans [eco-conception](./bloc-1/eco-conception.md) — page transverse qui regroupe
+la preuve adossée aux compétences éliminatoires C1.3.2 / C1.6 / C2.2.3 (réponse orale nette). **Deck
+PowerPoint en pause** (choix propriétaire) → à assembler avec captures **vidéo Playwright** des workflows
+quand le dev sera complet.
 **Feature manquante repérée** : notification mail aux approbateurs → issues **#63** (MailerService Resend)
 + **#64** (notifier manager/role owner/demandeur) — pas Stalwart, on réutilise **Resend** (shared-infra).
 
