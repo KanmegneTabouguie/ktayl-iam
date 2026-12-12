@@ -46,6 +46,8 @@ function tierBadge(t: string) {
 interface Role {
   id: string;
   name: string;
+  code?: string | null;
+  scope?: string;
   owner?: string;
   authentikGroupRef?: string;
   description?: string | null;
@@ -106,6 +108,8 @@ export default function CatalogPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Role</TableHead>
+                      <TableHead>Code</TableHead>
+                      <TableHead>Scope</TableHead>
                       <TableHead>Owner</TableHead>
                       <TableHead>Authentik group</TableHead>
                     </TableRow>
@@ -114,6 +118,14 @@ export default function CatalogPage() {
                     {app.roles.map((r) => (
                       <TableRow key={r.id}>
                         <TableCell className="font-medium">{r.name}</TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {r.code ?? "—"}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="font-mono text-xs">
+                            {r.scope ?? "global"}
+                          </Badge>
+                        </TableCell>
                         <TableCell>
                           <PersonLabel matricule={r.owner ?? null} name={nameOf(r.owner)} />
                         </TableCell>
@@ -202,7 +214,7 @@ function NewApplication({ onDone }: { onDone: () => void }) {
 
 function NewRole({ appId, onDone }: { appId: string; onDone: () => void }) {
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ name: "", owner: "", authentikGroupRef: "", description: "" });
+  const [f, setF] = useState({ name: "", scope: "global", owner: "", authentikGroupRef: "", description: "" });
   const [busy, setBusy] = useState(false);
   const set = (k: string, v: string) => setF((p) => ({ ...p, [k]: v }));
   const submit = async () => {
@@ -210,11 +222,15 @@ function NewRole({ appId, onDone }: { appId: string; onDone: () => void }) {
     try {
       await api(`/applications/${appId}/roles`, {
         method: "POST",
-        body: JSON.stringify({ ...f, description: f.description || undefined }),
+        body: JSON.stringify({
+          ...f,
+          scope: (f.scope.trim() || "global").toLowerCase(),
+          description: f.description || undefined,
+        }),
       });
       toast.success(`Role ${f.name} added`);
       setOpen(false);
-      setF({ name: "", owner: "", authentikGroupRef: "", description: "" });
+      setF({ name: "", scope: "global", owner: "", authentikGroupRef: "", description: "" });
       onDone();
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : String(e));
@@ -236,6 +252,17 @@ function NewRole({ appId, onDone }: { appId: string; onDone: () => void }) {
         </DialogHeader>
         <div className="grid gap-3">
           <Field id="role-name" label="Name" value={f.name} onChange={(v) => set("name", v)} placeholder="Viewer" />
+          <Field
+            id="role-scope"
+            label="Scope (country/BU)"
+            value={f.scope}
+            onChange={(v) => set("scope", v)}
+            placeholder="global, fr, de…"
+          />
+          <p className="-mt-1.5 text-xs text-muted-foreground">
+            <code>global</code> or an ISO-3166 country / BU code. Sets the business code{" "}
+            <code className="font-mono">ktayl-&lt;scope&gt;-&lt;app&gt;-&lt;role&gt;</code>.
+          </p>
           <Field id="role-owner" label="Owner matricule" value={f.owner} onChange={(v) => set("owner", v)} placeholder="100002" />
           <Field id="role-group" label="Authentik group ref" value={f.authentikGroupRef} onChange={(v) => set("authentikGroupRef", v)} placeholder="ktayl-grafana-viewer" />
           <Field id="role-desc" label="Description (optional)" value={f.description} onChange={(v) => set("description", v)} placeholder="" />

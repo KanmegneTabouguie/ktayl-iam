@@ -27,6 +27,10 @@ export interface AccessRequest {
 export interface Role {
   id: string;
   name: string;
+  /** ADR-026 - unique business code `ktayl-<scope>-<app>-<role>` (null for not-yet-backfilled rows). */
+  code?: string | null;
+  /** ADR-026 - country/BU facet: `global` or an ISO-3166 country / BU code. */
+  scope?: string;
 }
 export interface Application {
   id: string;
