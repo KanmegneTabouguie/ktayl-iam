@@ -13,21 +13,21 @@ title: Estimation des coûts & budget
 
 | Hypothèse | Valeur |
 |---|---|
-| Charge totale (cf. [CDCF/charge](./cdcf-charge.md)) | **≈ 84 j/h** (v1 ≈ 40 j/h) |
+| Charge totale (cf. [CDCF/charge](./cdcf-charge.md)) | **≈ 96 j/h** (v1 ≈ 40 j/h) |
 | Taux journalier moyen (TJM) développeur expert | **500 €/j** (hypothèse de cadrage) |
 | Licences logicielles | **0 €** (NestJS, Next.js, PostgreSQL, Authentik = open-source) |
 | Infrastructure | **0 € nouveau** (self-hosted, rentre dans le quota — NFR COST-1) |
 
 ## 2. Budget prévisionnel (postes de coûts)
 
-| Poste | Détail | Coût (v1, 40 j/h) | Coût (complet, 84 j/h) |
+| Poste | Détail | Coût (v1, 40 j/h) | Coût (complet, 96 j/h) |
 |---|---|--:|--:|
-| **Développement** | charge × TJM | 20 000 € | 42 000 € |
+| **Développement** | charge × TJM | 20 000 € | 48 000 € |
 | **Licence utilisateur** | briques open-source | 0 € | 0 € |
 | **Infrastructure** | cluster self-hosted existant, quota ns | 0 € | 0 € |
 | **Intégrations** | Authentik / ERPNext (déjà en place) | 0 € | 0 € |
-| **Exploitation / maintenance** (an 1) | ~10 % du développement (MCO, cf. Bloc 4) | 2 000 € | 4 200 € |
-| **Total** | | **22 000 €** | **46 200 €** |
+| **Exploitation / maintenance** (an 1) | ~10 % du développement (MCO, cf. Bloc 4) | 2 000 € | 4 800 € |
+| **Total** | | **22 000 €** | **52 800 €** |
 
 ## 3. Comparaison avec l'alternative d'achat (SaaS)
 
@@ -59,10 +59,10 @@ développeur) :
 | **P2 — Conception** | architecture, ADR, modèle de données, prototype | ~1 mois | revue d'architecture |
 | **P3 — v1 (socle)** | F1–F4 : catalogue, four-eyes, provisioning, audit | ~2 mois | **v1 en dev** (Homer + 3 apps) |
 | **P4 — Durcissement & recette** | tests L0–L4, OWASP, RGAA, QA live | ~0,5 mois | **promotion en prod** |
-| **P5 — Itérations** | F5–F13 (JML, externes, PIM, SCIM…) | roadmap | livraisons incrémentales |
+| **P5 — Itérations** | F5–F16 (JML, externes, PIM, SCIM, accès conditionnel, authz workload…) | roadmap | livraisons incrémentales |
 
 > La v1 (P2–P4 ≈ 40 j/h) vise une **mise en production en ~3–4 mois** ; les extensions suivent en
-> itérations (le reste des ~84 j/h). Le pilotage détaillé du planning relève du Bloc 3.
+> itérations (le reste des ~96 j/h). Le pilotage détaillé du planning relève du Bloc 3.
 
 ## 6. Couverture de la compétence C1.4.2 (grille)
 
