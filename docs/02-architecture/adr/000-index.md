@@ -999,3 +999,28 @@ frontend is always version-locked to the backend).
 navigation links — the constraint is satisfied for our context. **Revisit trigger:** if the API gains a
 **third-party / partner consumer** that must evolve independently, add resource-body hypermedia (`_links`) +
 a media-type/profile — the pagination envelope already sets the pattern.
+
+## ADR-025 — API robustness: rate limiting, standardized errors, versioning strategy {#adr-025}
+**Status: Accepted** (2026-12-12). Closes the remaining REST best-practice gaps (security + error format + versioning).
+
+**Context.** A best-practices review flagged three gaps: no **rate limiting** (DDoS/abuse), a non-standardized
+**error body** (NestJS default `{statusCode,message,error}`), and no **API versioning**.
+
+**Decision.**
+- **Rate limiting (added).** `@nestjs/throttler` global `ThrottlerGuard` (APP_GUARD) — **120 req/min per IP**
+  by default; a tighter **30/min on `POST /oauth/token`** (client-credentials brute-force surface). Defence
+  in depth with the platform ingress/Cloudflare (which also rate-limits upstream).
+- **Standardized errors (added).** A global `AllExceptionsFilter` wraps **every** error as
+  `{ error: { code, message, details } }` — HTTP status codes stay semantic (400/401/403/404/409/422),
+  validation failures populate `details`, and non-HTTP errors are logged server-side + returned as a generic
+  500 (no internal leak). The frontend `api()` client reads the new shape (legacy-tolerant).
+- **Versioning (justified, not URL-versioned).** The API is **not** `/v1`-prefixed. Rationale (same as
+  ADR-024): the **only consumer is the first-party Next.js frontend**, same repo, deployed from the **same
+  artifact** → always version-locked; the **OpenAPI contract** (`/api/docs`, drift-checked) is the shared,
+  authoritative definition, and the `/api` prefix + `setGlobalPrefix` leave room to introduce `/api/v2`
+  trivially later. Parallel versions would add maintenance for **zero** current benefit.
+
+**Consequences.** The API now has abuse protection, a uniform machine-parseable error contract, and a
+documented versioning posture. **Revisit trigger** (versioning): the day a **third-party/partner** consumes
+the API and must evolve independently → add URL or header versioning (`app.enableVersioning`) — the global
+prefix already makes it a one-line change. Rate-limit thresholds are config-tunable if real traffic warrants.

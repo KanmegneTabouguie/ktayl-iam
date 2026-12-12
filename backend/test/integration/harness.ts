@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module.js';
+import { AllExceptionsFilter } from '../../src/common/http-exception.filter.js';
 
 /**
  * L2 integration harness — boots the REAL NestJS app against an ephemeral PostgreSQL (testcontainers).
@@ -53,6 +54,7 @@ export async function startIntegrationApp(opts: StartOptions = {}): Promise<Inte
   // (the contract suites hit @Public / workload-token endpoints, not session-guarded ones).
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalFilters(new AllExceptionsFilter()); // same standardized error body as prod (main.ts)
   await app.init(); // runs the migrations (migrationsRun: true)
   const ds = app.get(DataSource);
   return { app, ds, container };

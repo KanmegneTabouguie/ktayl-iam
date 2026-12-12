@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { loadConfig, validateEnv } from './config/configuration.js';
@@ -29,6 +31,9 @@ import { WorkloadModule } from './workload/workload.module.js';
       validate: validateEnv,
     }),
     ScheduleModule.forRoot(), // drives the S005 hourly reconcile cron
+    // Rate limiting (DDoS/abuse protection): 120 req/min per IP by default; tighter caps on the auth +
+    // token endpoints via @Throttle. Enforced globally by the ThrottlerGuard below.
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
     DatabaseModule,
     HealthModule,
     AuthModule,
@@ -47,6 +52,9 @@ import { WorkloadModule } from './workload/workload.module.js';
     WorkloadModule, // IGA-09/S062 — workload/AI-agent authz: scoped client-credentials token
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_GUARD, useClass: ThrottlerGuard }, // global rate limiting (runs before the auth guards)
+  ],
 })
 export class AppModule {}
