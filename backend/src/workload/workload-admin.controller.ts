@@ -1,7 +1,9 @@
 import { Body, Controller, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import { ApiCreatedResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { WorkloadService } from './workload.service.js';
 import { UpdateWorkloadPolicyDto } from './dto/update-workload-policy.dto.js';
+import { WorkloadCredentialDto } from './dto/workload-responses.dto.js';
 import type { AuthUser } from '../auth/oidc.strategy.js';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
 
@@ -14,6 +16,7 @@ function actorOf(req: Request): string {
  * client-credentials secret is a governance action (admin-only). The secret is returned ONCE here and never
  * stored in clear (scrypt hash only).
  */
+@ApiTags('workload')
 @AdminOnly()
 @Controller('service-accounts')
 export class WorkloadAdminController {
@@ -21,7 +24,8 @@ export class WorkloadAdminController {
 
   /** Mint (or rotate) the account's workload client credential — the secret is shown once. */
   @Post(':id/workload-credential')
-  mint(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  @ApiCreatedResponse({ type: WorkloadCredentialDto })
+  mint(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request): Promise<WorkloadCredentialDto> {
     return this.workload.mintCredential(id, actorOf(req));
   }
 
