@@ -27,6 +27,7 @@
 | [022](#adr-022) | **Access recertification = automatic, rolling annual review** (IGA-03): each active assignment carries a `last_certified_at` clock; a scheduled job opens a review item at the yearly anniversary routed to the **role owner** (certify resets the clock / revoke removes access), and **auto-revokes on non-response** past a grace window (fail-safe). Interval + grace are config; reuses the sweep + S005 revoke + audit | Proposed | SA/SEC |
 | [026](#adr-026) | **Role nomenclature = a multi-country `code` + `scope`, decoupled from the enforcement group**: every role gets a unique, human-readable business `code` `ktayl-<scope>-<app>-<role>` (scope = `global` \| ISO-3166 country \| BU) and a `scope` column, so the same platform scales internationally (country distinguished from role) and a role is searchable/requestable by **id OR code**; the Authentik `authentikGroupRef` (enforcement) is left untouched (no retro-rename) | **Accepted** | SA/TL |
 | [027](#adr-027) | **API lifecycle = an explicit deprecation/retirement policy + RFC 8594 signalling**: an endpoint is never removed abruptly — a `@Deprecated()` decorator flags it `deprecated` in the OpenAPI contract and emits `Deprecation`/`Sunset`/`Link` response headers (RFC 8594) while it keeps responding through a ≥6-month window; the committed-OpenAPI drift-check is the guardrail; worked example = `GET /access/matrix` → per-entity successors | **Accepted** | SA/TL |
+| [028](#adr-028) | **HR source of truth = Odoo (not ERPNext)**: the JML/manager authority moves ERPNext → **Odoo 17** (shared-infra). `HrClient` resolves the manager via **Odoo JSON-RPC** (`hr.employee.parent_id`, keyed on a matricule field, default `identification_id`) instead of ERPNext REST; the n8n writeback creates an Odoo `hr.employee` (idempotent on a custom `x_iam_collaborator_id`). Supersedes the ERPNext specifics of ADR-011/012/013 (the *worker-not-supplier* model + event seam are unchanged). Deployment target is the **shared-infra Docker Compose stack**, not k8s. | **Accepted** | SA/TL |
 | [017](#adr-017) | **Self-service "My Access" + batch access-requests with a trackable instance**: (A) `GET /access/me` (self-scoped) + a `/me/access` table showing the **complete** picture — governed grants (assignments) **merged with live Authentik groups** incl. the Workplace Users birthright, each row tagged by source; (B) a nullable **`batch_id` instance** groups N single-role requests into one "demande" — **each role keeps its own two-leg (manager + owner) four-eyes** — + a batch tracking view that shows per-role leg state so you see exactly **which role is blocked and on which leg**. Per-leg tracking + the stable request id already exist; this adds self-view + batch grouping. | **Accepted** | SA/SEC |
 
 ## ADR-001 — Authentik = IdP + enforcement; a custom platform = the governance layer {#adr-001}
@@ -1088,3 +1089,33 @@ coming at the transport layer, and the committed-OpenAPI drift-check guarantees 
 can't land silently. **Cost:** ~40 lines, 0 new dependency. **Revisit trigger:** a third-party consumer →
 pair this with URL/header versioning (ADR-025) so a breaking change ships as a new version rather than a
 sunset of the old shape.
+
+## ADR-028 — HR source of truth: Odoo (replaces ERPNext) {#adr-028}
+**Status: Accepted** (2026-12). The JML / manager-of-record authority moves from ERPNext to **Odoo 17**.
+
+**Context.** The platform migrated to the **shared-infra** stack (Docker Compose; dev Mac + Oracle VPS prod),
+and ERPNext/Frappe was replaced by **Odoo** as the enterprise HR/ERP (2026-12-11): Python + PostgreSQL, one
+container (~1 GB) reusing the shared Postgres, closer to the SAP/Dynamics shape. ktayl-IAM still needs HR as
+the **manager source of truth** (AC-2/AC-3) and as the downstream writeback target for external-collaborator
+workers (ADR-012/013) — but keyed on Odoo, not ERPNext. ktayl-IAM is a **tenant** of shared-infra; there is no
+k8s / minicloud-gitops / Gitea in this picture any more.
+
+**Decision.**
+- **`HrClient` → Odoo JSON-RPC.** The manager resolver calls Odoo's `/jsonrpc` (`common.authenticate` →
+  `object.execute_kw` `hr.employee.search_read`), reading **`parent_id`** (Manager) keyed on a matricule field
+  (`ODOO_EMPLOYEE_MATRICULE_FIELD`, default **`identification_id`** — Odoo has no `employee_number`). No new
+  dependency (built-in `fetch`). Config: `ODOO_URL` / `ODOO_DB` (`odoo`) / `ODOO_USERNAME` (`admin`) /
+  `ODOO_API_KEY`. Blank key → HR unavailable → fallback approver (AC-4, flagged) — unchanged behaviour.
+- **n8n writeback → Odoo `hr.employee`.** The onboarding workflow creates/updates an Odoo employee (JSON-RPC
+  `create`), idempotent on a custom **`x_iam_collaborator_id`** field (the ERPNext `custom_iam_collaborator_id`
+  equivalent); engagement + firm live in `job_title`; **no contract/payslip** → never payroll (the Odoo
+  equivalent of "no Salary Structure"). `hrWorkerRef` becomes `odoo-hr-employee-<id>`.
+- **Unchanged.** The *worker-not-supplier* workforce model (ADR-012), the event seam (IAM emits; n8n is the
+  only HR writer, ADR-009/013), the signed `hr.lifecycle` JML bus (NATS), and the manager-resolution contract
+  (`getManagerMatricule`, same interface) all stand. Only the HR *system* and its wire protocol change.
+
+**Consequences.** ERPNext references in code/env/workflow are retired (ERPNEXT_* → ODOO_*; REST → JSON-RPC).
+Tests remain **mocked** (CI never hits prod); the real Odoo binding is validated at **go-live on the VPS** via
+the L5 QA gate (fire one event → employee created + bound; resolve a known manager). **Odoo prereq:** the
+`x_iam_collaborator_id` custom field + a service-user API key. **Revisit:** if the matricule isn't carried in
+`identification_id`, set `ODOO_EMPLOYEE_MATRICULE_FIELD` (and the ref field) to the real fields.

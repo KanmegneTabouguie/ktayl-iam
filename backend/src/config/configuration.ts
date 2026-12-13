@@ -44,10 +44,13 @@ export interface AppConfig {
      * isolated. Blank → the Joiner skips setting the Authentik password (logs it).
      */
     authentikCredentialToken: string;
-    /** ERPNext HR (manager source of truth). Blank creds → HR unavailable → fallback approver. */
-    erpnextUrl: string;
-    erpnextApiKey: string;
-    erpnextApiSecret: string;
+    /** Odoo HR (manager source of truth, JSON-RPC). Blank creds → HR unavailable → fallback approver. */
+    odooUrl: string;
+    odooDb: string;
+    odooUsername: string;
+    odooApiKey: string;
+    /** `hr.employee` field holding the matricule (Odoo has no `employee_number`; default `identification_id`). */
+    odooMatriculeField: string;
     /** Matricule that approves when a manager can't be resolved from HR (AC-4, flagged). */
     fallbackApprover: string;
     /**
@@ -91,7 +94,7 @@ export interface AppConfig {
   };
   /** S015/S016 — HR Joiner/Mover/Leaver lifecycle intake + workspace provisioning. */
   lifecycle: {
-    /** NATS JetStream the ERPNext producer publishes signed J/M/L events to. Blank → consumer off. */
+    /** NATS JetStream the HR producer (Odoo/n8n) publishes signed J/M/L events to. Blank → consumer off. */
     natsUrl: string;
     natsStream: string; // HR_LIFECYCLE
     natsSubject: string; // hr.lifecycle.> (we filter joiner/mover/leaver)
@@ -112,7 +115,7 @@ export interface AppConfig {
      */
     defaultMailboxPassword: string;
   };
-  /** ADR-013 — the n8n integration seam (external-collaborator → ERPNext HR worker). */
+  /** ADR-013/028 — the n8n integration seam (external-collaborator → Odoo HR worker). */
   integration: {
     /**
      * Shared service key n8n presents as `X-IAM-Service-Key` to call the `hr-worker-ref` writeback
@@ -300,14 +303,23 @@ function loadOidc(e: Env): AppConfig['oidc'] {
   };
 }
 
+/** ADR-028 — Odoo HR connection (manager source of truth). Blank api-key → HR unavailable → fallback. */
+function loadOdoo(e: Env): Pick<AppConfig['directory'], 'odooUrl' | 'odooDb' | 'odooUsername' | 'odooApiKey' | 'odooMatriculeField'> {
+  return {
+    odooUrl: (e.ODOO_URL ?? '') as string,
+    odooDb: (e.ODOO_DB ?? 'odoo') as string,
+    odooUsername: (e.ODOO_USERNAME ?? 'admin') as string,
+    odooApiKey: (e.ODOO_API_KEY ?? '') as string,
+    odooMatriculeField: (e.ODOO_EMPLOYEE_MATRICULE_FIELD ?? 'identification_id') as string,
+  };
+}
+
 function loadDirectory(e: Env): AppConfig['directory'] {
   return {
     authentikApiUrl: (e.AUTHENTIK_API_URL ?? authentikApiFromIssuer(e.AUTHENTIK_ISSUER)) as string,
     authentikApiToken: (e.AUTHENTIK_API_TOKEN ?? '') as string,
     authentikCredentialToken: (e.AUTHENTIK_CREDENTIAL_TOKEN ?? '') as string,
-    erpnextUrl: (e.ERPNEXT_URL ?? '') as string,
-    erpnextApiKey: (e.ERPNEXT_API_KEY ?? '') as string,
-    erpnextApiSecret: (e.ERPNEXT_API_SECRET ?? '') as string,
+    ...loadOdoo(e),
     fallbackApprover: (e.FALLBACK_APPROVER ?? '') as string,
     securityApprover: (e.SECURITY_APPROVER ?? e.FALLBACK_APPROVER ?? '') as string,
   };

@@ -40,7 +40,7 @@ export class ManagerResolverService {
     }
 
     const reason = !this.hr.configured
-      ? 'HR (ERPNext) not configured — using fallback approver'
+      ? 'HR (Odoo) not configured — using fallback approver'
       : manager === matricule
         ? 'HR manager resolves to the requester — using fallback approver'
         : 'no manager found in HR for this matricule — using fallback approver';

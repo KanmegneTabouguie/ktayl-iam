@@ -4,19 +4,21 @@ import { HrClient } from './hr.client.js';
 function client(creds: boolean) {
   const config = {
     get: () => ({
-      erpnextUrl: 'https://erp.example',
-      erpnextApiKey: creds ? 'key' : '',
-      erpnextApiSecret: creds ? 'secret' : '',
+      odooUrl: 'https://erp.example',
+      odooDb: 'odoo',
+      odooUsername: 'admin',
+      odooApiKey: creds ? 'api-key' : '',
+      odooMatriculeField: 'identification_id',
     }),
   };
   return new HrClient(config as any);
 }
-const ok = (body: unknown) => ({ ok: true, json: async () => body });
+const ok = (result: unknown) => ({ ok: true, json: async () => ({ jsonrpc: '2.0', result }) });
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('HrClient', () => {
-  it('is not configured without API creds → returns null and makes no call', async () => {
+describe('HrClient (Odoo JSON-RPC)', () => {
+  it('is not configured without an API key → returns null and makes no call', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const c = client(false);
@@ -25,23 +27,32 @@ describe('HrClient', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('resolves the manager matricule via the reports_to chain', async () => {
+  it('resolves the manager matricule via parent_id (authenticate → emp → manager)', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(ok({ data: [{ name: 'HR-EMP-011', reports_to: 'HR-EMP-010' }] }))
-      .mockResolvedValueOnce(ok({ data: { employee_number: '900010' } }));
+      .mockResolvedValueOnce(ok(7)) // common.authenticate → uid
+      .mockResolvedValueOnce(ok([{ parent_id: [10, 'Boss'] }])) // hr.employee of 900011
+      .mockResolvedValueOnce(ok([{ identification_id: '900010' }])); // the manager (id=10)
     vi.stubGlobal('fetch', fetchMock);
     expect(await client(true).getManagerMatricule('900011')).toBe('900010');
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
-  it('returns null when the employee has no reports_to', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(ok({ data: [{ name: 'HR-EMP-011', reports_to: null }] })));
+  it('returns null when the employee has no manager (parent_id false)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(ok(7)).mockResolvedValueOnce(ok([{ parent_id: false }])));
     expect(await client(true).getManagerMatricule('900011')).toBeNull();
   });
 
-  it('returns null (graceful) when ERPNext errors', async () => {
+  it('returns null (graceful) when Odoo errors', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) }));
+    expect(await client(true).getManagerMatricule('900011')).toBeNull();
+  });
+
+  it('returns null (graceful) on an Odoo-level JSON-RPC error body', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ error: { data: { message: 'Access Denied' } } }) }),
+    );
     expect(await client(true).getManagerMatricule('900011')).toBeNull();
   });
 });
