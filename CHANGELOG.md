@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.20](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.19...ktayl-iam-v0.1.20) (2026-12-13)
+
+
+### Features
+
+* **deploy:** ak-shell OIDC onboarding script + go-live-ready STATUS/JOURNAL (Contabo) ([#174](https://github.com/KanmegneTabouguie/ktayl-iam/issues/174)) ([62aaf4a](https://github.com/KanmegneTabouguie/ktayl-iam/commit/62aaf4a0fd48ff4324f26b07a296c4d4000b4d06))
+
 ## [0.1.19](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.18...ktayl-iam-v0.1.19) (2026-12-13)
 
 
