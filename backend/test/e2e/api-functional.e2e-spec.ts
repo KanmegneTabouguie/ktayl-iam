@@ -141,6 +141,15 @@ describe('L4 functional — endpoint families (status + shape + data)', () => {
     expect(res.headers['x-powered-by']).toBeUndefined(); // no framework fingerprinting
   });
 
+  it('OBS-1 metrics: GET /api/metrics exposes Prometheus text with default + HTTP series', async () => {
+    await admin('/api/applications').expect(200); // generate at least one HTTP observation
+    const res = await admin('/api/metrics').expect(200);
+    expect(res.headers['content-type']).toContain('text/plain');
+    expect(res.text).toContain('http_request_duration_seconds'); // our HTTP histogram
+    expect(res.text).toContain('http_requests_total'); // our HTTP counter
+    expect(res.text).toMatch(/process_|nodejs_/); // prom-client default process/node metrics
+  });
+
   it('error contracts: 400 on a bad body, 400 on a malformed id, 404 on an unknown id', async () => {
     await postAdmin('/api/applications', { name: 'x' }).expect(400); // missing tier + ref
     await admin('/api/applications/not-a-uuid').expect(400); // ParseUUIDPipe

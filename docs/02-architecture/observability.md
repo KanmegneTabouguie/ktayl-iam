@@ -8,7 +8,7 @@
 |---|---|---|---|
 | **Logs** | NestJS `Logger` → stdout | app → collecte **Loki/Grafana** | ✅ centralisé (plateforme) |
 | **Audit métier** | `AuditService` (Postgres) — chaque mutation / déni (qui/quoi/quand) | app | ✅ |
-| **Métriques** | requests open/approved/denied, latence d'octroi, échecs de sync, drift | Prometheus/Grafana | ✅ (OBS-1) |
+| **Métriques** | endpoint `/api/metrics` **applicatif** (`prom-client`) : durée + total HTTP + métriques Node/process par défaut | app → Prometheus/Grafana | ✅ **ajouté** (OBS-1) |
 | **Traces distribuées** | **OpenTelemetry** auto-instrumenté → OTLP → collector (Tempo) | app | ✅ **ajouté** (OBS-2) |
 
 ## Tracing OTEL (OBS-2)
@@ -40,6 +40,18 @@ le **collector OTLP de la plateforme** (Tempo), p. ex. `http://<otel-collector>.
 fixer côté gitops (comme pour les autres endpoints plateforme). Rien à changer dans l'app : l'image lit
 l'env au démarrage. Vérifier ensuite qu'un appel UI produit un trace reliant `http → pg → authentik`.
 
-> **Portée.** Cet increment couvre les **traces**. Un endpoint `/metrics` applicatif (`prom-client`) reste
-> une étape suivante possible (OBS-1 est aujourd'hui servi par les métriques plateforme + l'audit) ; les
-> logs sont déjà centralisés (Loki). IDS/IPS + alertes = couche plateforme (Cilium/Hubble, Alertmanager).
+## Métriques applicatives (OBS-1)
+
+Endpoint **`GET /api/metrics`** au format Prometheus (`prom-client`) — `@Public` (scrape machine, pas de
+session), **exclu de l'OpenAPI** (surface ops, pas une API produit). Expose :
+- `http_request_duration_seconds` (histogram) + `http_requests_total` (counter), labellisés
+  `method` / `handler` / `status`. **Le `handler` est `Controller.méthode`, jamais l'URL** → aucune
+  cardinalité explosive ni fuite d'id (matricule/UUID) dans un label.
+- les métriques Node/process par défaut (`process_*`, `nodejs_*`).
+
+Alimenté par un **interceptor global** (`MetricsInterceptor`) qui chronométre chaque requête. Côté réseau,
+le scrape suppose que la **ns `monitoring` est dans l'allowlist** de la NetworkPolicy (règle #5 ajoutée dans
+`integration/network/`). Un `ServiceMonitor`/scrape-config pointe sur le path `/api/metrics`.
+
+> **Portée.** Logs centralisés (Loki), **métriques app** (`/api/metrics`, OBS-1) et **traces** (OTEL, OBS-2)
+> sont désormais couverts. IDS/IPS + alertes = couche plateforme (Cilium/Hubble, Alertmanager).
