@@ -14,9 +14,10 @@ namespace + an explicit allowlist of the only legitimate callers.
 Everything else is dropped at L3/L4 — defence in depth on top of the app-level auth
 (Authentik SSO/session, `@AdminOnly`, `@RequireScope`, service-key).
 
-## Apply (in minicloud-gitops, NOT from this repo)
-This is network policy → it belongs in `minicloud-gitops/platform/security/network-policies/` (or `is/`),
-reviewed via the CODEOWNERS gate. Before applying:
+## Apply (in the sovereign Gitea deployment overlay, NOT from this repo)
+ktayl-iam is sovereign (Gitea migration) → this network policy belongs in the **Gitea deployment overlay**
+(the dev/prod overlay that pulls the image from Gitea, cf. `.gitlab-ci.yml`), **not** `minicloud-gitops`.
+Before applying:
 
 1. Set `podSelector` to the live backend Deployment's selector label (placeholder `app=ktayl-iam-backend`).
 2. Set the container port (placeholder `3000`).

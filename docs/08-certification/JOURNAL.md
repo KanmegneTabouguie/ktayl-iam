@@ -301,7 +301,8 @@ PowerPoint (Blocs 1 & 3) + captures vidéo Playwright + répétitions orales (+ 
   rallongé) : un secret faible ne peut plus passer silencieusement.
 - **#5 réseau** : « identité = périmètre » (BYOD/zero-trust) → un IP-safelist in-app serait la mauvaise
   couche ; la bonne réponse k8s est une NetworkPolicy. Livrée comme **artefact source** (appliquée via
-  minicloud-gitops, gate CODEOWNERS) — pas appliquée à l'aveugle (dépend de la topologie du déploiement).
+  l'overlay souverain **Gitea** — ktayl-iam ne dépend plus de minicloud-gitops) — pas appliquée à l'aveugle
+  (dépend de la topologie du déploiement).
 - Délégations assumées (TLS→ingress, redirect_uri→Authentik) documentées comme **bonnes couches**, pas des
   manques — posture défendable à l'oral.
 

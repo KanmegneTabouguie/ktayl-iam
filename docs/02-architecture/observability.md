@@ -33,12 +33,13 @@ tourne à l'identique (même discipline que le consumer NATS). Aucun collector r
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | base OTLP/HTTP du collector (l'exporter poste sur `<endpoint>/v1/traces`) | *(vide → tracing off)* |
 | `OTEL_SERVICE_NAME` | nom du service dans les traces | `ktayl-iam` |
 
-### Câblage déploiement (minicloud-gitops)
+### Câblage déploiement (overlay souverain Gitea)
 
 Pour **activer** le tracing en dev/prod, renseigner `OTEL_EXPORTER_OTLP_ENDPOINT` dans le déploiement vers
-le **collector OTLP de la plateforme** (Tempo), p. ex. `http://<otel-collector>.<ns>.svc:4318` — valeur à
-fixer côté gitops (comme pour les autres endpoints plateforme). Rien à changer dans l'app : l'image lit
-l'env au démarrage. Vérifier ensuite qu'un appel UI produit un trace reliant `http → pg → authentik`.
+le **collector OTLP** (Tempo), p. ex. `http://<otel-collector>.<ns>.svc:4318`. ktayl-iam est **souverain**
+(migration Gitea) : le déploiement vit dans l'**overlay Gitea** (celui qui *pulls from Gitea* — cf.
+`.gitlab-ci.yml`), **pas** dans `minicloud-gitops`. Rien à changer dans l'app : l'image lit l'env au
+démarrage. Vérifier ensuite qu'un appel UI produit un trace reliant `http → pg → authentik`.
 
 ## Métriques applicatives (OBS-1)
 
