@@ -300,9 +300,10 @@ PowerPoint (Blocs 1 & 3) + captures vidéo Playwright + répétitions orales (+ 
 - Le **garde-fou longueur-de-clé mord au boot** (il a fait échouer le harness d'intégration à 29 car. →
   rallongé) : un secret faible ne peut plus passer silencieusement.
 - **#5 réseau** : « identité = périmètre » (BYOD/zero-trust) → un IP-safelist in-app serait la mauvaise
-  couche ; la bonne réponse k8s est une NetworkPolicy. Livrée comme **artefact source** (appliquée via
-  l'overlay souverain **Gitea** — ktayl-iam ne dépend plus de minicloud-gitops) — pas appliquée à l'aveugle
-  (dépend de la topologie du déploiement).
+  couche ; la bonne réponse k8s est une NetworkPolicy. **Note (2026-12-13) :** la cible réelle est le stack
+  **shared-infra (Docker Compose, VPS)**, pas k8s → la NetworkPolicy est **k8s-only / N-A** ici ; l'isolation
+  se fait par réseaux Docker + Traefik + firewall ufw/DOCKER-USER + Cloudflare Access (ni minicloud-gitops ni
+  Gitea). L'artefact reste prêt si retour k8s.
 - Délégations assumées (TLS→ingress, redirect_uri→Authentik) documentées comme **bonnes couches**, pas des
   manques — posture défendable à l'oral.
 

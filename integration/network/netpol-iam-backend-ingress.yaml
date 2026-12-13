@@ -5,8 +5,10 @@
 # counterpart of the app-level auth already in place (Authentik SSO/session + @AdminOnly + @RequireScope +
 # the n8n X-IAM-Service-Key guard) — defence in depth, not a replacement.
 #
-# SOURCE ARTIFACT — ktayl-iam is sovereign (Gitea migration): apply via the Gitea deployment overlay (the
-# one that "pulls from Gitea", cf. .gitlab-ci.yml), NOT minicloud-gitops. BEFORE applying:
+# ⚠️ KUBERNETES-ONLY — NOT APPLIED on the current target. ktayl-iam runs as a tenant of the shared-infra
+# Docker Compose stack (VPS + dev Mac), not k8s; on Compose the equivalent isolation is Docker networks +
+# Traefik + the ufw/DOCKER-USER firewall + Cloudflare Access (see README). Keep this as the ready policy IF
+# ktayl-iam ever moves (back) to k8s. BEFORE applying on such a k8s target:
 #   • adjust `podSelector` to the live Deployment's selector label (placeholder: app=ktayl-iam-backend);
 #   • adjust the container port (placeholder: 3000);
 #   • confirm the frontend/BFF topology — the intra-namespace rule below assumes the Next.js BFF pod lives
