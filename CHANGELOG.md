@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.19](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.18...ktayl-iam-v0.1.19) (2026-12-13)
+
+
+### Features
+
+* **deploy:** own independent prod deploy to the Contabo box (shared-infra tenant) ([#172](https://github.com/KanmegneTabouguie/ktayl-iam/issues/172)) ([04d4c3b](https://github.com/KanmegneTabouguie/ktayl-iam/commit/04d4c3b6718dd7fde981a317454c19625eff87ee))
+
 ## [0.1.18](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.17...ktayl-iam-v0.1.18) (2026-12-13)
 
 
