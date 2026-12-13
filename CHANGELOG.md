@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.18](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.17...ktayl-iam-v0.1.18) (2026-12-13)
+
+
+### Features
+
+* **hr:** migrate HR source of truth ERPNext -&gt; Odoo (JSON-RPC) — ADR-028 ([#168](https://github.com/KanmegneTabouguie/ktayl-iam/issues/168)) ([94aa5fb](https://github.com/KanmegneTabouguie/ktayl-iam/commit/94aa5fb8e3a4526a3ccb991fbd5e1d1b67e49dfb))
+* **observability:** application Prometheus metrics at /api/metrics (OBS-1) ([#164](https://github.com/KanmegneTabouguie/ktayl-iam/issues/164)) ([bf52999](https://github.com/KanmegneTabouguie/ktayl-iam/commit/bf5299902bb55f3e6d8717744975b6abab8b80f2))
+
 ## [0.1.17](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.16...ktayl-iam-v0.1.17) (2026-12-12)
 
 
