@@ -8,8 +8,10 @@
 #
 # Only the BACKEND runs on the box; the Next.js FRONTEND is on Vercel (0 box RAM).
 # Image: ghcr.io/kanmegnetabouguie/ktayl-iam-backend:<sha|latest> (built by this repo's CI).
-# Public API: https://iam.kanmegne.com via Cloudflare Tunnel → traefik → this container,
-# self-registered with Traefik **labels** (Docker provider; no shared-infra route file).
+# Public API: https://iam.kanmegne.com via Cloudflare Tunnel → traefik → this container. The route is a
+# file-provider entry in shared-infra (traefik/dynamic.prod/ktayl-iam.yml) — Traefik v3.5 can't negotiate
+# the hardened box daemon's Docker provider, so label self-registration isn't usable there. The deploy
+# pipeline stays decoupled regardless; only that one route file lives in shared-infra.
 #
 # Shared services resolve by name on shared-infra-net: postgres · authentik · otel-collector
 #   · odoo · nats · n8n. Secrets come from this file's sibling `.env.prod` (gitignored) or the
@@ -60,7 +62,10 @@ services:
       - ODOO_EMPLOYEE_MATRICULE_FIELD=${KTAYL_IAM_ODOO_MATRICULE_FIELD:-identification_id}
       - FALLBACK_APPROVER=${KTAYL_IAM_FALLBACK_APPROVER:-100006}
       # --- HR JML bus (NATS) + n8n writeback seam (ADR-013/028) ---
-      - HR_NATS_URL=${KTAYL_IAM_HR_NATS_URL:-nats://nats:4222}
+      # single-dash `-`: an EMPTY value in .env.prod cleanly DISABLES the consumer (blank → off), vs `:-`
+      # which would fall back to the default. NATS is opt-in on the box (profile off) → keep this empty
+      # until the `nats` service + nats-hr-bootstrap are enabled.
+      - HR_NATS_URL=${KTAYL_IAM_HR_NATS_URL-nats://nats:4222}
       - HR_LIFECYCLE_STREAM=HR_LIFECYCLE
       - HR_LIFECYCLE_SUBJECT=hr.lifecycle.>
       - HR_LIFECYCLE_SIGNING_KEY=${HR_LIFECYCLE_SIGNING_KEY:?set HR_LIFECYCLE_SIGNING_KEY}
@@ -73,13 +78,7 @@ services:
       # --- email (shared Resend) ---
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - MAIL_FROM=${KTAYL_IAM_MAIL_FROM:-ktayl-IAM <noreply@kanmegne.com>}
-    # Self-register the public route with Traefik's Docker provider (real daemon on the box).
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.ktayl-iam.rule=Host(`iam.kanmegne.com`)"
-      - "traefik.http.routers.ktayl-iam.entrypoints=web"
-      - "traefik.http.routers.ktayl-iam.middlewares=https-proto@file"
-      - "traefik.http.services.ktayl-iam.loadbalancer.server.port=3000"
+    # Route is declared in shared-infra traefik/dynamic.prod/ktayl-iam.yml (file provider) — see header.
     mem_limit: 512m
     mem_reservation: 256m
     logging:
