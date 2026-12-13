@@ -95,9 +95,9 @@ export class ExternalCollaboratorService {
   }
 
   /**
-   * Bind the ERPNext **HR worker ref** (ADR-012) — the `HR-EMP-xxxxx` Employee id of the non-payroll worker
+   * Bind the Odoo **HR worker ref** (ADR-012) — the Odoo `hr.employee` ref of the non-payroll worker
    * record **n8n** created for this collaborator — back onto the row. Idempotent (re-binding the same ref is
-   * a no-op write); audited. IAM only stores the ref it is handed; it never creates/writes the ERPNext record.
+   * a no-op write); audited. IAM only stores the ref it is handed; it never creates/writes the Odoo record.
    */
   async setHrWorkerRef(id: string, hrWorkerRef: string, actor: string): Promise<ExternalCollaborator> {
     const c = await this.getById(id);

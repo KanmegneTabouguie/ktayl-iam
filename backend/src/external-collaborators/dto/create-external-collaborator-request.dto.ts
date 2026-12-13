@@ -35,8 +35,8 @@ export class CreateExternalCollaboratorRequestDto {
 
   /**
    * The external **firm** they belong to (the ESN). **Leave blank for a freelance** collaborator. ADR-012:
-   * this drives the ERPNext HR worker's `employment_type` (set → Prestataire, blank → Freelance) + the
-   * `custom_agency_or_firm` field. The person is a *worker*, not a supplier.
+   * this drives the Odoo HR worker's `employment_type` (set → Prestataire, blank → Freelance) + the
+   * firm (Odoo `job_title`). The person is a *worker*, not a supplier.
    */
   @IsOptional()
   @IsString()

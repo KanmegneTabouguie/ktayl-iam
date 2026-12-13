@@ -6,7 +6,7 @@ import { ManagerResolverService } from './manager-resolver.service.js';
 /**
  * Directory + manager-resolution API (S003). Admin-only via the global session guard.
  * The two inputs the approval workflow needs: who exists (Authentik) and who each person's
- * manager is (ERPNext HR, with a flagged fallback).
+ * manager is (Odoo HR, with a flagged fallback).
  */
 @Controller('directory')
 export class DirectoryController {

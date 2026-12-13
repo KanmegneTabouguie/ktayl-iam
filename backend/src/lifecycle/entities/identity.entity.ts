@@ -5,7 +5,7 @@ import { Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDateColum
  * **matricule** (= the Authentik username everywhere else in this service), this record makes the
  * employee a first-class, selectable SUBJECT of the access-request → dual-approval → provision flow
  * (an access request targets a matricule; before this, matricules were only resolved live against
- * Authentik/HR). ERPNext stays the HR system of record; this is IAM's own identity mirror.
+ * Authentik/HR). Odoo stays the HR system of record; this is IAM's own identity mirror.
  */
 @Entity('identity')
 export class Identity {
@@ -34,14 +34,14 @@ export class Identity {
   job!: string | null;
 
   /**
-   * The ERPNext **engagement type** (ADR-014): CDI · CDD · Alternance · Stage. Mirrored from HR; null for
+   * The Odoo **engagement type** (ADR-014): CDI · CDD · Alternance · Stage. Mirrored from HR; null for
    * older events. CDI = open-ended; the others are **fixed-term** and carry a `contract_end_date`.
    */
   @Column({ name: 'employment_type', type: 'varchar', length: 40, nullable: true })
   employmentType!: string | null;
 
   /**
-   * The ERPNext **contract end date** of a fixed-term engagement (ADR-014). When set + passed, the daily
+   * The Odoo **contract end date** of a fixed-term engagement (ADR-014). When set + passed, the daily
    * sweep revokes access at contract end (access-expiry = contract end) — the same sweep that handles the
    * Leaver `offboard_date`. Null = no scheduled end (CDI / open-ended). A renewal moves this date.
    */

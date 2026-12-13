@@ -16,7 +16,7 @@ export type ExternalCollaboratorStatus =
  * partner) who needs scoped platform access but is NOT in the HR system. Distinct from the human `identity`
  * (HR-driven) and the `service_account` (non-human): it is an **IAM-only** identity accountable to an
  * **active-employee sponsor**, time-boxed by a hard **expiry**, and provisioned to Authentik in a scoped set
- * of `GROUP_<name>` groups. The console never writes back to ERPNext (see ADR-009 / operation-authorization-model).
+ * of `GROUP_<name>` groups. The console never writes back to Odoo (see ADR-009 / operation-authorization-model).
  * No credential value is stored here — provisioning (S027) uses an Authentik invitation.
  */
 @Entity('external_collaborator')
@@ -58,17 +58,17 @@ export class ExternalCollaborator {
   company!: string | null;
 
   /**
-   * The **HR worker ref** (ADR-012): the canonical ERPNext **Employee** id (`HR-EMP-xxxxx`) of the
+   * The **HR worker ref** (ADR-012): the Odoo `hr.employee` ref (`odoo-hr-employee-<id>`) of the
    * *non-payroll HR worker* record created for this collaborator — `employment_type = Prestataire` (belongs
-   * to the firm in `company`) or `Freelance` (no firm), **no Salary Structure** → never in a payroll run.
+   * to the firm in `company`) or `Freelance` (no firm), no contract/payslip → never in a payroll run.
    * **n8n** creates that record on the `onboarded` event and **binds the id back** here (IAM never writes
-   * ERPNext — ADR-009). Null until bound. The person is a *worker*, not a supplier.
+   * Odoo — ADR-009). Null until bound. The person is a *worker*, not a supplier.
    */
   @Column({ name: 'hr_worker_ref', type: 'varchar', length: 60, nullable: true })
   hrWorkerRef!: string | null;
 
   /** The accountable internal **sponsor** = the manager who requests + owns this collaborator (matricule →
-   *  an ACTIVE ERPNext employee; validated at request time, S026). The collaborator is attached to them. */
+   *  an ACTIVE Odoo employee; validated at request time, S026). The collaborator is attached to them. */
   @Column({ name: 'sponsor_matricule', type: 'varchar', length: 32 })
   sponsorMatricule!: string;
 
