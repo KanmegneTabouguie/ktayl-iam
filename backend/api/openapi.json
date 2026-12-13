@@ -1795,7 +1795,7 @@
             }
           }
         },
-        "summary": "Bind the ERPNext **HR worker ref** (ADR-012/013) — the `HR-EMP-xxxxx` id of the non-payroll worker\nrecord **n8n** created for this collaborator on the `onboarded` event. A **machine** endpoint: `@Public()`\n(no human session) + `ServiceKeyGuard` (the `X-IAM-Service-Key` header, fail-closed). n8n calls it to\nwrite the id back; IAM never creates/writes the ERPNext record. Idempotent + audited.",
+        "summary": "Bind the Odoo **HR worker ref** (ADR-012/013) — the Odoo `hr.employee` ref of the non-payroll worker\nrecord **n8n** created for this collaborator on the `onboarded` event. A **machine** endpoint: `@Public()`\n(no human session) + `ServiceKeyGuard` (the `X-IAM-Service-Key` header, fail-closed). n8n calls it to\nwrite the id back; IAM never creates/writes the Odoo record. Idempotent + audited.",
         "tags": [
           "ExternalCollaborators"
         ]
@@ -3412,7 +3412,7 @@
           },
           "company": {
             "type": "string",
-            "description": "The external **firm** they belong to (the ESN). **Leave blank for a freelance** collaborator. ADR-012:\nthis drives the ERPNext HR worker's `employment_type` (set → Prestataire, blank → Freelance) + the\n`custom_agency_or_firm` field. The person is a *worker*, not a supplier.",
+            "description": "The external **firm** they belong to (the ESN). **Leave blank for a freelance** collaborator. ADR-012:\nthis drives the Odoo HR worker's `employment_type` (set → Prestataire, blank → Freelance) + the\nfirm (Odoo `job_title`). The person is a *worker*, not a supplier.",
             "maxLength": 200
           },
           "sponsorMatricule": {
@@ -3494,11 +3494,11 @@
           "hrWorkerRef": {
             "type": "string",
             "nullable": true,
-            "description": "The **HR worker ref** (ADR-012): the canonical ERPNext **Employee** id (`HR-EMP-xxxxx`) of the\n*non-payroll HR worker* record created for this collaborator — `employment_type = Prestataire` (belongs\nto the firm in `company`) or `Freelance` (no firm), **no Salary Structure** → never in a payroll run.\n**n8n** creates that record on the `onboarded` event and **binds the id back** here (IAM never writes\nERPNext — ADR-009). Null until bound. The person is a *worker*, not a supplier."
+            "description": "The **HR worker ref** (ADR-012): the Odoo `hr.employee` ref (`odoo-hr-employee-<id>`) of the\n*non-payroll HR worker* record created for this collaborator — `employment_type = Prestataire` (belongs\nto the firm in `company`) or `Freelance` (no firm), no contract/payslip → never in a payroll run.\n**n8n** creates that record on the `onboarded` event and **binds the id back** here (IAM never writes\nOdoo — ADR-009). Null until bound. The person is a *worker*, not a supplier."
           },
           "sponsorMatricule": {
             "type": "string",
-            "description": "The accountable internal **sponsor** = the manager who requests + owns this collaborator (matricule →\n an ACTIVE ERPNext employee; validated at request time, S026). The collaborator is attached to them."
+            "description": "The accountable internal **sponsor** = the manager who requests + owns this collaborator (matricule →\n an ACTIVE Odoo employee; validated at request time, S026). The collaborator is attached to them."
           },
           "purpose": {
             "type": "string",
