@@ -35,9 +35,16 @@ non-acquise → bloc raté).
 > code-flow, `state`+`nonce`, scopes validés ; API privées protégées par NetworkPolicy default-deny+allowlist
 > — `integration/network/`), mapping complet dans `authentication.md` · **sécurité des sorties + monitoring
 > (17 pts)** : `X-Frame-Options: DENY` + CSP `default-src 'none'` + nosniff (helmet durci, testé L4), tous
-> endpoints derrière l'auth, UUID partout, 0 log sensible — v0.1.17 · **observabilité OTEL** : tracing
-> distribué OpenTelemetry (HTTP → Postgres → Authentik/ERPNext/NATS) → exporter OTLP → collector plateforme,
-> no-op si endpoint vide — NFR OBS-2, `observability.md`, v0.1.17.
+> endpoints derrière l'auth, UUID partout, 0 log sensible — v0.1.17 · **observabilité** : tracing distribué
+> **OpenTelemetry** (HTTP → Postgres → Authentik/Odoo/NATS) → OTLP → collecteur shared-infra → Grafana Cloud
+> (OBS-2) + **métriques `/api/metrics`** (`prom-client`, OBS-1) — `observability.md`, v0.1.17/v0.1.18 ·
+> **HR source = Odoo** (ex-ERPNext) via Odoo JSON-RPC (`HrClient` + workflow n8n) — **ADR-028**, v0.1.18.
+>
+> **Cible de déploiement (corrigée 2026-12-13) :** ktayl-iam est un **tenant du stack `shared-infra`**
+> (Docker Compose ; dev Mac + VPS Oracle prod via Cloudflare Access) — **pas** k8s/minicloud-gitops/Gitea.
+> La `NetworkPolicy` livrée est **k8s-only / N-A** sur Compose (isolation = réseaux Docker + Traefik +
+> firewall ufw/DOCKER-USER + Cloudflare Access). **Reste : go-live** (câbler le tenant + vérifs L5 contre
+> le vrai Odoo/OTEL).
 
 ## Vue d'ensemble
 

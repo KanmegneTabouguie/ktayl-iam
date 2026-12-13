@@ -12,7 +12,7 @@ import {
 
 /**
  * Publishes the IAM→integration `external_collaborator.onboarded` event (ADR-012 seam) to JetStream so
- * **n8n** can create the non-payroll ERPNext HR worker + bind the id back. Reuses the HR-lifecycle NATS URL
+ * **n8n** can create the non-payroll Odoo HR worker + bind the id back. Reuses the HR-lifecycle NATS URL
  * + signing key (the event carries an `IAM-Signature` HMAC the consumer verifies, mirroring the J/M/L
  * backbone). **Best-effort by design:** a publish failure is logged, never thrown into the provisioning
  * flow (like the invite link) — the collaborator is still provisioned; the HR worker is a downstream side

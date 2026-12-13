@@ -81,8 +81,8 @@ export class ExternalCollaboratorProvisioningService {
         `provisioned external collaborator "${c.name}" → business [${c.groupRefs.join(', ')}] + workplace birthright, mailbox ${workplaceEmail} (auto-provisions via LDAP), invite ${invite ? 'issued' : 'skipped'}`,
       );
 
-      // ADR-012 seam: emit `onboarded` so n8n creates the non-payroll ERPNext HR worker + binds the
-      // `hr_worker_ref` back (IAM never writes ERPNext). Best-effort — a publish failure never fails provisioning.
+      // ADR-012 seam: emit `onboarded` so n8n creates the non-payroll Odoo HR worker + binds the
+      // `hr_worker_ref` back (IAM never writes Odoo). Best-effort — a publish failure never fails provisioning.
       await this.events?.emitOnboarded(buildOnboardedEvent(updated));
       return updated;
     } catch (err) {

@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 /**
  * Canonical JSON byte-identical to Python's
  *   json.dumps(obj, sort_keys=True, separators=(",",":"), ensure_ascii=True)
- * which is how the ERPNext producer (erpnext_hr_lifecycle) signs each event. We MUST rebuild these
+ * which is how the HR producer (Odoo/n8n hr-emit) signs each event. We MUST rebuild these
  * exact bytes (sorted keys, no spaces, non-ASCII → \uXXXX) before the HMAC check — re-serialising
  * with JSON.stringify would reorder/space differently and the signature would never match. Proven
  * identical to the producer incl. accented FR names (see the n8n fan-out Code node).

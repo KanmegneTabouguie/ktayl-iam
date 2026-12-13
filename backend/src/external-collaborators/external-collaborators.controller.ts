@@ -95,10 +95,10 @@ export class ExternalCollaboratorsController {
   }
 
   /**
-   * Bind the ERPNext **HR worker ref** (ADR-012/013) — the `HR-EMP-xxxxx` id of the non-payroll worker
+   * Bind the Odoo **HR worker ref** (ADR-012/013) — the Odoo `hr.employee` ref of the non-payroll worker
    * record **n8n** created for this collaborator on the `onboarded` event. A **machine** endpoint: `@Public()`
    * (no human session) + `ServiceKeyGuard` (the `X-IAM-Service-Key` header, fail-closed). n8n calls it to
-   * write the id back; IAM never creates/writes the ERPNext record. Idempotent + audited.
+   * write the id back; IAM never creates/writes the Odoo record. Idempotent + audited.
    */
   @Public()
   @UseGuards(ServiceKeyGuard)

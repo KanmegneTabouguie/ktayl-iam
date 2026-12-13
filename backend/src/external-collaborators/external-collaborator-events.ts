@@ -2,10 +2,10 @@ import type { ExternalCollaborator } from './entities/external-collaborator.enti
 
 /**
  * The IAM→integration event contract (ADR-012 / ADR-011 seam). When an external collaborator is provisioned,
- * IAM emits this so **n8n** can create the matching *non-payroll HR worker* in ERPNext and bind the
- * `HR-EMP-xxxxx` id back (via `POST /collaborators/:id/hr-worker-ref`). IAM never writes ERPNext (ADR-009).
+ * IAM emits this so **n8n** can create the matching *non-payroll HR worker* in Odoo and bind the
+ * HR worker ref back (via `POST /collaborators/:id/hr-worker-ref`). IAM never writes Odoo (ADR-009).
  *
- * **Loop-safe (R1):** `idempotencyKey` (the collaborator id) lets n8n/ERPNext upsert and recognise the
+ * **Loop-safe (R1):** `idempotencyKey` (the collaborator id) lets n8n/Odoo upsert and recognise the
  * resulting bind-back as a confirmation, not a re-create — so there is no onboarded↔lifecycle event loop.
  */
 export const EXTERNAL_COLLABORATOR_ONBOARDED_SUBJECT = 'iam.external_collaborator.onboarded';
@@ -23,13 +23,13 @@ export interface ExternalCollaboratorOnboardedEvent {
   username: string;
   displayName: string;
   email: string;
-  /** The ERPNext `employment_type` to create: a firm → Prestataire, no firm → Freelance (non-payroll either way). */
+  /** The Odoo `employment_type` to create: a firm → Prestataire, no firm → Freelance (non-payroll either way). */
   engagementType: 'Prestataire' | 'Freelance';
-  /** The external firm (ESN) → ERPNext `custom_agency_or_firm`; null for a freelance. */
+  /** The external firm (ESN) → the Odoo worker `job_title`; null for a freelance. */
   firm: string | null;
   /** The accountable internal sponsor (manager) matricule. */
   sponsorMatricule: string;
-  /** Engagement end = the hard access-expiry (ERPNext `contract_end_date`). ISO date, null if open. */
+  /** Engagement end = the hard access-expiry (Odoo `contract_end_date`). ISO date, null if open. */
   endDate: string | null;
   /**
    * The base URL of the IAM instance that emitted this event (ADR-013b) — n8n binds the HR worker ref back to

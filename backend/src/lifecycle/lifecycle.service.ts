@@ -24,14 +24,14 @@ export interface LifecycleEvent {
     department?: string | null;
     entity?: string | null;
     country?: string | null;
-    /** ADR-014 — ERPNext engagement type (CDI/CDD/Alternance/Stage). Optional (older producers omit it). */
+    /** ADR-014 — Odoo engagement type (CDI/CDD/Alternance/Stage). Optional (older producers omit it). */
     employment_type?: string | null;
-    /** ADR-014 — the fixed-term contract end (ERPNext `contract_end_date`). Optional; drives access-expiry. */
+    /** ADR-014 — the fixed-term contract end (Odoo `contract_end_date`). Optional; drives access-expiry. */
     contract_end_date?: string | null;
   };
 }
 
-/** ERPNext engagement types that are FIXED-TERM — they carry a contract end that caps access (ADR-014). */
+/** Odoo engagement types that are FIXED-TERM — they carry a contract end that caps access (ADR-014). */
 const FIXED_TERM_TYPES = new Set(['CDD', 'Alternance', 'Stage']);
 
 /** today as YYYY-MM-DD (UTC) — the boundary for the "revoke the day AFTER the leave date" rule. */

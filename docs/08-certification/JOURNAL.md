@@ -347,3 +347,41 @@ v0.1.13 → v0.1.16. Tests : unit 361 · L2/L3/L4 verts.
 
 **Prochaine étape :** possible `/metrics` applicatif (`prom-client`, OBS-1) — étape suivante optionnelle.
 Certification inchangée : decks PowerPoint (Blocs 1 & 3) + captures vidéo Playwright + répétitions orales.
+
+---
+
+## 2026-12-13 — Correction de la cible de déploiement + migration HR ERPNext→Odoo + métriques `/api/metrics`
+
+**Fait :**
+- **Correction majeure de la réalité de déploiement** (je m'étais trompé 2×) : ktayl-iam **n'est ni sur
+  minicloud-gitops ni sur Gitea** — c'est un **tenant du stack `shared-infra`** (Docker Compose ; dev Mac +
+  **VPS Oracle Always-Free** prod, via Cloudflare Access). Backend télémétrie = **Grafana Cloud** via le
+  **collecteur OTel partagé** (`otel-collector:4318`). Docs OTEL/metrics/netpol corrigées :
+  **NetworkPolicy = k8s-only → N-A** sur Compose (isolation = réseaux Docker + Traefik + firewall
+  ufw/DOCKER-USER + Cloudflare Access).
+- **Métriques applicatives `/api/metrics` (OBS-1)** → PR #164 → **v0.1.18**. `prom-client` (histogram +
+  counter HTTP, label `handler`=Controller.méthode jamais l'URL → 0 fuite d'id) + interceptor global +
+  endpoint `@Public` exclu de l'OpenAPI. Test L4.
+- **Migration HR ERPNext → Odoo (ADR-028)** → PR #168 → **v0.1.18**. ERPNext remplacé par **Odoo 17** dans
+  shared-infra (source RH JML). `HrClient` résout le manager via **Odoo JSON-RPC** (`common.authenticate` +
+  `hr.employee.search_read` sur `parent_id`, clé matricule `identification_id` par défaut) — même interface,
+  0 nouvelle dép. Config `ERPNEXT_*`→`ODOO_*`. Workflow n8n → crée un `hr.employee` Odoo (idempotent sur
+  `x_iam_collaborator_id`, sans contrat → jamais payroll). README n8n réécrit (ère ERPNext = historique).
+- **Passe de nettoyage** : ~25 commentaires `ERPNext` du backend (`external-collaborators/`, `lifecycle/`,
+  `directory/`) corrigés sémantiquement en Odoo (sans toucher aux identifiants réels `employment_type` ;
+  `HR-EMP-xxxxx`→`odoo-hr-employee-<id>`, `custom_agency_or_firm`→`job_title`, « no Salary Structure »→
+  « no contract/payslip »).
+
+**Décisions clés :**
+- **Posture de test actée** : la CI **mocke** (ne tape jamais la prod) ; le **vrai Odoo** est validé au
+  **go-live sur le VPS** (QA gate L5). Normal — les tests ne tournent pas contre la prod.
+- Cible réseau Compose ≠ k8s → la NetworkPolicy livrée reste un artefact **« prêt si retour k8s »**.
+- OTEL/metrics : collecteur **déjà présent** dans shared-infra → activation = juste pointer l'env, pas de
+  provisioning.
+
+**État :** dev **100 % fait** (9 épics IGA + durcissements + observabilité + Odoo). Releases v0.1.13→**v0.1.18**.
+Tests : unit 364 · L2/L3/L4 verts.
+
+**Prochaine étape :** **go-live shared-infra** (câbler ktayl-iam comme tenant : service Compose + Traefik +
+env OTEL/Odoo/n8n ; prérequis Odoo : clé API + champ `x_iam_collaborator_id` ; vérifs L5) — quand l'infra
+est prête. Puis certification : decks PowerPoint Blocs 1 & 3 + captures vidéo Playwright + répétitions orales.
