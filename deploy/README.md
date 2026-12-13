@@ -6,8 +6,9 @@ services (postgres · authentik · otel-collector · odoo · nats · n8n) — it
 
 - **Backend** → the box (this compose). **Frontend** → Vercel.
 - **Image** → `ghcr.io/kanmegnetabouguie/ktayl-iam-backend:<sha|latest>` (built by `.github/workflows/ci.yml`).
-- **Route** → `https://iam.kanmegne.com`, self-registered via Traefik **labels** (prod Traefik has the Docker
-  provider enabled, shared-infra PR #2). No shared-infra route file.
+- **Route** → `https://iam.kanmegne.com` via a **file-provider** entry in shared-infra
+  (`traefik/dynamic.prod/ktayl-iam.yml`). (Traefik v3.5 can't negotiate the hardened box daemon's Docker
+  provider, so label self-registration isn't usable; the deploy pipeline stays decoupled regardless.)
 - **Deploy** → `.github/workflows/deploy.yml` (release / manual) SSHes the box: copy compose → `pull` → `up -d`.
 
 ## One-time prerequisites (on/for the box)
