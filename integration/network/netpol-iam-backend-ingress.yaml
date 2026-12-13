@@ -5,8 +5,8 @@
 # counterpart of the app-level auth already in place (Authentik SSO/session + @AdminOnly + @RequireScope +
 # the n8n X-IAM-Service-Key guard) — defence in depth, not a replacement.
 #
-# SOURCE ARTIFACT — apply via minicloud-gitops (platform/security/network-policies/ or is/), NOT from this
-# repo. BEFORE applying:
+# SOURCE ARTIFACT — ktayl-iam is sovereign (Gitea migration): apply via the Gitea deployment overlay (the
+# one that "pulls from Gitea", cf. .gitlab-ci.yml), NOT minicloud-gitops. BEFORE applying:
 #   • adjust `podSelector` to the live Deployment's selector label (placeholder: app=ktayl-iam-backend);
 #   • adjust the container port (placeholder: 3000);
 #   • confirm the frontend/BFF topology — the intra-namespace rule below assumes the Next.js BFF pod lives

@@ -96,5 +96,5 @@ Homer + ≥3 apps governed through the platform; a who-has-what export exists; e
 
 ## 10. Dependencies
 Authentik (directory + API + enforcement) · **ERPNext / HR (manager ↔ report org hierarchy, for manager
-approval — FR-4)** · Vault/ESO (the Authentik API token + DB creds) · `minicloud-gitops` (deployment) ·
+approval — FR-4)** · Vault/ESO (the Authentik API token + DB creds) · the sovereign **Gitea** deployment overlay (deployment) ·
 the [access role model](../03-access-model/access-role-model.md) (the entitlement data it manages).
