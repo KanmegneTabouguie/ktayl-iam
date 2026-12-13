@@ -31,6 +31,8 @@ export interface Role {
   code?: string | null;
   /** ADR-026 - country/BU facet: `global` or an ISO-3166 country / BU code. */
   scope?: string;
+  /** ADR-029 - access level on the app: `read` (consult) or `write` (mutating). */
+  accessLevel?: "read" | "write";
 }
 export interface Application {
   id: string;

@@ -44,6 +44,13 @@ export class Role {
   @Column({ type: 'varchar', length: 40, default: 'global' })
   scope!: string;
 
+  /**
+   * ADR-029 — access level on the application: `read` (consult only) or `write` (mutating actions).
+   * Governance dimension; the target app enforces it (scope for scope-based apps, group/role for others).
+   */
+  @Column({ name: 'access_level', type: 'varchar', length: 10, default: 'read' })
+  accessLevel!: 'read' | 'write';
+
   /** The role owner — matricule of the person who approves grants of this role (approver #2). */
   @Column({ type: 'varchar', length: 32 })
   owner!: string;

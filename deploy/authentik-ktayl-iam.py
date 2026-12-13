@@ -32,14 +32,20 @@ prov.client_type = getattr(ref, "client_type", "confidential") or "confidential"
 prov.sub_mode = getattr(ref, "sub_mode", "hashed_user_id")
 prov.include_claims_in_id_token = True
 
-# redirect_uris: handle BOTH schemas (new = list of {matching_mode,url}; old = newline string).
+# redirect_uris: version-safe — CLONE the mirror's own RedirectURI (keeps its matching_mode/type) and
+# just swap the URL. (Authentik 2026.8 stores typed RedirectURI dataclasses; the enum name varies by
+# version, so we never name it — we reuse the mirror's object.)
+import dataclasses
+
 ru = ref.redirect_uris
-if isinstance(ru, list):
-    tmpl = dict(ru[0]) if ru else {"matching_mode": "strict"}
-    tmpl["url"] = REDIRECT
-    prov.redirect_uris = [tmpl]
+if isinstance(ru, list) and ru and dataclasses.is_dataclass(ru[0]):
+    prov.redirect_uris = [dataclasses.replace(ru[0], url=REDIRECT)]
+elif isinstance(ru, list) and ru and isinstance(ru[0], dict):
+    prov.redirect_uris = [{**ru[0], "url": REDIRECT}]
 else:
-    prov.redirect_uris = REDIRECT
+    from authentik.providers.oauth2.models import RedirectURI  # last resort
+
+    prov.redirect_uris = [RedirectURI("strict", REDIRECT)]
 prov.save()
 
 # scopes: openid/profile/email (+ groups, so isAdmin resolves). Reuse the mirror's if present.

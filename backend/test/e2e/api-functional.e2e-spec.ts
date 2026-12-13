@@ -91,12 +91,23 @@ describe('L4 functional — endpoint families (status + shape + data)', () => {
     const role = await postAdmin(`/api/applications/${app.body.id}/roles`, {
       name: 'Underwriter',
       scope: 'fr',
+      accessLevel: 'write',
       owner: '900006',
       authentikGroupRef: 'GRP_zz_intl_fr',
     }).expect(201);
-    // the code follows ktayl-<scope>-<app>-<role> and is returned on the created role
+    // ADR-026/029: code = ktayl-<scope>-<app>-<role>-<r|w>; accessLevel returned on the role
     expect(role.body.scope).toBe('fr');
-    expect(role.body.code).toBe('ktayl-fr-zz-func-intl-underwriter');
+    expect(role.body.accessLevel).toBe('write');
+    expect(role.body.code).toBe('ktayl-fr-zz-func-intl-underwriter-w');
+    // a read role on the same app → its own code with -r + access level
+    const readRole = await postAdmin(`/api/applications/${app.body.id}/roles`, {
+      name: 'Underwriter Viewer',
+      scope: 'fr',
+      owner: '900006',
+      authentikGroupRef: 'GRP_zz_intl_fr_ro',
+    }).expect(201);
+    expect(readRole.body.accessLevel).toBe('read'); // derived from the "Viewer" name
+    expect(readRole.body.code).toBe('ktayl-fr-zz-func-intl-underwriter-viewer-r');
 
     // searchable by code fragment + filterable by country/scope
     const byCode = await admin('/api/roles?q=underwriter&scope=fr').expect(200);
@@ -104,6 +115,10 @@ describe('L4 functional — endpoint families (status + shape + data)', () => {
     // the scope filter excludes a different country
     const wrongScope = await admin('/api/roles?q=underwriter&scope=de').expect(200);
     expect(wrongScope.body.some((r: { code: string }) => r.code === role.body.code)).toBe(false);
+    // ADR-029: the access filter narrows to write-only (the read role is excluded)
+    const writeOnly = await admin('/api/roles?q=underwriter&scope=fr&access=write').expect(200);
+    expect(writeOnly.body.some((r: { code: string }) => r.code === role.body.code)).toBe(true);
+    expect(writeOnly.body.some((r: { code: string }) => r.code === readRole.body.code)).toBe(false);
 
     // requestable by code (resolves to the same role as requesting by id)
     const req = await postAdmin('/api/requests', {

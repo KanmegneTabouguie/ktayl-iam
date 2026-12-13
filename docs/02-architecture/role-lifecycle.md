@@ -39,6 +39,7 @@ La row d'application est l'**enregistrement de gouvernance** (source de vérité
 |---|---|
 | `name` | nom du rôle, **unique par app** (`uq_role_app_name`) |
 | `scope?` | **pays / BU** du rôle (ADR-026) — `global` par défaut, ou un code **ISO-3166 pays** (`fr`, `de`…) / BU (2–8 car.). Sépare le *pays* du *rôle* → la même plateforme sert plusieurs pays |
+| `accessLevel?` | **`read`** (consultation) \| **`write`** (actions mutantes) (ADR-029). Défaut déduit du nom (viewer/lecteur/… → read, sinon write). **Gouvernance** : l'app cible applique (scope pour underwriting `policy:read\|write`, matrice de rôles pour claims) ; suffixe `-r`/`-w` dans le code |
 | **`owner`** | **matricule obligatoire** = le **2ᵉ approbateur** (four-eyes). Imposé à 3 niveaux : DTO + check service + colonne NOT NULL → *un rôle ne peut jamais exister sans owner* |
 | `authentikGroupRef` | le **groupe Authentik** dans lequel ce rôle provisionne (l'autorité qu'il porte) |
 | `description?` | optionnel |
@@ -83,11 +84,13 @@ Dès que la row existe **avec un owner**, le rôle est **demandable** :
 | `name` | **par app** seulement | libellé affiché dans le contexte de son app (ambigu seul) |
 | `authentikGroupRef` | **non unique** (volontaire) | groupe d'enforcement Authentik (plusieurs rôles → un groupe) |
 
-**Format du code :** `ktayl-<scope>-<app>-<role>` (tout en kebab-case).
+**Format du code :** `ktayl-<scope>-<app>-<role>-<r|w>` (tout en kebab-case, ADR-026/029).
 
 - `scope` = `global` (transverse) **ou** un pays **ISO-3166** (`fr`, `de`, `es`…) **ou** une BU (2–8 car.).
 - `app` = la référence de l'application (`authentikAppRef`), ex. `core`, `grafana`.
 - `role` = le `name` du rôle slugifié.
+- `<r|w>` = **niveau d'accès** (ADR-029) : `r` = read (consultation), `w` = write (mutations). Ex.
+  `ktayl-fr-core-underwriter-w` (écriture) vs `ktayl-fr-core-underwriter-viewer-r` (lecture).
 
 **Exemples :**
 

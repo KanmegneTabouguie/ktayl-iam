@@ -1,4 +1,4 @@
-import { IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
 
 export class CreateRoleDto {
   @IsString()
@@ -10,6 +10,11 @@ export class CreateRoleDto {
   @IsString()
   @Matches(/^(global|[a-z0-9]{2,8})$/, { message: 'scope must be "global" or a 2–8 char lowercase country/BU code' })
   scope?: string;
+
+  /** ADR-029 — access level on the app: `read` (consult only) or `write` (mutating). Default: derived from the name. */
+  @IsOptional()
+  @IsIn(['read', 'write'], { message: 'accessLevel must be "read" or "write"' })
+  accessLevel?: 'read' | 'write';
 
   /** AC-4: a role must have an owner (approver #2) — required, non-empty. */
   @IsString()

@@ -18,6 +18,25 @@ export const ORG_PREFIX = 'ktayl';
 /** `global`, an ISO-3166-1 alpha-2 country code, or a short BU code (2–8 lowercase alphanum). */
 export type RoleScope = 'global' | string;
 
+/**
+ * ADR-029 — the role's access level on its application: `read` (consult only, no mutation) or `write`
+ * (can perform write actions). Governance dimension; enforcement stays in the target app (scope for
+ * scope-based apps like underwriting `policy:read|write`, group/role for claims), or the IAM guards.
+ */
+export type AccessLevel = 'read' | 'write';
+
+const READ_HINT = /(^|-)(read|readonly|read-only|view|viewer|lecteur|lecture|consult|audit|auditor|analyst|observer)(-|$)/;
+
+/** Best-effort access level from a role name (used to backfill + default): read-ish names → read, else write. */
+export function deriveAccessLevel(roleName: string): AccessLevel {
+  return READ_HINT.test(slugify(roleName)) ? 'read' : 'write';
+}
+
+/** The one-char code suffix for an access level: read → `r`, write → `w`. */
+export function accessSuffix(access: AccessLevel): string {
+  return access === 'read' ? 'r' : 'w';
+}
+
 export interface RoleGroupParts {
   scope: RoleScope;
   app: string;
@@ -56,8 +75,15 @@ export function slugify(value: string): string {
  * always yields a valid standardized code (`ktayl-<scope>-<app>-<role>`). Used by the catalog on role
  * creation; `buildRoleGroupRef` stays the strict validator for already-kebab inputs.
  */
-export function roleCode(scope: RoleScope, appRef: string, roleName: string): string {
-  return buildRoleGroupRef({ scope: (scope || 'global').toLowerCase(), app: slugify(appRef), role: slugify(roleName) });
+export function roleCode(scope: RoleScope, appRef: string, roleName: string, access?: AccessLevel): string {
+  const base = buildRoleGroupRef({
+    scope: (scope || 'global').toLowerCase(),
+    app: slugify(appRef),
+    role: slugify(roleName),
+  });
+  // ADR-029 — append the access suffix (-r/-w) so the code encodes read/write, e.g.
+  // ktayl-fr-core-underwriter-w. Omitted when access is not supplied (legacy callers).
+  return access ? `${base}-${accessSuffix(access)}` : base;
 }
 
 /** Parse a standardized ref back to its parts, or null if it doesn't follow the standard. */
