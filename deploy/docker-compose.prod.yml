@@ -1,0 +1,93 @@
+# =============================================================================
+# ktayl-iam — PROD deploy (owned by THIS repo; independent pipeline).
+# =============================================================================
+# ktayl-iam is a TENANT of the shared-infra stack on the Contabo VPS, but it ships and
+# deploys ITSELF: this file + ktayl-iam's own CD are independent of the shared-infra repo
+# and of any other tenant (retrieva etc.). It only JOINS the external `shared-infra-net`
+# and consumes the shared services by name — it never edits shared-infra.
+#
+# Only the BACKEND runs on the box; the Next.js FRONTEND is on Vercel (0 box RAM).
+# Image: ghcr.io/kanmegnetabouguie/ktayl-iam-backend:<sha|latest> (built by this repo's CI).
+# Public API: https://iam.kanmegne.com via Cloudflare Tunnel → traefik → this container,
+# self-registered with Traefik **labels** (Docker provider; no shared-infra route file).
+#
+# Shared services resolve by name on shared-infra-net: postgres · authentik · otel-collector
+#   · odoo · nats · n8n. Secrets come from this file's sibling `.env.prod` (gitignored) or the
+#   box env — NEVER committed.
+#
+# Deploy (independent of shared-infra):
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod pull
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod up -d
+# =============================================================================
+
+services:
+  backend:
+    image: ghcr.io/kanmegnetabouguie/ktayl-iam-backend:${KTAYL_IAM_BACKEND_TAG:-latest}
+    container_name: ktayl-iam-backend
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      # --- shared Postgres (DB `ktayl_iam`; role via shared-infra scripts/new-project-db.sh ktayl_iam) ---
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USER=ktayl_iam
+      - DATABASE_PASSWORD=${KTAYL_IAM_DB_PASSWORD:?set KTAYL_IAM_DB_PASSWORD}
+      - DATABASE_NAME=ktayl_iam
+      - SESSION_SECRET=${KTAYL_IAM_SESSION_SECRET:?set KTAYL_IAM_SESSION_SECRET}
+      # --- SSO: shared Authentik (OIDC auth-code flow) ---
+      - AUTHENTIK_ISSUER=https://auth.kanmegne.com/application/o/ktayl-iam/
+      - AUTHENTIK_AUTH_URL=https://auth.kanmegne.com/application/o/authorize/
+      - AUTHENTIK_TOKEN_URL=https://auth.kanmegne.com/application/o/token/
+      - AUTHENTIK_USERINFO_URL=https://auth.kanmegne.com/application/o/userinfo/
+      - AUTHENTIK_CLIENT_ID=${KTAYL_IAM_OIDC_CLIENT_ID:?set KTAYL_IAM_OIDC_CLIENT_ID}
+      - AUTHENTIK_CLIENT_SECRET=${KTAYL_IAM_OIDC_CLIENT_SECRET:?set KTAYL_IAM_OIDC_CLIENT_SECRET}
+      - AUTHENTIK_CALLBACK_URL=https://iam.kanmegne.com/api/auth/callback
+      - ADMIN_GROUP=${KTAYL_IAM_ADMIN_GROUP:-Platform Admins}
+      - AUTHENTIK_API_TOKEN=${KTAYL_IAM_AUTHENTIK_API_TOKEN:-}
+      - AUTHENTIK_CREDENTIAL_TOKEN=${KTAYL_IAM_AUTHENTIK_CREDENTIAL_TOKEN:-}
+      # --- frontend (Vercel) + CORS ---
+      - FRONTEND_URL=${KTAYL_IAM_FRONTEND_URL:?set KTAYL_IAM_FRONTEND_URL}
+      # --- observability → shared OTel collector → Grafana Cloud (project=ktayl-iam) ---
+      - OTEL_SERVICE_NAME=ktayl-iam
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+      - OTEL_RESOURCE_ATTRIBUTES=project=ktayl-iam,deployment.environment=prod
+      # --- Odoo HR (manager source of truth, ADR-028) ---
+      - ODOO_URL=http://odoo:8069
+      - ODOO_DB=odoo
+      - ODOO_USERNAME=${KTAYL_IAM_ODOO_USERNAME:-admin}
+      - ODOO_API_KEY=${KTAYL_IAM_ODOO_API_KEY:-}
+      - ODOO_EMPLOYEE_MATRICULE_FIELD=${KTAYL_IAM_ODOO_MATRICULE_FIELD:-identification_id}
+      - FALLBACK_APPROVER=${KTAYL_IAM_FALLBACK_APPROVER:-100006}
+      # --- HR JML bus (NATS) + n8n writeback seam (ADR-013/028) ---
+      - HR_NATS_URL=${KTAYL_IAM_HR_NATS_URL:-nats://nats:4222}
+      - HR_LIFECYCLE_STREAM=HR_LIFECYCLE
+      - HR_LIFECYCLE_SUBJECT=hr.lifecycle.>
+      - HR_LIFECYCLE_SIGNING_KEY=${HR_LIFECYCLE_SIGNING_KEY:?set HR_LIFECYCLE_SIGNING_KEY}
+      - N8N_ONBOARD_WEBHOOK_URL=${KTAYL_IAM_N8N_WEBHOOK_URL:-http://n8n:5678/webhook/iam-collaborator-onboarded}
+      - IAM_SERVICE_KEY=${KTAYL_IAM_SERVICE_KEY:?set KTAYL_IAM_SERVICE_KEY}
+      - IAM_CALLBACK_BASE_URL=https://iam.kanmegne.com
+      # --- workload / AI-agent tokens (IGA-09) — >=32 chars or fail-closed ---
+      - WORKLOAD_TOKEN_SIGNING_KEY=${KTAYL_IAM_WORKLOAD_SIGNING_KEY:-}
+      - WORKLOAD_TOKEN_TTL_SECONDS=300
+      # --- email (shared Resend) ---
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - MAIL_FROM=${KTAYL_IAM_MAIL_FROM:-ktayl-IAM <noreply@kanmegne.com>}
+    # Self-register the public route with Traefik's Docker provider (real daemon on the box).
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ktayl-iam.rule=Host(`iam.kanmegne.com`)"
+      - "traefik.http.routers.ktayl-iam.entrypoints=web"
+      - "traefik.http.routers.ktayl-iam.middlewares=https-proto@file"
+      - "traefik.http.services.ktayl-iam.loadbalancer.server.port=3000"
+    mem_limit: 512m
+    mem_reservation: 256m
+    logging:
+      driver: "json-file"
+      options: { max-size: "10m", max-file: "3" }
+    networks: [shared-infra-net]
+    restart: unless-stopped
+
+networks:
+  shared-infra-net:
+    external: true

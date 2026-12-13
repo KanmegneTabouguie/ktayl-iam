@@ -1,0 +1,70 @@
+name: Deploy (prod)
+
+# Independent deploy pipeline — owned by THIS repo (not shared-infra). On a published release
+# (or manual dispatch) it SSHes into the Contabo box and rolls the backend forward:
+# copy the compose → docker compose pull → up -d. The box holds the secrets (deploy/.env.prod) +
+# runs the shared-infra stack (shared-infra-net + postgres/authentik/otel/odoo/nats/n8n).
+#
+# Required repo secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key).
+# Optional vars: DEPLOY_PATH (default ~/ktayl-iam). The box must be able to pull the ghcr image
+# (package public, or a one-time `docker login ghcr.io` on the box).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to deploy (default: latest)"
+        required: false
+        default: latest
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Roll the backend forward on the box
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve image tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            echo "tag=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Copy the compose to the box
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          source: deploy/docker-compose.prod.yml
+          target: ${{ vars.DEPLOY_PATH || '~/ktayl-iam' }}
+          strip_components: 1
+
+      - name: Pull + up -d (compose, box .env.prod)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: DEPLOY_TAG
+          script: |
+            set -euo pipefail
+            cd "${{ vars.DEPLOY_PATH || '~/ktayl-iam' }}"
+            test -f .env.prod || { echo "❌ .env.prod missing on the box"; exit 1; }
+            # pin the just-built image tag for this roll (falls back to .env.prod's value)
+            export KTAYL_IAM_BACKEND_TAG="${DEPLOY_TAG}"
+            docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+            docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+            docker compose -f docker-compose.prod.yml --env-file .env.prod ps
+        env:
+          DEPLOY_TAG: ${{ steps.tag.outputs.tag }}
