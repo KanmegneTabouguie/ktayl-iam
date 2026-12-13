@@ -8,7 +8,7 @@ import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
  *
  * **Fail-closed / no-op when `OTEL_EXPORTER_OTLP_ENDPOINT` is blank** (same discipline as the NATS consumer):
  * no collector configured → tracing is simply off, the app runs identically. When set, auto-instruments
- * HTTP, Express/Nest, `pg`/TypeORM and outbound `fetch`/http (→ Authentik / ERPNext / NATS) and exports OTLP
+ * HTTP, Express/Nest, `pg`/TypeORM and outbound `fetch`/http (→ Authentik / Odoo / NATS) and exports OTLP
  * spans to the platform collector (Tempo).
  */
 export function buildSdk(env: NodeJS.ProcessEnv = process.env): NodeSDK | null {

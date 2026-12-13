@@ -6,8 +6,8 @@ import { verifyRawSignature } from './hmac.js';
 import { LifecycleService, type LifecycleEvent } from './lifecycle.service.js';
 
 /**
- * Durable JetStream consumer of the HR_LIFECYCLE stream (the signed J/M/L backbone the ERPNext
- * producer publishes to). This is the ACCESS fan-out: ERPNext/n8n NEVER write Authentik — only
+ * Durable JetStream consumer of the HR_LIFECYCLE stream (the signed J/M/L backbone the HR producer
+ * (Odoo/n8n) publishes to). This is the ACCESS fan-out: Odoo/n8n NEVER write Authentik — only
  * ktayl-iam reacts to these events for access/identity. Each message's `HR-Signature` header is
  * verified (HMAC-SHA256 over the raw canonical body) before acting; good messages are processed by
  * LifecycleService then ack'd, forged ones term'd, transient failures nak'd for redelivery.
