@@ -9,6 +9,7 @@ namespace + an explicit allowlist of the only legitimate callers.
 | `ingress-nginx` ns | human UI + OIDC SSO callback traffic (routed through the Ingress) |
 | `automation` ns, pod `app=n8n` | the M2M writeback `POST /api/collaborators/:id/hr-worker-ref` (also `X-IAM-Service-Key` guarded at L7) |
 | same namespace (`ktayl-iam`) | the Next.js BFF pod -> backend, in-cluster |
+| `monitoring` ns | Prometheus scraping `GET /api/metrics` (OBS-1) |
 
 Everything else is dropped at L3/L4 — defence in depth on top of the app-level auth
 (Authentik SSO/session, `@AdminOnly`, `@RequireScope`, service-key).

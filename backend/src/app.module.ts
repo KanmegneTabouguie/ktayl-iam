@@ -23,6 +23,7 @@ import { ConditionalAccessModule } from './conditional-access/conditional-access
 import { SodModule } from './sod/sod.module.js';
 import { RecertificationModule } from './recertification/recertification.module.js';
 import { WorkloadModule } from './workload/workload.module.js';
+import { MetricsModule } from './metrics/metrics.module.js';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { WorkloadModule } from './workload/workload.module.js';
     SodModule, // IGA-05/S044 — Segregation of Duties: toxic role-pair rule catalog
     RecertificationModule, // IGA-03/S051 — access recertification scheduler
     WorkloadModule, // IGA-09/S062 — workload/AI-agent authz: scoped client-credentials token
+    MetricsModule, // OBS-1 — Prometheus /api/metrics + HTTP timing interceptor
   ],
   controllers: [AppController],
   providers: [

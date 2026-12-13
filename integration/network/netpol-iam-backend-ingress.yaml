@@ -72,3 +72,19 @@ spec:
         - podSelector: {} # any pod in the ktayl-iam namespace
       ports:
         - { protocol: TCP, port: 3000 } # ADJUST
+---
+# 5. Allow Prometheus (monitoring ns) to scrape GET /api/metrics (OBS-1). Adjust the ns name to the
+#    cluster's monitoring namespace (e.g. monitoring / observability / prometheus).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape-iam
+  namespace: ktayl-iam
+spec:
+  podSelector: { matchLabels: { app: ktayl-iam-backend } } # ADJUST
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } # ADJUST ns
+      ports:
+        - { protocol: TCP, port: 3000 } # ADJUST (same port; scrape path /api/metrics)
