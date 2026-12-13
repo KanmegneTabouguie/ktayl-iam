@@ -41,10 +41,19 @@ non-acquise → bloc raté).
 > **HR source = Odoo** (ex-ERPNext) via Odoo JSON-RPC (`HrClient` + workflow n8n) — **ADR-028**, v0.1.18.
 >
 > **Cible de déploiement (corrigée 2026-12-13) :** ktayl-iam est un **tenant du stack `shared-infra`**
-> (Docker Compose ; dev Mac + VPS Oracle prod via Cloudflare Access) — **pas** k8s/minicloud-gitops/Gitea.
-> La `NetworkPolicy` livrée est **k8s-only / N-A** sur Compose (isolation = réseaux Docker + Traefik +
-> firewall ufw/DOCKER-USER + Cloudflare Access). **Reste : go-live** (câbler le tenant + vérifs L5 contre
-> le vrai Odoo/OTEL).
+> (Docker Compose ; dev Mac + **VPS Contabo** prod via Cloudflare Access) — **pas** k8s/minicloud-gitops/
+> Gitea, **pas** Oracle (la page shared-infra `production.md` qui dit « Oracle » est périmée). La
+> `NetworkPolicy` livrée est **k8s-only / N-A** sur Compose (isolation = réseaux Docker + Traefik + firewall
+> ufw/DOCKER-USER + Cloudflare Access).
+>
+> **Go-live READY (2026-12-13) — pipeline en place, pas encore live :** ktayl-iam **déploie lui-même**
+> (découplé de shared-infra) — CI **ghcr** `ktayl-iam-backend` (cosign) · `deploy/docker-compose.prod.yml`
+> (backend-only, rejoint `shared-infra-net`, auto-route `iam.kanmegne.com` par **labels Traefik** — provider
+> Docker activé côté shared-infra) · **frontend Vercel** · `deploy.yml` (SSH indépendant sur la box) ·
+> tunnel `iam.kanmegne.com` (terraform) · runbook + script **ak-shell** OIDC + `.env.prod.example` (v0.1.19).
+> **Reste (box-side, hors de mon accès) :** secrets GitHub deploy · `new-project-db ktayl_iam` · app OIDC
+> Authentik · clé API Odoo + champ `x_iam_collaborator_id` · `terraform apply` · remplir `.env.prod` · **run
+> deploy + vérifs L5** (manager Odoo réel, onboarding n8n→Odoo, trace Grafana). Détail : `deploy/README.md`.
 
 ## Vue d'ensemble
 

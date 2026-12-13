@@ -385,3 +385,35 @@ Tests : unit 364 · L2/L3/L4 verts.
 **Prochaine étape :** **go-live shared-infra** (câbler ktayl-iam comme tenant : service Compose + Traefik +
 env OTEL/Odoo/n8n ; prérequis Odoo : clé API + champ `x_iam_collaborator_id` ; vérifs L5) — quand l'infra
 est prête. Puis certification : decks PowerPoint Blocs 1 & 3 + captures vidéo Playwright + répétitions orales.
+
+---
+
+## 2026-12-13 (suite) — Go-live READY : déploiement souverain découplé (Contabo, tenant shared-infra)
+
+**Fait :**
+- **Correction cible** : la box n'est **pas Oracle mais Contabo** (la page shared-infra `production.md`
+  « Oracle » est périmée ; le compose prod dit « Contabo = amd64 »). ktayl-iam = **tenant** de shared-infra.
+- **Prérequis #0 — image ghcr** : la CI GitHub (qui ne buildait aucune image ; GitLab→Gitea retiré) gagne un
+  job `backend-image` → `ghcr.io/kanmegnetabouguie/ktayl-iam-backend:<sha>+latest` + cosign keyless.
+  **1er build vérifié vert.** `.gitlab-ci.yml` mort supprimé.
+- **Découplage des pipelines (ta correction)** : ktayl-iam **déploie lui-même**, sans vivre dans shared-infra.
+  - shared-infra : **provider Docker activé** sur le Traefik prod (PR #2) + tunnel **`iam.kanmegne.com`**
+    (ingress + DNS, PR #3) — changements génériques, 0 couplage par déploiement.
+  - ktayl-iam : `deploy/docker-compose.prod.yml` (backend-only, rejoint `shared-infra-net`, consomme
+    postgres/authentik/otel/odoo/nats/n8n par nom, **auto-route par labels Traefik**) + `deploy.yml`
+    (SSH indépendant sur la box) + `deploy/.env.prod.example` + **runbook** + script **ak-shell** OIDC.
+  - **Frontend sur Vercel** (0 RAM box), backend-only sur la box. Release **v0.1.19**.
+
+**Décisions clés :**
+- **Pipelines indépendants** : le déploiement d'un repo n'influence pas celui d'un autre ; ktayl-iam ne
+  touche **jamais** shared-infra au déploiement (routes via labels, pas de fichier dans shared-infra).
+- **Posture de test** (actée) : CI mocke ; le vrai Odoo/Authentik/NATS est validé au **go-live L5** sur la box.
+- La box build en amd64 (Contabo) ; les images custom shared-infra se build sur la box, ktayl-iam vient de ghcr.
+
+**État :** **go-live READY** — tout le code/pipeline est en place + tagué (v0.1.13 → **v0.1.19**). **Pas encore
+live** : reste les étapes **box-side** (secrets deploy GitHub · `new-project-db ktayl_iam` · app OIDC Authentik
+via le script ak-shell · clé API Odoo + champ `x_iam_collaborator_id` · `terraform apply` tunnel · `.env.prod`
+· run deploy + **vérifs L5**). Détail pas-à-pas : `deploy/README.md`.
+
+**Prochaine étape :** exécuter le go-live sur la box (je fournis les commandes ; je ne peux pas SSH d'ici),
+vérifier les L5 ensemble. Puis certification : decks Blocs 1 & 3 + captures vidéo Playwright + répétitions.

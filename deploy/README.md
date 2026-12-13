@@ -15,10 +15,11 @@ services (postgres · authentik · otel-collector · odoo · nats · n8n) — it
 1. **ghcr pull** — make the package public, **or** `docker login ghcr.io` once on the box (a `read:packages` PAT).
 2. **Postgres DB + role** (shared PG): in the shared-infra repo on the box →
    `./scripts/new-project-db.sh ktayl_iam <strong-password>` (idempotent). Put that password in `.env.prod`.
-3. **Authentik OIDC app** — create an application+provider **`ktayl-iam`** in the shared Authentik
-   (`auth.kanmegne.com`): redirect URI `https://iam.kanmegne.com/api/auth/callback`, scopes
-   `openid profile email groups`, auth-code flow. Copy client_id/secret into `.env.prod`. Grant the right
-   group access. (Use the `authentik-app-onboarding` runbook / `ak-shell`.)
+3. **Authentik OIDC app** — run the ak-shell helper (mirrors an existing provider; prints the creds):
+   `docker exec -i shared-authentik-server ak shell < deploy/authentik-ktayl-iam.py`
+   → creates app+provider **`ktayl-iam`** (redirect `https://iam.kanmegne.com/api/auth/callback`, scopes
+   `openid profile email groups`). Paste the printed `KTAYL_IAM_OIDC_CLIENT_ID/SECRET` into `.env.prod`,
+   then grant the app's group access in the UI.
 4. **Odoo (ADR-028)** — a service-user **API key** (Settings → Users → API Keys) + a custom field
    **`x_iam_collaborator_id`** on `hr.employee`; confirm the matricule lives in `identification_id`
    (else set `KTAYL_IAM_ODOO_MATRICULE_FIELD`). Enable the `hr` profile so `odoo` is up.
