@@ -39,6 +39,7 @@ interface RoleHit {
   code: string | null;
   name: string;
   scope: string;
+  accessLevel: "read" | "write";
   application: string;
   privileged: boolean;
 }
@@ -299,6 +300,9 @@ function RoleHitRow({ hit, onAdd }: { hit: RoleHit; onAdd: (item: BasketItem) =>
           <span className="truncate text-sm font-medium">{hit.name}</span>
           <Badge variant="outline" className="font-mono text-[10px]">
             {hit.scope}
+          </Badge>
+          <Badge variant={hit.accessLevel === "write" ? "warning" : "secondary"} className="text-[10px]">
+            {hit.accessLevel}
           </Badge>
           {hit.privileged && (
             <Badge variant="warning" className="text-[10px]">

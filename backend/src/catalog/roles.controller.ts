@@ -11,9 +11,14 @@ import { CatalogService } from './catalog.service.js';
 export class RolesController {
   constructor(private readonly catalog: CatalogService) {}
 
-  /** Search roles: `?q=` (code/name), `?app=` (application name), `?scope=` (country/BU, e.g. `fr`). */
+  /** Search roles: `?q=` (code/name), `?app=` (application name), `?scope=` (country/BU), `?access=` (read|write). */
   @Get()
-  search(@Query('q') q?: string, @Query('app') app?: string, @Query('scope') scope?: string) {
-    return this.catalog.searchRoles({ q, app, scope });
+  search(
+    @Query('q') q?: string,
+    @Query('app') app?: string,
+    @Query('scope') scope?: string,
+    @Query('access') access?: string,
+  ) {
+    return this.catalog.searchRoles({ q, app, scope, access });
   }
 }

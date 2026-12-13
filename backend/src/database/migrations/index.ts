@@ -27,6 +27,7 @@ import { Recertification1727002500000 } from './1727002500000-Recertification.js
 import { ScimConnector1727002600000 } from './1727002600000-ScimConnector.js';
 import { WorkloadAuthz1727002700000 } from './1727002700000-WorkloadAuthz.js';
 import { RoleCode1727002800000 } from './1727002800000-RoleCode.js';
+import { RoleAccessLevel1727003000000 } from './1727003000000-RoleAccessLevel.js';
 
 /** Ordered migration set (run on boot via TypeORM `migrationsRun`). Append new migrations here. */
 export const MIGRATIONS = [
@@ -59,4 +60,5 @@ export const MIGRATIONS = [
   ScimConnector1727002600000, // IGA-04/S055 (ADR-023) — application.scim_enabled/scim_base_url + scim_link table
   WorkloadAuthz1727002700000, // IGA-09/S061 (ADR-020) — service_account scopes/purpose + workload client-credentials
   RoleCode1727002800000, // ADR-026 — role.code (standardized nomenclature) + role.scope (multi-country)
+  RoleAccessLevel1727003000000, // ADR-029 — role.access_level (read/write) + code suffix -r/-w
 ];

@@ -11,7 +11,7 @@ import { Role } from './entities/role.entity.js';
 import { AuditService } from './audit.service.js';
 import { CreateApplicationDto } from './dto/create-application.dto.js';
 import { CreateRoleDto } from './dto/create-role.dto.js';
-import { roleCode } from './role-naming.js';
+import { roleCode, deriveAccessLevel } from './role-naming.js';
 
 /**
  * The application/role catalog — the SOURCE OF TRUTH for what apps exist, what roles they
@@ -66,9 +66,11 @@ export class CatalogService {
     if (await this.roles.exists({ where: { applicationId: app.id, name: dto.name } })) {
       throw new ConflictException(`application "${app.name}" already has a role named "${dto.name}"`);
     }
-    // ADR-026 — standardized business code (unique) + scope, derived from the app ref + role name.
+    // ADR-026/029 — scope + access level (read/write) + the standardized business code (unique) that
+    // encodes both: ktayl-<scope>-<app>-<role>-<r|w>. Access defaults from the role name when not given.
     const scope = (dto.scope ?? 'global').toLowerCase();
-    const code = roleCode(scope, app.authentikAppRef || app.name, dto.name);
+    const accessLevel = dto.accessLevel ?? deriveAccessLevel(dto.name);
+    const code = roleCode(scope, app.authentikAppRef || app.name, dto.name, accessLevel);
     if (await this.roles.exists({ where: { code } })) {
       throw new ConflictException(`a role with code "${code}" already exists (scope + app + name collision)`);
     }
@@ -78,6 +80,7 @@ export class CatalogService {
         name: dto.name,
         code,
         scope,
+        accessLevel,
         owner: dto.owner.trim(),
         authentikGroupRef: dto.authentikGroupRef,
         description: dto.description ?? null,
@@ -88,6 +91,7 @@ export class CatalogService {
       role: role.name,
       code: role.code,
       scope: role.scope,
+      accessLevel: role.accessLevel,
       owner: role.owner,
       authentikGroupRef: role.authentikGroupRef,
     } });
@@ -107,8 +111,16 @@ export class CatalogService {
    * ADR-026 — search roles by free text (code/name, ILIKE), application (name) and/or scope (country/BU).
    * Returns a lightweight projection usable to pick a role to request.
    */
-  async searchRoles(opts: { q?: string; app?: string; scope?: string }): Promise<
-    { id: string; code: string | null; name: string; scope: string; application: string; privileged: boolean }[]
+  async searchRoles(opts: { q?: string; app?: string; scope?: string; access?: string }): Promise<
+    {
+      id: string;
+      code: string | null;
+      name: string;
+      scope: string;
+      accessLevel: 'read' | 'write';
+      application: string;
+      privileged: boolean;
+    }[]
   > {
     const qb = this.roles
       .createQueryBuilder('r')
@@ -119,12 +131,16 @@ export class CatalogService {
     if (opts.q) qb.andWhere('(r.code ILIKE :q OR r.name ILIKE :q)', { q: `%${opts.q}%` });
     if (opts.app) qb.andWhere('a.name ILIKE :app', { app: `%${opts.app}%` });
     if (opts.scope) qb.andWhere('r.scope = :scope', { scope: opts.scope.toLowerCase() });
+    if (opts.access === 'read' || opts.access === 'write') {
+      qb.andWhere('r.accessLevel = :access', { access: opts.access });
+    }
     const rows = await qb.getMany();
     return rows.map((r) => ({
       id: r.id,
       code: r.code,
       name: r.name,
       scope: r.scope,
+      accessLevel: r.accessLevel,
       application: r.application.name,
       privileged: r.privileged,
     }));

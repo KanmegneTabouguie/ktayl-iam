@@ -356,6 +356,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "access",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -363,7 +371,7 @@
             "description": ""
           }
         },
-        "summary": "Search roles: `?q=` (code/name), `?app=` (application name), `?scope=` (country/BU, e.g. `fr`).",
+        "summary": "Search roles: `?q=` (code/name), `?app=` (application name), `?scope=` (country/BU), `?access=` (read|write).",
         "tags": [
           "roles"
         ]
@@ -2594,6 +2602,14 @@
             "type": "string",
             "description": "ADR-026 — geographic / organizational scope (`global` or an ISO-3166 country / BU code) → multi-country."
           },
+          "accessLevel": {
+            "description": "ADR-029 — access level on the application: `read` (consult only) or `write` (mutating actions).\nGovernance dimension; the target app enforces it (scope for scope-based apps, group/role for others).",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "type": "string"
+          },
           "owner": {
             "type": "string",
             "description": "The role owner — matricule of the person who approves grants of this role (approver #2)."
@@ -2639,6 +2655,7 @@
           "name",
           "code",
           "scope",
+          "accessLevel",
           "owner",
           "authentikGroupRef",
           "description",
@@ -2695,6 +2712,14 @@
             "type": "string",
             "description": "ADR-026 — scope for the role code: `global` (default) or an ISO-3166 country / BU code (2–8 lowercase).",
             "pattern": "^(global|[a-z0-9]{2,8})$"
+          },
+          "accessLevel": {
+            "type": "string",
+            "description": "ADR-029 — access level on the app: `read` (consult only) or `write` (mutating). Default: derived from the name.",
+            "enum": [
+              "read",
+              "write"
+            ]
           },
           "owner": {
             "type": "string",

@@ -28,6 +28,7 @@
 | [026](#adr-026) | **Role nomenclature = a multi-country `code` + `scope`, decoupled from the enforcement group**: every role gets a unique, human-readable business `code` `ktayl-<scope>-<app>-<role>` (scope = `global` \| ISO-3166 country \| BU) and a `scope` column, so the same platform scales internationally (country distinguished from role) and a role is searchable/requestable by **id OR code**; the Authentik `authentikGroupRef` (enforcement) is left untouched (no retro-rename) | **Accepted** | SA/TL |
 | [027](#adr-027) | **API lifecycle = an explicit deprecation/retirement policy + RFC 8594 signalling**: an endpoint is never removed abruptly — a `@Deprecated()` decorator flags it `deprecated` in the OpenAPI contract and emits `Deprecation`/`Sunset`/`Link` response headers (RFC 8594) while it keeps responding through a ≥6-month window; the committed-OpenAPI drift-check is the guardrail; worked example = `GET /access/matrix` → per-entity successors | **Accepted** | SA/TL |
 | [028](#adr-028) | **HR source of truth = Odoo (not ERPNext)**: the JML/manager authority moves ERPNext → **Odoo 17** (shared-infra). `HrClient` resolves the manager via **Odoo JSON-RPC** (`hr.employee.parent_id`, keyed on a matricule field, default `identification_id`) instead of ERPNext REST; the n8n writeback creates an Odoo `hr.employee` (idempotent on a custom `x_iam_collaborator_id`). Supersedes the ERPNext specifics of ADR-011/012/013 (the *worker-not-supplier* model + event seam are unchanged). Deployment target is the **shared-infra Docker Compose stack**, not k8s. | **Accepted** | SA/TL |
+| [029](#adr-029) | **Role access level = read \| write (first-class dimension)**: every role carries `access_level` (`read` = consult only · `write` = mutating), encoded in the code `ktayl-<scope>-<app>-<role>-<r\|w>` and filterable (`GET /roles?access=`). **Governance** — enforcement stays in the target app: the apps **you own** enforce it for real (underwriting/policy via scopes `policy:read\|write`; claims via its role authority matrix), third-party apps (n8n) honour only what their own RBAC allows. Backfilled from the role name; default `read` (least privilege). | **Accepted** | SA/SEC |
 | [017](#adr-017) | **Self-service "My Access" + batch access-requests with a trackable instance**: (A) `GET /access/me` (self-scoped) + a `/me/access` table showing the **complete** picture — governed grants (assignments) **merged with live Authentik groups** incl. the Workplace Users birthright, each row tagged by source; (B) a nullable **`batch_id` instance** groups N single-role requests into one "demande" — **each role keeps its own two-leg (manager + owner) four-eyes** — + a batch tracking view that shows per-role leg state so you see exactly **which role is blocked and on which leg**. Per-leg tracking + the stable request id already exist; this adds self-view + batch grouping. | **Accepted** | SA/SEC |
 
 ## ADR-001 — Authentik = IdP + enforcement; a custom platform = the governance layer {#adr-001}
@@ -1119,3 +1120,33 @@ Tests remain **mocked** (CI never hits prod); the real Odoo binding is validated
 the L5 QA gate (fire one event → employee created + bound; resolve a known manager). **Odoo prereq:** the
 `x_iam_collaborator_id` custom field + a service-user API key. **Revisit:** if the matricule isn't carried in
 `identification_id`, set `ODOO_EMPLOYEE_MATRICULE_FIELD` (and the ref field) to the real fields.
+
+## ADR-029 — Role access level: read | write {#adr-029}
+**Status: Accepted** (2026-12). Makes read-vs-write a first-class governance dimension on a role.
+
+**Context.** Read vs write was handled three unrelated ways: the **workload plane** has real `:read`/`:write`
+**scopes** (`@RequireScope('contracts:read')`); the **IAM's own API** gates writes with `@AdminOnly` (GETs
+open); and for **target apps** read/write was only implicit — two separate roles pointing at two Authentik
+groups, with the intent living in the role *name*. Nothing on the `Role` said "this grants READ-only on app
+X", so you couldn't filter/report/audit by access level.
+
+**Decision.** Add `role.access_level` (`read` | `write`):
+- Encoded in the business code: `ktayl-<scope>-<app>-<role>-<r|w>` (`roleCode(..., access)` appends the
+  suffix). Filterable via `GET /roles?access=read|write`; returned in the search projection + audited.
+- **Default `read`** (least privilege); on creation it's taken from the DTO, else **derived from the name**
+  (`deriveAccessLevel`: viewer/read/lecteur/consult/audit/… → read, else write). The `RoleAccessLevel`
+  migration backfills existing rows from the name and appends the `-r/-w` suffix to their committed code.
+- **Governance, not a new IAM-side enforcement mechanism for target apps.** The target app still enforces:
+  - apps **you own** enforce it for real — **ktayl-underwriting / policy-service** via OAuth2 **scopes**
+    (`policy:read` on GETs, `policy:write` on mutations, validated against Authentik); **ktayl-claims** via its
+    **role authority matrix** (read = consult, write = reserve/settle, capped) — so an IAM read role maps to
+    the read scope/group, a write role to the write scope/group;
+  - third-party apps (e.g. **n8n**, whose code you don't control) honour only what their own RBAC supports —
+    there the IAM grants "access to the app" and `access_level` is purely declarative.
+- The Authentik `authentikGroupRef` (enforcement binding) is untouched.
+
+**Consequences.** "Who has WRITE on underwriting?" is now a query; the catalog/console show read vs write;
+SoD/recert can reason over it. **Limit (honest):** for target apps the IAM declares + routes (which
+scope/group), the app enforces — read/write is only as strong as the target app's own authz. **Revisit:** if
+a finer matrix than read/write is needed (e.g. read/write/approve/admin), promote `access_level` to a small
+ordered capability set.
