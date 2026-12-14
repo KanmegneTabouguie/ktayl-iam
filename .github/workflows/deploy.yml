@@ -51,7 +51,7 @@ jobs:
           strip_components: 1
 
       - name: Pull + up -d (compose, box .env.prod)
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
