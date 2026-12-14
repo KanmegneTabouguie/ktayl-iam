@@ -417,3 +417,37 @@ via le script ak-shell · clé API Odoo + champ `x_iam_collaborator_id` · `terr
 
 **Prochaine étape :** exécuter le go-live sur la box (je fournis les commandes ; je ne peux pas SSH d'ici),
 vérifier les L5 ensemble. Puis certification : decks Blocs 1 & 3 + captures vidéo Playwright + répétitions.
+
+---
+
+## 2026-12-14 — 🟢 GO-LIVE prod (iam.kanmegne.com) + rôles read/write (ADR-029)
+
+**Fait :**
+- **ktayl-iam est LIVE en prod** sur la box **Contabo** (`https://iam.kanmegne.com`), tenant shared-infra.
+  Exécuté le go-live de bout en bout (SSH deploy@box, actions additives) :
+  - DB `ktayl_iam` (shared Postgres), app **OIDC Authentik `ktayl-iam`** via le script ak-shell (miroir
+    provider odoo) + **scope `groups`** ajouté → `isAdmin` débloqué.
+  - **clé API Odoo** (user admin, scope rpc) + champ custom **`x_iam_collaborator_id`** sur `hr.employee` ;
+    champ matricule confirmé = **`identification_id`**.
+  - `.env.prod` rempli (secrets générés + OIDC + Odoo), image ghcr pull, `docker compose up -d`.
+  - **Route = file-provider** `traefik/dynamic.prod/ktayl-iam.yml` : le **provider Docker de Traefik v3.5 ne
+    négocie pas le daemon durci de la box** (API 1.24 vs min 1.40, DOCKER_API_VERSION ignoré) → bascule
+    file-provider (option A→C), pipeline reste découplé. **Tunnel** `iam.kanmegne.com` : `terraform apply`
+    ciblé (0 destroy, toutes les routes existantes conservées).
+  - **Vérifié live externe :** `/api/auth/login` → **302 Authentik** (client_id/redirect/`state`/scope groups),
+    `/api/metrics` → **200**, migrations appliquées (dont `access_level`). Secrets GitHub deploy posés →
+    prochaines Releases auto-déploient (SSH).
+- **Rôles read/write (ADR-029)** → PR #178 → **v0.1.20**, **déployé + migration appliquée en prod**.
+  `accessLevel` (read|write) sur le rôle, code `-r/-w`, filtre `GET /roles?access=`, `/admin` + `/me/request`.
+
+**Décisions clés :**
+- Cible = **Contabo** (pas Oracle). Pipeline **découplé** : ktayl-iam build (ghcr) + deploy (SSH) depuis SON
+  repo ; shared-infra ne reçoit que la route file (one-time) + le tunnel.
+- read/write = **gouvernance** ; l'enforcement reste l'app cible (scopes underwriting, matrice claims) ou le
+  RBAC de l'app tierce. Honnête : pour les apps que je ne code pas (n8n), c'est déclaratif.
+- NATS **off** (opt-in box) → consumer proprement désactivé (`HR_NATS_URL` vide, single-dash).
+
+**État :** **LIVE**. Releases session v0.1.13 → **v0.1.20**. Reste L5 (données réelles) : login user navigateur,
+résolution manager vs Odoo seedé, onboarding n8n→Odoo, `AUTHENTIK_API_TOKEN`, URL Vercel.
+
+**Prochaine étape :** vérifs L5 avec données réelles (ensemble), puis certification (decks + captures vidéo).
