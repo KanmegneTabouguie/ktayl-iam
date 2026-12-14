@@ -46,14 +46,22 @@ non-acquise → bloc raté).
 > `NetworkPolicy` livrée est **k8s-only / N-A** sur Compose (isolation = réseaux Docker + Traefik + firewall
 > ufw/DOCKER-USER + Cloudflare Access).
 >
-> **Go-live READY (2026-12-13) — pipeline en place, pas encore live :** ktayl-iam **déploie lui-même**
-> (découplé de shared-infra) — CI **ghcr** `ktayl-iam-backend` (cosign) · `deploy/docker-compose.prod.yml`
-> (backend-only, rejoint `shared-infra-net`, auto-route `iam.kanmegne.com` par **labels Traefik** — provider
-> Docker activé côté shared-infra) · **frontend Vercel** · `deploy.yml` (SSH indépendant sur la box) ·
-> tunnel `iam.kanmegne.com` (terraform) · runbook + script **ak-shell** OIDC + `.env.prod.example` (v0.1.19).
-> **Reste (box-side, hors de mon accès) :** secrets GitHub deploy · `new-project-db ktayl_iam` · app OIDC
-> Authentik · clé API Odoo + champ `x_iam_collaborator_id` · `terraform apply` · remplir `.env.prod` · **run
-> deploy + vérifs L5** (manager Odoo réel, onboarding n8n→Odoo, trace Grafana). Détail : `deploy/README.md`.
+> **🟢 LIVE EN PROD (2026-12-14) — `https://iam.kanmegne.com`** (Contabo, tenant shared-infra). ktayl-iam
+> **déploie lui-même** (découplé) : CI **ghcr** `ktayl-iam-backend` (cosign) · `deploy/docker-compose.prod.yml`
+> (backend-only sur `shared-infra-net`) · route **file-provider** `iam.kanmegne.com` (le provider Docker de
+> Traefik v3.5 ne négocie pas le daemon durci → file-provider) · tunnel Cloudflare (terraform) · `deploy.yml`
+> (SSH indépendant) · **frontend Vercel**. **Vérifié live :** `/api/auth/login` → **302 Authentik** (OIDC,
+> client/redirect/`state`/scope `groups`), `/api/metrics` → **200**, migrations appliquées (dont `access_level`).
+> Posé sur la box : DB `ktayl_iam`, app OIDC Authentik (+ **scope `groups`** → `isAdmin`), **clé API Odoo** +
+> champ `x_iam_collaborator_id` (`identification_id` = matricule confirmé). **Reste (L5, données réelles) :**
+> login navigateur d'un user (droit groupe sur l'app), résolution manager vs un employé Odoo seedé, onboarding
+> n8n→Odoo (NATS off / webhook ; reload registry Odoo pour le champ custom), `AUTHENTIK_API_TOKEN` (writes de
+> provisioning), URL Vercel réelle. Runbook : `deploy/README.md`.
+>
+> **Rôles read/write (ADR-029) — v0.1.20 :** dimension `accessLevel` (read|write) sur chaque rôle, code
+> `ktayl-<scope>-<app>-<role>-<r|w>`, filtrable `GET /roles?access=`, exposée `/admin` + `/me/request`.
+> Gouvernance ; l'app cible applique (tes apps : underwriting via scopes `policy:read|write`, claims via sa
+> matrice d'autorité ; apps tierces = selon leur RBAC).
 
 ## Vue d'ensemble
 
