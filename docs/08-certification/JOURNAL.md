@@ -451,3 +451,37 @@ vérifier les L5 ensemble. Puis certification : decks Blocs 1 & 3 + captures vid
 résolution manager vs Odoo seedé, onboarding n8n→Odoo, `AUTHENTIK_API_TOKEN`, URL Vercel.
 
 **Prochaine étape :** vérifs L5 avec données réelles (ensemble), puis certification (decks + captures vidéo).
+
+---
+
+## 2026-12-15 — Vérifs L5 live + QA adversarial en profondeur (prod iam.kanmegne.com)
+
+**L5 (vérifs contre le vrai service) :**
+- **A · Résolution manager vs Odoo réel** 🎯 **PROUVÉ** — seedé 2 `hr.employee` (Alice `identification_id`
+  100001 → parent_id Bob 900006) ; le chemin exact du `HrClient` (JSON-RPC clé API, depuis le conteneur
+  backend) a résolu **manager = 900006**. Toutes les hypothèses du mock validées contre Odoo 17 (auth clé API,
+  `identification_id` = matricule, `parent_id`=`[id,name]`). C'était le gros risque mock-vs-réel → levé.
+- **B · Login + admin Authentik** ✅ câblé — app `ktayl-iam` **ouverte** (tout authentifié), **scope `groups`**
+  ajouté au provider, **groupe "Platform Admins" créé + `kanmegnea` ajouté** → login navigateur = admin. Clic
+  final = humain (OIDC+TOTP).
+- **C · Traces OTEL** ✅/⚠️ — backend exporte (`tracing enabled → otel-collector:4318`), le collecteur reçoit ;
+  **mais** l'export **collecteur → Grafana Cloud échoue (EOF)** = souci creds/endpoint shared-infra, **tous
+  tenants** (hors scope ktayl-iam) → à réparer côté plateforme.
+- **D · Onboarding n8n→Odoo** ⏳ — champ `x_iam_collaborator_id` créé (reste reload registry Odoo) ; test
+  complet non-drivable headless (il faut provisionner un collaborateur en session admin). À faire au login.
+
+**QA adversarial live (surface atteignable) — AUCUN bug :**
+- Auth enforcement : **tous** les endpoints gardés → **401** unauth (applications/roles/access/*/requests/
+  sod/service-accounts…), writes → 401, 0 fuite. @Public : health 200 · login 302 · metrics 200.
+- En-têtes : CSP `default-src 'none'` · HSTS 1 an · nosniff · **X-Frame-Options DENY** · pas de X-Powered-By.
+- Erreurs standardisées `{error:{code,message}}` (401/404) ; **0 × HTTP 500** sur toutes les sondes.
+- Rate-limit `/oauth/token` = 30×401 puis **5×429** (cap 30/min appliqué) ; bad creds → 401 invalid_client.
+- Robustesse : JSON malformé → 400, OIDC callback sans params → 302 (pas 500), SQLi-ish sur query → 302.
+- CORS : ACAO verrouillé sur `FRONTEND_URL` (origin malveillant non reflété).
+
+**TODO config (pas des bugs) :** URL Vercel réelle (`FRONTEND_URL` placeholder) · export Grafana Cloud du
+collecteur (plateforme) · warning cosmétique `NODE_EXTRA_CA_CERTS` (CA minicloud absente, inoffensif).
+**Limite QA :** surface admin authentifiée non drivable headless (session OIDC) → couverte L0–L4 + login humain.
+
+**État :** LIVE + QA live propre. Reste : login navigateur (confirme admin + D onboarding), URL Vercel,
+fix Grafana Cloud (plateforme). Prochaine étape : certification (decks + captures vidéo Playwright).
