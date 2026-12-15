@@ -43,7 +43,9 @@ services:
       - AUTHENTIK_USERINFO_URL=https://auth.kanmegne.com/application/o/userinfo/
       - AUTHENTIK_CLIENT_ID=${KTAYL_IAM_OIDC_CLIENT_ID:?set KTAYL_IAM_OIDC_CLIENT_ID}
       - AUTHENTIK_CLIENT_SECRET=${KTAYL_IAM_OIDC_CLIENT_SECRET:?set KTAYL_IAM_OIDC_CLIENT_SECRET}
-      - AUTHENTIK_CALLBACK_URL=https://iam.kanmegne.com/api/auth/callback
+      # OIDC callback MUST be the frontend origin (Vercel) so the session cookie lands there — the
+      # frontend proxies /api to this backend. Defaults to the backend host for an API-only deployment.
+      - AUTHENTIK_CALLBACK_URL=${KTAYL_IAM_OIDC_CALLBACK_URL:-https://iam.kanmegne.com/api/auth/callback}
       - ADMIN_GROUP=${KTAYL_IAM_ADMIN_GROUP:-Platform Admins}
       - AUTHENTIK_API_TOKEN=${KTAYL_IAM_AUTHENTIK_API_TOKEN:-}
       - AUTHENTIK_CREDENTIAL_TOKEN=${KTAYL_IAM_AUTHENTIK_CREDENTIAL_TOKEN:-}
