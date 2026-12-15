@@ -295,7 +295,9 @@ function loadOidc(e: Env): AppConfig['oidc'] {
     clientID: e.AUTHENTIK_CLIENT_ID as string,
     clientSecret: e.AUTHENTIK_CLIENT_SECRET as string,
     callbackURL: e.AUTHENTIK_CALLBACK_URL as string,
-    scope: e.AUTHENTIK_SCOPE ?? 'openid profile email groups',
+    // NOTE: passport-openidconnect ALWAYS prepends `openid` — so this must NOT include it, or the authorize
+    // request gets a duplicate `openid` scope and Authentik rejects it ("invalid_request: malformed").
+    scope: e.AUTHENTIK_SCOPE ?? 'profile email groups',
     // Real Authentik taxonomy — the admin group is "Platform Admins" (the old `ktayl-admin`
     // default never existed and 401'd every login; the overlay already sets this).
     adminGroup: e.ADMIN_GROUP ?? 'Platform Admins',

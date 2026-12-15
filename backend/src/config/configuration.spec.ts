@@ -92,6 +92,7 @@ describe('loadConfig', () => {
     const cfg = loadConfig();
     expect(cfg.port).toBe(3000);
     expect(cfg.database.port).toBe(5432);
-    expect(cfg.oidc.scope).toBe('openid profile email groups');
+    // passport-openidconnect prepends `openid` → the default must NOT include it (else duplicate → Authentik rejects).
+    expect(cfg.oidc.scope).toBe('profile email groups');
   });
 });

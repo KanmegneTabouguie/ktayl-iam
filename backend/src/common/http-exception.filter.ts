@@ -23,6 +23,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>();
+    // A guard/handler may already have sent a response (e.g. the OIDC guard redirects on an auth error,
+    // then returning false raises ForbiddenException). Don't double-send → avoids "headers already sent".
+    if (res.headersSent) return;
     const isHttp = exception instanceof HttpException;
     const code = isHttp ? exception.getStatus() : 500;
     let message = 'Internal server error';
