@@ -46,7 +46,12 @@ non-acquise → bloc raté).
 > `NetworkPolicy` livrée est **k8s-only / N-A** sur Compose (isolation = réseaux Docker + Traefik + firewall
 > ufw/DOCKER-USER + Cloudflare Access).
 >
-> **🟢 LIVE EN PROD (2026-12-14) — `https://iam.kanmegne.com`** (Contabo, tenant shared-infra). ktayl-iam
+> **🟢 LIVE EN PROD — UI `https://ktayl-iam.vercel.app` (Vercel) + API `https://iam.kanmegne.com`** (Contabo).
+> Frontend Next.js sur Vercel (rewrite `/api`→backend, cookie de session sur l'origine Vercel) ; callback OIDC
+> recâblé sur l'origine Vercel (+ redirect URI Authentik). Vérifié : UI 200 · `/api/auth/login` → 302 Authentik
+> + `connect.sid`. Reste humain : login `kanmegnea`+TOTP → admin. (API-only baseline ci-dessous.)
+>
+> **🟢 Backend LIVE (2026-12-14) — `https://iam.kanmegne.com`** (Contabo, tenant shared-infra). ktayl-iam
 > **déploie lui-même** (découplé) : CI **ghcr** `ktayl-iam-backend` (cosign) · `deploy/docker-compose.prod.yml`
 > (backend-only sur `shared-infra-net`) · route **file-provider** `iam.kanmegne.com` (le provider Docker de
 > Traefik v3.5 ne négocie pas le daemon durci → file-provider) · tunnel Cloudflare (terraform) · `deploy.yml`

@@ -485,3 +485,27 @@ collecteur (plateforme) · warning cosmétique `NODE_EXTRA_CA_CERTS` (CA miniclo
 
 **État :** LIVE + QA live propre. Reste : login navigateur (confirme admin + D onboarding), URL Vercel,
 fix Grafana Cloud (plateforme). Prochaine étape : certification (decks + captures vidéo Playwright).
+
+---
+
+## 2026-12-15 (suite) — Frontend LIVE sur Vercel + chaîne OIDC complète
+
+**Fait :**
+- **« Cannot GET / » clarifié** : `iam.kanmegne.com` = backend API seule (tout sous `/api`) ; l'UI = le
+  Next.js, pas encore déployé. Déployé le **frontend sur Vercel** → **`https://ktayl-iam.vercel.app`** (UI
+  servie, pas de mur Vercel).
+- **Architecture frontend↔backend résolue** : `next.config.ts` rewrite serveur **`/api/*` → `iam.kanmegne.com`**
+  (env `BACKEND_API_ORIGIN`) → le navigateur reste single-origin sur Vercel et le **cookie de session OIDC se
+  pose sur l'origine Vercel**. Déploiement via le CLI `vercel` (projet `ktayl-iam`, compte andreliar), env
+  `BACKEND_API_ORIGIN=https://iam.kanmegne.com`.
+- **Callback OIDC recâblé sur l'origine Vercel** (sinon cookie sur mauvais domaine) : compose
+  `AUTHENTIK_CALLBACK_URL` env-driven (`KTAYL_IAM_OIDC_CALLBACK_URL=…vercel…/api/auth/callback`) + redeploy box
+  + ajout du redirect URI au provider Authentik (ak-shell) → `['iam.kanmegne.com/…', 'ktayl-iam.vercel.app/…']`.
+- **Vérifié :** `ktayl-iam.vercel.app/` → UI 200 · `/api/health` (via rewrite) → 200 · `/api/auth/login` →
+  **302 Authentik** avec `redirect_uri` = l'origine Vercel + **`set-cookie: connect.sid`** sur Vercel.
+
+**Décision clé :** session-cookie + split Vercel/box → le callback OIDC **doit** être sur l'origine frontend
+(cookie host-only) ; le rewrite Vercel proxifie `/api` et relaie le Set-Cookie → session sur Vercel.
+
+**État :** **LIVE bout-en-bout** (UI Vercel + API box + OIDC Authentik + session). Reste humain : login
+`kanmegnea` + TOTP sur `https://ktayl-iam.vercel.app` → atterrir admin.
