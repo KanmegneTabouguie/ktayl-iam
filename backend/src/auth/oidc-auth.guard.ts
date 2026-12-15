@@ -1,6 +1,7 @@
 import { ExecutionContext, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuthGuard } from '@nestjs/passport';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 
 /**
  * Triggers the Authentik OIDC flow on `/auth/login` and completes it on `/auth/callback`.
@@ -18,14 +19,28 @@ import type { Request } from 'express';
  */
 @Injectable()
 export class OidcAuthGuard extends AuthGuard('openidconnect') {
+  constructor(private readonly config: ConfigService) {
+    super();
+  }
+
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const result = (await super.canActivate(context)) as boolean;
     const req = context.switchToHttp().getRequest<Request>();
-    // Only on the callback does the code exchange set `req.user`; on `/login`, `super.canActivate`
-    // issues the redirect to Authentik and there is no user yet — don't attempt a session login then.
-    if (result && req.user) {
-      await super.logIn(req);
+    try {
+      const result = (await super.canActivate(context)) as boolean;
+      // Only on the callback does the code exchange set `req.user`; on `/login`, `super.canActivate`
+      // issues the redirect to Authentik and there is no user yet — don't attempt a session login then.
+      if (result && req.user) {
+        await super.logIn(req);
+      }
+      return result;
+    } catch (e) {
+      // An OIDC error on the callback (provider error, user cancelled, bad state) must NOT 500 — redirect
+      // the browser back to the frontend with a flag so it can show "sign-in failed" instead of raw JSON.
+      const res = context.switchToHttp().getResponse<Response>();
+      const fe = (this.config.get<string>('frontendUrl') ?? '').replace(/\/$/, '');
+      const reason = (req.query?.error_description as string) || (e as Error)?.message || 'auth_failed';
+      res.redirect(`${fe}/?auth_error=${encodeURIComponent(reason)}`);
+      return false;
     }
-    return result;
   }
 }

@@ -41,6 +41,8 @@ services:
       - AUTHENTIK_AUTH_URL=https://auth.kanmegne.com/application/o/authorize/
       - AUTHENTIK_TOKEN_URL=https://auth.kanmegne.com/application/o/token/
       - AUTHENTIK_USERINFO_URL=https://auth.kanmegne.com/application/o/userinfo/
+      # Must NOT contain `openid` — passport-openidconnect prepends it (duplicate → Authentik rejects).
+      - AUTHENTIK_SCOPE=${KTAYL_IAM_OIDC_SCOPE:-profile email groups}
       - AUTHENTIK_CLIENT_ID=${KTAYL_IAM_OIDC_CLIENT_ID:?set KTAYL_IAM_OIDC_CLIENT_ID}
       - AUTHENTIK_CLIENT_SECRET=${KTAYL_IAM_OIDC_CLIENT_SECRET:?set KTAYL_IAM_OIDC_CLIENT_SECRET}
       # OIDC callback MUST be the frontend origin (Vercel) so the session cookie lands there — the
