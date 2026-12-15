@@ -31,6 +31,10 @@ prov.signing_key = ref.signing_key
 prov.client_type = getattr(ref, "client_type", "confidential") or "confidential"
 prov.sub_mode = getattr(ref, "sub_mode", "hashed_user_id")
 prov.include_claims_in_id_token = True
+# grant_types: MUST include authorization_code (+ refresh_token) or Authentik rejects the authorize
+# request with "invalid_request / otherwise malformed". Default [] does NOT allow the code flow — mirror
+# the reference provider's grant types (the bug that broke the first login — fixed live + here).
+prov.grant_types = list(getattr(ref, "grant_types", []) or ["authorization_code", "refresh_token"])
 
 # redirect_uris: version-safe — CLONE the mirror's own RedirectURI (keeps its matching_mode/type) and
 # just swap the URL. (Authentik 2026.8 stores typed RedirectURI dataclasses; the enum name varies by
