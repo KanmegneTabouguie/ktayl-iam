@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.21](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.20...ktayl-iam-v0.1.21) (2026-12-18)
+
+
+### Features
+
+* **catalog:** role access level read|write (ADR-029) — first-class, filterable, code-encoded ([#178](https://github.com/KanmegneTabouguie/ktayl-iam/issues/178)) ([cf2943f](https://github.com/KanmegneTabouguie/ktayl-iam/commit/cf2943fa79a2f07d38b036d7a1faea71604e4a77))
+* **frontend:** proxy /api → backend via next.config rewrite (Vercel-ready) + deploy guide ([#188](https://github.com/KanmegneTabouguie/ktayl-iam/issues/188)) ([0a661fb](https://github.com/KanmegneTabouguie/ktayl-iam/commit/0a661fb08e358e180c758c69e51ebc56bcd7a6aa))
+
+
+### Bug Fixes
+
+* **auth:** OIDC scope duplicate-openid (login 500) + graceful error-callback ([#191](https://github.com/KanmegneTabouguie/ktayl-iam/issues/191)) ([6a701ad](https://github.com/KanmegneTabouguie/ktayl-iam/commit/6a701ad237a35d98f34a75adaf0ab83adf103922))
+* **authz:** ak-shell onboarding must set provider grant_types (authorization_code) ([#192](https://github.com/KanmegneTabouguie/ktayl-iam/issues/192)) ([79d87bb](https://github.com/KanmegneTabouguie/ktayl-iam/commit/79d87bb1d75250a929c8171c3c38a5336540b564))
+* **deploy:** file-provider route (drop inert Traefik labels) + clean NATS disable ([#176](https://github.com/KanmegneTabouguie/ktayl-iam/issues/176)) ([da02397](https://github.com/KanmegneTabouguie/ktayl-iam/commit/da0239706ad0af685fdba8812bcb8a7b470f2839))
+* **deploy:** OIDC callback on the frontend (Vercel) origin via KTAYL_IAM_OIDC_CALLBACK_URL ([#189](https://github.com/KanmegneTabouguie/ktayl-iam/issues/189)) ([3b4bc35](https://github.com/KanmegneTabouguie/ktayl-iam/commit/3b4bc353a9ceb250719932192b6ce589e04ef5e8))
+
 ## [0.1.20](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.19...ktayl-iam-v0.1.20) (2026-12-13)
 
 
