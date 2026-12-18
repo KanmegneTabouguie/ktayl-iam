@@ -561,3 +561,21 @@ service-key testé (id synthétique → pas de collaborateur réel à lier ; 200
 **État :** **L5 complet** (A manager-resolve · B login admin · C OTEL app→collecteur · **D onboarding n8n→Odoo**),
 tout prouvé live. Reste : export Grafana Cloud (plateforme) · persister les secrets n8n/HR dans `.env.prod.sops`.
 Prochaine étape : certification (decks + captures vidéo Playwright des workflows live).
+
+## 2026-12-18 (suite) — Secrets d'onboarding persistés dans `.env.prod.sops` (shared-infra)
+
+**Fait :** les 3 secrets d'onboarding (`HR_LIFECYCLE_SIGNING_KEY`, `KTAYL_IAM_SERVICE_KEY`,
+`KTAYL_IAM_ODOO_API_KEY`), qui n'existaient que dans le `.env` live de la box, sont maintenant **chiffrés
+dans `.env.prod.sops`** (shared-infra, PR #9 mergée) — donc un futur `prod-secrets-decrypt` ne les perdra
+plus. Fichier chiffré aux **2 destinataires age** (Mac + box) ; round-trip vérifié = **40 clés**.
+
+**Vérifications :** la box a pull le sops à jour ; `shared-n8n` + `ktayl-iam-backend` restent healthy ;
+`prod-secrets-decrypt` n'écrase jamais un `.env` existant (donc no-op sur la box, aucune mutation du live).
+L'écart .env live 38 vs sops 40 est normal : `GHCR_PULL_TOKEN`/`USER` sont des creds build/login-time
+(référencés dans aucun compose), conservés dans le sops mais hors du `.env` runtime.
+
+**Gotcha (résolu) :** sans `SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt`, sops déchiffre silencieusement
+0 ligne — une 1re tentative a réécrit le sops avec 3 clés seulement ; récupéré via `git checkout`, puis flux
+corrigé (export de la clé + backup avant ré-encryptage).
+
+**État :** go-live + câblage + persistance des secrets **terminés**. Prochaine étape : certification.
