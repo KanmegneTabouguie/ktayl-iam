@@ -509,3 +509,28 @@ fix Grafana Cloud (plateforme). Prochaine étape : certification (decks + captur
 
 **État :** **LIVE bout-en-bout** (UI Vercel + API box + OIDC Authentik + session). Reste humain : login
 `kanmegnea` + TOTP sur `https://ktayl-iam.vercel.app` → atterrir admin.
+
+---
+
+## 2026-12-18 — ✅ Login admin confirmé (navigateur) — go-live bout-en-bout validé
+
+**Fait :** login humain `kanmegnea` + TOTP sur `https://ktayl-iam.vercel.app` → **authentifié en admin**. La
+chaîne complète est validée par un vrai navigateur : UI Vercel → `/api` (rewrite) → backend box → OIDC
+Authentik → session → admin (groupe Platform Admins).
+
+**Debug login (3 bugs trouvés + corrigés en prod) :**
+1. **Scope `openid` en double** (`openid openid profile email groups`) — `passport-openidconnect` préfixe
+   `openid`, donc `AUTHENTIK_SCOPE` ne doit pas le contenir → défaut `profile email groups` (+ env compose).
+2. **`grant_types = []` sur le provider OIDC** (la cause racine) — les logs Authentik : *« Invalid grant_type
+   for provider: authorization_code » → « otherwise malformed »*. Le script d'onboarding mirrorait flow/clé/
+   scopes mais pas `grant_types`. Fix : `['authorization_code','refresh_token']` (copié d'odoo) + script
+   `authentik-ktayl-iam.py` rendu reproductible.
+3. **Callback d'erreur OIDC → 500** — `OidcAuthGuard` redirige désormais gracieusement vers
+   `FRONTEND_URL/?auth_error=…` (+ `AllExceptionsFilter` garde `res.headersSent`).
+
+**Méthode :** trace hop-par-hop de la chaîne de redirection + **logs Authentik** (la vraie raison du rejet) +
+diff champ-par-champ du provider vs `odoo` (qui marche) → `grant_types` manquant isolé.
+
+**État :** **LIVE + login admin confirmé.** Reste : dernier L5 (onboarding n8n→Odoo), fix export Grafana
+Cloud (plateforme). Puis certification (decks + captures vidéo Playwright des workflows, maintenant possibles
+sur la prod réelle).

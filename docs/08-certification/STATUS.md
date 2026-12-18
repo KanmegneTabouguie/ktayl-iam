@@ -46,7 +46,10 @@ non-acquise → bloc raté).
 > `NetworkPolicy` livrée est **k8s-only / N-A** sur Compose (isolation = réseaux Docker + Traefik + firewall
 > ufw/DOCKER-USER + Cloudflare Access).
 >
-> **🟢 LIVE EN PROD — UI `https://ktayl-iam.vercel.app` (Vercel) + API `https://iam.kanmegne.com`** (Contabo).
+> **🟢 LIVE EN PROD — login admin CONFIRMÉ (navigateur, 2026-12-18).** UI `https://ktayl-iam.vercel.app`
+> (Vercel) + API `https://iam.kanmegne.com` (Contabo). Chaîne validée bout-en-bout : UI → /api (rewrite) →
+> backend → OIDC Authentik → session → admin. (3 bugs login corrigés : scope `openid` dupliqué · provider
+> `grant_types=[]` · callback d'erreur 500→redirect gracieux.) Reste : L5 onboarding n8n→Odoo, fix Grafana Cloud.
 > Frontend Next.js sur Vercel (rewrite `/api`→backend, cookie de session sur l'origine Vercel) ; callback OIDC
 > recâblé sur l'origine Vercel (+ redirect URI Authentik). Vérifié : UI 200 · `/api/auth/login` → 302 Authentik
 > + `connect.sid`. Reste humain : login `kanmegnea`+TOTP → admin. (API-only baseline ci-dessous.)
