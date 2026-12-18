@@ -534,3 +534,30 @@ diff champ-par-champ du provider vs `odoo` (qui marche) → `grant_types` manqua
 **État :** **LIVE + login admin confirmé.** Reste : dernier L5 (onboarding n8n→Odoo), fix export Grafana
 Cloud (plateforme). Puis certification (decks + captures vidéo Playwright des workflows, maintenant possibles
 sur la prod réelle).
+
+---
+
+## 2026-12-18 (suite) — L5-D onboarding n8n→Odoo PROUVÉ live (IAM→webhook signé→n8n→Odoo)
+
+**Fait :** chaîne d'onboarding validée **de bout en bout sur la prod**. Un événement `onboarded` **signé
+HMAC** (clé `HR_LIFECYCLE_SIGNING_KEY` partagée) → webhook n8n **200** → le Code node vérifie la signature →
+**crée l'`hr.employee` Odoo** : `job_title="Prestataire @ Acme"`, champ custom `x_iam_collaborator_id`,
+non-payroll (pas de contrat). Vérifié côté Odoo (readback de l'employé créé). Bind-back = endpoint
+service-key testé (id synthétique → pas de collaborateur réel à lier ; 200 avec un vrai).
+
+**Câblage shared-infra (PRs #6/#8) + box :**
+- n8n : env `$env.*` injectés (HMAC/Odoo/IAM service-key, env-driven depuis `.env`) + **`NODE_FUNCTION_ALLOW_BUILTIN=crypto`** (le Code node fait `require('crypto')`) ; workflow importé (`iamOnboardAdr013`) + activé.
+- Odoo **redémarré** pour charger le champ custom `x_iam_collaborator_id` dans le registry (sinon « Invalid field » en JSON-RPC).
+- Champ matricule confirmé = `identification_id` ; **manager-resolve** re-prouvé plus tôt.
+
+**Gotchas rencontrés (tous résolus) :**
+- `n8n import:workflow` attend un **tableau** (`workflows.map is not a function`) → wrapper `[ {…} ]`.
+- La recréation de n8n a cassé la connexion DB (`N8N_DB_PASSWORD` de `.env` ≠ mot de passe du rôle PG) →
+  **`ALTER ROLE n8n PASSWORD`** resync (pas de perte de données) → n8n sain.
+- Code node sandbox bloque `require('crypto')` → `NODE_FUNCTION_ALLOW_BUILTIN=crypto`.
+
+**Nettoyage :** 4 `hr.employee` de test supprimés d'Odoo (prod propre).
+
+**État :** **L5 complet** (A manager-resolve · B login admin · C OTEL app→collecteur · **D onboarding n8n→Odoo**),
+tout prouvé live. Reste : export Grafana Cloud (plateforme) · persister les secrets n8n/HR dans `.env.prod.sops`.
+Prochaine étape : certification (decks + captures vidéo Playwright des workflows live).
