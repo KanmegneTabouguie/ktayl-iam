@@ -579,3 +579,28 @@ L'écart .env live 38 vs sops 40 est normal : `GHCR_PULL_TOKEN`/`USER` sont des 
 corrigé (export de la clé + backup avant ré-encryptage).
 
 **État :** go-live + câblage + persistance des secrets **terminés**. Prochaine étape : certification.
+
+## 2026-12-19 — Export OTEL -> Grafana Cloud corrige (gzip + cap de batch) : caveat L5-C levee
+
+**Diagnostic (plateforme, shared-infra) :** app->collecteur deja OK (L5-C) ; le saut collecteur->Grafana
+Cloud echouait **par intermittence** (~1-2/jour) sur le pipeline **metriques** : `EOF` puis un **HTTP 499**
+("client closed request") non-retryable -> `Dropping data, dropped_items ~13.7k`. **Pas** un probleme
+d'auth/endpoint (aucun 401). Cause racine : de **gros batches de metriques NON compresses**
+(hostmetrics+redis+postgresql+httpcheck+otlp toutes les 30s) depassaient le timeout client a la gateway.
+
+**Correctif (shared-infra PR #11, mergee + deployee) :** sur l'exporter `otlphttp/grafanacloud` -
+`compression: gzip` (payload ~10x plus petit -> sous le timeout), `timeout: 30s` explicite,
+`retry_on_failure` + un `sending_queue` borne ; sur le processor `batch` - `send_batch_max_size: 8192`
+(aucun POST surdimensionne). Auth/endpoint inchanges.
+
+**Deploiement + verif :** config validee dans un conteneur jetable (`otelcol validate`, exit 0, avec le
+mount `/hostfs`) **avant** le restart -> pas d'outage ; `docker restart shared-otel-collector` ->
+"Everything is ready. Begin running and processing data." ; **~26 min / ~50 cycles de metriques sans
+aucun EOF/499/drop** (les exports ne loguent qu'en echec -> silence = succes). Confirmation pleine =
+24h sans EOF/499 (cadence des pannes).
+
+**Dette de suivi (non bloquante) :** warnings de depreciation du collecteur (alias `otlphttp`->`otlp_http`,
+`hostmetrics`->`host_metrics`, `httpcheck`->`http_check`, processor `batch`->batching exporter-level) -
+cosmetiques, a migrer plus tard.
+
+**État :** observabilite **de bout en bout verte** (app->collecteur->Grafana Cloud). Prochaine etape : certification.
