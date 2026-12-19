@@ -604,3 +604,24 @@ aucun EOF/499/drop** (les exports ne loguent qu'en echec -> silence = succes). C
 cosmetiques, a migrer plus tard.
 
 **État :** observabilite **de bout en bout verte** (app->collecteur->Grafana Cloud). Prochaine etape : certification.
+
+## 2026-12-20 — Nettoyage des deux dettes mineures (collecteur + preview Vercel)
+
+**1. Warnings de depreciation du collecteur (shared-infra PR #12) : RESOLU.** Renomme les alias
+deprecies (`otlphttp`->`otlp_http`, `hostmetrics`->`host_metrics`, `httpcheck`->`http_check`) et migre le
+processor `batch` deprecie vers le **batching au niveau exporter** (`sending_queue.batch`: flush_timeout 5s,
+min/max_size 8192 - memes semantiques que le cap precedent, le fix gzip/EOF/499 est preserve). Valide par
+`otelcol validate` (exit 0, avec mount `/hostfs` + `.env`) **avant** restart ; apres deploiement :
+**0 warning** de depreciation, "Everything is ready", aucune erreur d'export.
+
+**2. Preview Vercel en echec sur les PR docs-only (ktayl-iam PR #197) : RESOLU.** Vraie cause (via les logs
+de build) : le projet Vercel avait `rootDirectory=null` -> les builds **git** (preview) tournaient a la
+racine du repo et echouaient ("Couldn't find any pages or app directory" - l'app Next est dans
+`frontend/src/app`). La prod ne marchait que parce qu'elle etait deployee via **CLI** (upload direct de
+`frontend/`). Fix : `rootDirectory` regle sur `frontend` (API) + `frontend/vercel.json` avec un
+`ignoreCommand` qui saute le build quand `frontend/` est inchange (PR docs-only). Verifie : la PR #197
+touchant `frontend/` a build **vert** ("Deployment has completed") -> le fix de fond fonctionne.
+Implication : la prod peut desormais se deployer depuis git (push sur main) en plus du CLI.
+
+**État :** observabilite verte + CI/preview propres. Prochaine etape : certification (decks Blocs 1 & 3 +
+captures video Playwright).
