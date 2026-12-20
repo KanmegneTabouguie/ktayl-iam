@@ -9,7 +9,8 @@ services (postgres · authentik · otel-collector · odoo · nats · n8n) — it
 - **Route** → `https://iam.kanmegne.com` via a **file-provider** entry in shared-infra
   (`traefik/dynamic.prod/ktayl-iam.yml`). (Traefik v3.5 can't negotiate the hardened box daemon's Docker
   provider, so label self-registration isn't usable; the deploy pipeline stays decoupled regardless.)
-- **Deploy** → `.github/workflows/deploy.yml` (release / manual) SSHes the box: copy compose → `pull` → `up -d`.
+- **Deploy** → `.github/workflows/deploy.yml` SSHes the box: copy compose → `pull` → `up -d` → **health gate**.
+  Auto-deploys on merge to `main` (after CI passes), and also on a published Release or manual dispatch.
 
 ## One-time prerequisites (on/for the box)
 
@@ -35,13 +36,22 @@ services (postgres · authentik · otel-collector · odoo · nats · n8n) — it
 
 ## Deploy
 
-- **Automatic:** publish a GitHub Release → `deploy.yml` rolls the just-built `:<sha>` forward.
+- **Continuous (merge to main):** a PR merged to `main` → `ci.yml` builds + pushes `:<sha>` → on CI success,
+  `deploy.yml` fires (`workflow_run`) and rolls that exact `:<sha>` forward. No release needed. The
+  `workflow_run` trigger deploys only CI runs that **passed** on a **push** to main (PR CI runs never deploy).
+- **Release:** publish a GitHub Release → `deploy.yml` rolls the released commit's `:<sha>`.
 - **Manual:** Actions → *Deploy (prod)* → Run (optional tag), **or** on the box:
   ```bash
   cd ~/ktayl-iam
   docker compose -f docker-compose.prod.yml --env-file .env.prod pull
   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
   ```
+
+Every path ends with a **post-deploy health gate**: the pipeline polls `GET /api/health` (terminus — 200 +
+`{"status":"ok"}` only when the app is up *and* the DB ping succeeds) for ~90s. If it never goes healthy the
+job **fails** and dumps `compose ps` + the last 100 backend log lines. (The container keeps `restart:
+unless-stopped`; the red run is the signal — rollback is manual: re-dispatch *Deploy (prod)* with the last
+good tag.)
 
 ## Live verification (L5 — the real-system check mocks can't do)
 

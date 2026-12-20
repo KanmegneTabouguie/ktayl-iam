@@ -1,15 +1,27 @@
 name: Deploy (prod)
 
-# Independent deploy pipeline — owned by THIS repo (not shared-infra). On a published release
-# (or manual dispatch) it SSHes into the Contabo box and rolls the backend forward:
-# copy the compose → docker compose pull → up -d. The box holds the secrets (deploy/.env.prod) +
-# runs the shared-infra stack (shared-infra-net + postgres/authentik/otel/odoo/nats/n8n).
+# Independent deploy pipeline — owned by THIS repo (not shared-infra). It rolls the backend forward on
+# the Contabo box: copy the compose → docker compose pull → up -d → POST-DEPLOY HEALTH GATE. The box
+# holds the secrets (deploy/.env.prod) + runs the shared-infra stack (shared-infra-net + postgres/
+# authentik/otel/odoo/nats/n8n).
+#
+# TRIGGERS (three ways in):
+#   1. workflow_run  — CONTINUOUS DEPLOYMENT: fires after the "CI" workflow SUCCEEDS on a push to main,
+#      and deploys that commit's image (CI builds :<sha> first, so this never races the build). This is
+#      the auto-deploy-on-merge path.
+#   2. release:published — deploy the released commit (kept for tagged, changelog'd releases).
+#   3. workflow_dispatch — manual deploy of an explicit tag.
 #
 # Required repo secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key).
 # Optional vars: DEPLOY_PATH (default ~/ktayl-iam). The box must be able to pull the ghcr image
 # (package public, or a one-time `docker login ghcr.io` on the box).
+# NOTE: workflow_run triggers only once this file is on the default branch (main).
 
 on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
@@ -28,17 +40,30 @@ jobs:
     name: Roll the backend forward on the box
     runs-on: ubuntu-latest
     environment: production
+    # For the CI-driven path, only deploy when CI actually PASSED on a push to main (not a PR run).
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Resolve image tag
+      - name: Resolve image tag + source ref
         id: tag
         run: |
-          if [ "${{ github.event_name }}" = "release" ]; then
-            echo "tag=${{ github.sha }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
-          fi
+          case "${{ github.event_name }}" in
+            workflow_run)
+              echo "tag=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+              echo "ref=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT" ;;
+            release)
+              echo "tag=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+              echo "ref=${{ github.sha }}"  >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "tag=${{ github.event.inputs.tag || 'latest' }}" >> "$GITHUB_OUTPUT"
+              echo "ref=${{ github.sha }}" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.tag.outputs.ref }}
 
       - name: Copy the compose to the box
         uses: appleboy/scp-action@v0.1.7
@@ -50,7 +75,7 @@ jobs:
           target: ${{ vars.DEPLOY_PATH || '~/ktayl-iam' }}
           strip_components: 1
 
-      - name: Pull + up -d (compose, box .env.prod)
+      - name: Pull + up -d + health gate (compose, box .env.prod)
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.DEPLOY_HOST }}
@@ -63,8 +88,30 @@ jobs:
             test -f .env.prod || { echo "❌ .env.prod missing on the box"; exit 1; }
             # pin the just-built image tag for this roll (falls back to .env.prod's value)
             export KTAYL_IAM_BACKEND_TAG="${DEPLOY_TAG}"
+            echo "▶ deploying ktayl-iam-backend:${DEPLOY_TAG}"
             docker compose -f docker-compose.prod.yml --env-file .env.prod pull
             docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
             docker compose -f docker-compose.prod.yml --env-file .env.prod ps
+
+            # --- post-deploy health gate -------------------------------------------------
+            # /api/health (terminus) returns {"status":"ok"} with HTTP 200 only when the app is up
+            # AND the DB ping succeeds. Poll ~90s (boot + migrations); fail the deploy if never healthy.
+            echo "⏳ waiting for /api/health to report ok…"
+            healthy=false
+            for i in $(seq 1 30); do
+              if out=$(docker exec ktayl-iam-backend wget -qO- http://localhost:3000/api/health 2>/dev/null) \
+                 && echo "$out" | grep -q '"status":"ok"'; then
+                healthy=true
+                echo "✅ healthy after ~$(( i * 3 ))s: $out"
+                break
+              fi
+              sleep 3
+            done
+            if [ "$healthy" != true ]; then
+              echo "❌ health gate FAILED — /api/health never reported ok. Diagnostics:"
+              docker compose -f docker-compose.prod.yml --env-file .env.prod ps || true
+              docker logs ktayl-iam-backend --tail 100 || true
+              exit 1
+            fi
         env:
           DEPLOY_TAG: ${{ steps.tag.outputs.tag }}
