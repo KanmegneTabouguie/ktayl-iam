@@ -3,7 +3,7 @@
 /* ADR-017 - My Access: the signed-in user's COMPLETE access picture (governed grants + birthright/direct
    Authentik groups), each row tagged by WHY they have it. Read-only; grants change only via request→four-eyes. */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { KeyRound, FilePlus2, Info } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -11,6 +11,8 @@ import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -42,11 +44,14 @@ export default function MyAccessPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let cancelled = false;
     api<{ user: string; access: MyAccessRow[] }>("/access/me")
       .then((data) => {
-        if (!cancelled) setRows(data.access);
+        if (!cancelled) {
+          setRows(data.access);
+          setError(null);
+        }
       })
       .catch((e) => {
         if (!cancelled) setError(e instanceof ApiError ? e.message : String(e));
@@ -58,6 +63,10 @@ export default function MyAccessPage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    return load();
+  }, [load]);
 
   return (
     <AppShell
@@ -80,17 +89,12 @@ export default function MyAccessPage() {
         </span>
       </div>
 
-      {error && (
-        <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">Error: {error}</Card>
-      )}
+      {error && <ErrorState message={error} onRetry={load} />}
 
       {loading ? (
         <Skeleton className="h-64 w-full" />
       ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-12 text-center">
-          <KeyRound className="size-7 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">You don&apos;t have any access recorded yet.</p>
-        </div>
+        <EmptyState icon={KeyRound} title="You don't have any access recorded yet." />
       ) : (
         <Card className="overflow-hidden">
           <Table>
@@ -115,7 +119,7 @@ export default function MyAccessPage() {
                     <span className="text-sm">
                       {r.status === "active" ? "active" : r.status}
                       {r.source === "Governed" && !r.synced && (
-                        <span className="ml-1 text-xs text-amber-600">(sync pending)</span>
+                        <span className="ml-1 text-xs text-warning">(sync pending)</span>
                       )}
                     </span>
                   </TableCell>

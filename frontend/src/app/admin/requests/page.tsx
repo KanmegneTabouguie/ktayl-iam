@@ -4,7 +4,7 @@
    leg via the audited admin override (act as the assigned approver - a dedicated reassign endpoint is a
    backend follow-up); trigger a reconcile; export the audit (Audit log page). */
 
-import { RefreshCcw } from "lucide-react";
+import { Inbox, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { useMe } from "@/hooks/use-me";
@@ -13,7 +13,8 @@ import { useDirectory } from "@/hooks/use-directory";
 import { AppShell } from "@/components/app-shell";
 import { RequestCard } from "@/components/access/request-card";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -68,7 +69,7 @@ export default function AdminRequestsPage() {
 
   const list = (items: typeof requests, admin: boolean) =>
     items.length === 0 ? (
-      <EmptyLine text="Nothing here." />
+      <EmptyState icon={Inbox} title="Nothing here." />
     ) : (
       <div className="space-y-4">
         {items.map((r) => (
@@ -98,9 +99,7 @@ export default function AdminRequestsPage() {
         (approve/deny acting as the assigned approver) - every action is audited.
       </p>
 
-      {error && (
-        <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">Error: {error}</Card>
-      )}
+      {error && <ErrorState message={error} onRetry={reload} />}
 
       {loading ? (
         <Skeleton className="h-40 w-full" />
@@ -119,13 +118,5 @@ export default function AdminRequestsPage() {
         </Tabs>
       )}
     </AppShell>
-  );
-}
-
-function EmptyLine({ text }: { text: string }) {
-  return (
-    <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
-      {text}
-    </div>
   );
 }

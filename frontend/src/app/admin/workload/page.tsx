@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { AppShell } from "@/components/app-shell";
-import { Card } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   WorkloadAdminPanel,
@@ -80,7 +80,7 @@ export default function WorkloadAdminPage() {
         purpose, delivered as a short-lived scoped token (OAuth2 client-credentials). The evidence trail below
         records every token issuance, allowed call, and denied (out-of-scope) attempt.
       </p>
-      {error && <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">Error: {error}</Card>}
+      {error && <ErrorState message={error} onRetry={load} />}
       {loading ? (
         <Skeleton className="h-60 w-full" />
       ) : (

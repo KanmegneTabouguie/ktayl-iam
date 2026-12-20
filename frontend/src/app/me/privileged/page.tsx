@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { AppShell } from "@/components/app-shell";
-import { Card } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PimPanel, type EligibleRole, type PimActivation } from "@/components/pim-panel";
 
@@ -79,9 +79,7 @@ export default function PrivilegedAccessPage() {
         Just-in-time privileged access: you hold <strong>eligibility</strong>, not standing admin. Activate a
         role for a bounded window with a reason; it expires automatically.
       </p>
-      {error && (
-        <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">Error: {error}</Card>
-      )}
+      {error && <ErrorState message={error} onRetry={load} />}
       {loading ? (
         <Skeleton className="h-40 w-full" />
       ) : (

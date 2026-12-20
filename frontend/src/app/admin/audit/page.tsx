@@ -3,7 +3,7 @@
 /* Audit log (admin) - the append-only activity trail (who · when · action · entity). Searchable +
    exportable (CSV/JSON). Read-only; the DB enforces append-only. */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Download, ScrollText } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useDirectory } from "@/hooks/use-directory";
@@ -12,6 +12,8 @@ import { PersonLabel } from "@/components/person-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -34,7 +36,7 @@ export default function AuditPage() {
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
 
-  useEffect(() => {
+  const fetchRows = useCallback(() => {
     let active = true;
     api<{ data: AuditRow[] }>("/access/audit?limit=200")
       .then((r) => active && setRows(r.data))
@@ -44,6 +46,16 @@ export default function AuditPage() {
       active = false;
     };
   }, []);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    return fetchRows();
+  }, [fetchRows]);
+
+  useEffect(() => {
+    return fetchRows();
+  }, [fetchRows]);
 
   const filtered = q
     ? rows.filter((r) =>
@@ -81,17 +93,12 @@ export default function AuditPage() {
         className="mb-4 max-w-sm"
       />
 
-      {error && (
-        <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">Error: {error}</Card>
-      )}
+      {error && <ErrorState message={error} onRetry={load} />}
 
       {loading ? (
         <Skeleton className="h-64 w-full" />
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-12 text-center">
-          <ScrollText className="size-7 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">No audit entries match.</p>
-        </div>
+        <EmptyState icon={ScrollText} title="No audit entries match." />
       ) : (
         <Card className="overflow-hidden p-0">
           <Table>

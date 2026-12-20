@@ -1,110 +1,161 @@
-/* ktayl Access Governance - landing page. Static server component; the only action is
-   "Sign in" → the backend OIDC entry (/api/auth/login), which redirects to Authentik. */
+/* ktayl Access Governance - pre-auth landing page. Static server component; the only action is
+   "Sign in" -> the backend OIDC entry (/api/auth/login), which redirects to Authentik.
 
-const NAVY = "#00375A";
-const ORANGE = "#E8690B";
+   Design: one design system (shadcn/ui + Tailwind tokens, zero inline styles) - the same system the
+   authed console uses, per docs/04-capabilities/frontend-redesign.md. The hero shows the product's
+   signature artefact - an access request moving through four-eyes approval - using the real
+   StatusStepper component, so the landing page *shows* what the console does. */
 
-const features: { title: string; body: string }[] = [
+import { Boxes, PlugZap, Scale, ScrollText, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { StatusStepper, type Step } from "@/components/status-stepper";
+
+const GUARANTEES: { icon: typeof Boxes; title: string; body: string }[] = [
   {
+    icon: Boxes,
     title: "Per-application roles",
-    body: "Every app declares its roles. Grant a person exactly the role they need - nothing more.",
+    body: "Every app declares its own roles. People get exactly the role they need, nothing more.",
   },
   {
-    title: "Dual approval (four-eyes)",
-    body: "A role request is validated by both the user's manager and the role owner before anything is granted.",
+    icon: Scale,
+    title: "Four-eyes approval",
+    body: "Each request is validated by both the manager and the role owner before anything is granted.",
   },
   {
+    icon: PlugZap,
     title: "Provisioned automatically",
-    body: "Approved access is synced into Authentik groups, so login enforces it. No secret handed out by hand.",
+    body: "Approved access syncs into Authentik groups, so login enforces it. No secret handed out by hand.",
   },
   {
-    title: "Fully auditable",
-    body: "Who has what, who approved it, and when - an immutable trail for DORA / ISO-27001 access control.",
+    icon: ScrollText,
+    title: "Auditable by default",
+    body: "Who has what, who approved it, and when - an immutable trail for DORA and ISO-27001.",
   },
+];
+
+// The product's lifecycle (frontend-redesign.md §5.1), shown here as a worked example mid-journey.
+const LIFECYCLE: Step[] = [
+  { key: "filed", label: "Filed" },
+  { key: "security", label: "Security" },
+  { key: "owner", label: "Owner" },
+  { key: "provision", label: "Provision" },
+  { key: "active", label: "Active" },
 ];
 
 export default function Home() {
   return (
-    <main
-      style={{
-        minHeight: "100dvh",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "48px 24px",
-        background: "radial-gradient(1200px 600px at 50% -10%, #eaf1f6 0%, #f6f8fa 60%)",
-        color: NAVY,
-        textAlign: "center",
-      }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/ktayl-logo.svg" alt="ktayl-solution" width={260} height={58} />
+    <main className="min-h-dvh bg-background text-foreground">
+      <div className="mx-auto grid min-h-dvh w-full max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-[1fr_minmax(360px,440px)] lg:gap-16 lg:py-20">
+        {/* Left: the pitch + sign-in + what the console guarantees */}
+        <section className="max-w-xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/ktayl-logo.svg" alt="ktayl-solution" width={200} height={44} />
 
-      <h1 style={{ margin: "28px 0 8px", fontSize: 40, fontWeight: 800, letterSpacing: "-0.02em" }}>
-        Access Governance
-      </h1>
-      <p style={{ margin: 0, maxWidth: 640, fontSize: 18, lineHeight: 1.5, color: "#3b4a55" }}>
-        The ktayl-solution platform for managing <strong>who can do what</strong> across every
-        application. Request a role, get it double-validated, and it&apos;s provisioned into
-        Authentik - governed, least-privilege, and auditable.
-      </p>
+          <h1 className="mt-10 text-4xl font-bold tracking-tight text-primary sm:text-5xl">
+            Access Governance
+          </h1>
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+            Manage who can do what across every ktayl-solution application. Request a role, have it
+            double-validated, and watch it get provisioned into Authentik — governed, least-privilege,
+            and auditable.
+          </p>
 
-      <a
-        href="/api/auth/login"
-        style={{
-          marginTop: 28,
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 10,
-          background: ORANGE,
-          color: "#fff",
-          fontWeight: 700,
-          fontSize: 16,
-          padding: "13px 26px",
-          borderRadius: 10,
-          textDecoration: "none",
-          boxShadow: "0 6px 18px rgba(232,105,11,0.28)",
-        }}
-      >
-        Sign in with Authentik
-      </a>
-      <p style={{ marginTop: 10, fontSize: 13, color: "#7a8894" }}>
-        Any employee can sign in to request access &amp; approve what&apos;s assigned to them. Already signed in?{" "}
-        <a href="/me" style={{ color: ORANGE, fontWeight: 600 }}>Open your console</a>
-      </p>
-
-      <section
-        style={{
-          marginTop: 48,
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-          gap: 16,
-          maxWidth: 920,
-          width: "100%",
-        }}
-      >
-        {features.map((f) => (
-          <div
-            key={f.title}
-            style={{
-              background: "#fff",
-              border: "1px solid #e3e9ee",
-              borderRadius: 12,
-              padding: "20px 18px",
-              textAlign: "left",
-            }}
-          >
-            <div style={{ height: 3, width: 34, background: ORANGE, borderRadius: 2, marginBottom: 12 }} />
-            <h3 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 700, color: NAVY }}>{f.title}</h3>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#54636e" }}>{f.body}</p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Button asChild variant="brand" size="lg">
+              <a href="/api/auth/login">Sign in with Authentik</a>
+            </Button>
+            <a
+              href="/me"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+            >
+              Already signed in? Open your console
+            </a>
           </div>
-        ))}
-      </section>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Any employee can sign in to request access and approve what&apos;s assigned to them.
+          </p>
 
-      <footer style={{ marginTop: 48, fontSize: 13, color: "#8a97a2" }}>
-        ktayl-solution · Information System · internal
+          <ul className="mt-12 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+            {GUARANTEES.map((g) => {
+              const Icon = g.icon;
+              return (
+                <li key={g.title} className="flex gap-3">
+                  <Icon className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
+                  <div>
+                    <h2 className="text-sm font-semibold text-foreground">{g.title}</h2>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{g.body}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {/* Right: the signature artefact - a real request mid-journey, four-eyes in progress */}
+        <aside className="lg:justify-self-end">
+          <div className="w-full rounded-xl border bg-card p-6 shadow-sm">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-foreground">Grafana · Viewer</p>
+                <p className="text-xs text-muted-foreground">
+                  Requested by André K. · 100001 — 2m ago
+                </p>
+              </div>
+              <Badge variant="warning">Pending four-eyes</Badge>
+            </div>
+
+            <div className="mt-6">
+              <StatusStepper steps={LIFECYCLE} activeIndex={2} />
+            </div>
+
+            <div className="mt-6 space-y-3 border-t pt-5">
+              <ApproverRow
+                role="Security"
+                person="Sophie K. · 100002"
+                state="approved"
+              />
+              <ApproverRow role="Role owner" person="André K. · 100006" state="pending" />
+            </div>
+          </div>
+
+          <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+            <ShieldCheck className="size-3.5 text-success" aria-hidden />
+            An illustrative request. Nothing is granted until both approvers sign off.
+          </p>
+        </aside>
+      </div>
+
+      <footer className="border-t">
+        <div className="mx-auto w-full max-w-6xl px-6 py-5 text-sm text-muted-foreground">
+          ktayl-solution · Information System · internal
+        </div>
       </footer>
     </main>
+  );
+}
+
+/** One approver line in the worked example: role, the person (name · matricule), and their verdict. */
+function ApproverRow({
+  role,
+  person,
+  state,
+}: {
+  role: string;
+  person: string;
+  state: "approved" | "pending";
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <div>
+        <span className="text-muted-foreground">{role}</span>
+        <span className="ml-2 font-medium text-foreground">{person}</span>
+      </div>
+      {state === "approved" ? (
+        <Badge variant="success">Approved</Badge>
+      ) : (
+        <span className="text-xs font-medium text-muted-foreground">Awaiting decision</span>
+      )}
+    </div>
   );
 }

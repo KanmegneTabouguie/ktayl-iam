@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { AppShell } from "@/components/app-shell";
-import { Card } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   SodPanel,
@@ -168,7 +168,7 @@ export default function SodAdminPage() {
         Define <strong>toxic role combinations</strong> that must never be held together. A conflicting grant is
         blocked unless a four-eyes exception covers it; standing violations are listed below.
       </p>
-      {error && <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">Error: {error}</Card>}
+      {error && <ErrorState message={error} onRetry={load} />}
       {loading ? (
         <Skeleton className="h-40 w-full" />
       ) : (

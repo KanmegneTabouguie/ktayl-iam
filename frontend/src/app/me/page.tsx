@@ -14,6 +14,8 @@ import { AppShell } from "@/components/app-shell";
 import { RequestCard } from "@/components/access/request-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function Stat({
@@ -88,9 +90,7 @@ export default function Dashboard() {
         it, and approve what&apos;s assigned to you.
       </p>
 
-      {error && (
-        <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">Error: {error}</Card>
-      )}
+      {error && <ErrorState message={error} onRetry={reload} />}
 
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-3">
@@ -118,10 +118,7 @@ export default function Dashboard() {
               Awaiting your approval
             </h2>
             {myApprovals.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-10 text-center">
-                <CheckSquare className="size-7 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">Nothing awaiting your approval.</p>
-              </div>
+              <EmptyState icon={CheckSquare} title="Nothing awaiting your approval." />
             ) : (
               <div className="space-y-4">
                 {myApprovals.map((r) => (

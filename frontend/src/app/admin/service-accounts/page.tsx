@@ -15,6 +15,8 @@ import { StatusStepper, type Step } from "@/components/status-stepper";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -172,16 +174,7 @@ export default function ServiceAccountsPage() {
         into Vault. Owners recertify them periodically.
       </p>
 
-      {error && (
-        <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">
-          <div className="flex items-center justify-between gap-3">
-            <span>Error: {error}</span>
-            <Button size="sm" variant="outline" onClick={reload}>
-              <RefreshCcw className="size-3.5" /> Retry
-            </Button>
-          </div>
-        </Card>
-      )}
+      {error && <ErrorState message={error} onRetry={reload} />}
 
       {loading ? (
         <div className="space-y-3">
@@ -199,7 +192,7 @@ export default function ServiceAccountsPage() {
           {/* Pending requests - the lifecycle cards */}
           <TabsContent value="pending" className="space-y-4 pt-4">
             {pending.length === 0 ? (
-              <EmptyState icon={ShieldCheck} line="No requests awaiting a decision." />
+              <EmptyState icon={ShieldCheck} title="No requests awaiting a decision." />
             ) : (
               pending.map((r) => {
                 const sa = accounts.find((a) => a.id === r.serviceAccountId);
@@ -296,7 +289,7 @@ export default function ServiceAccountsPage() {
           {/* Accounts */}
           <TabsContent value="accounts" className="pt-4">
             {accounts.length === 0 ? (
-              <EmptyState icon={Bot} line="No service accounts yet." />
+              <EmptyState icon={Bot} title="No service accounts yet." />
             ) : (
               <Card className="overflow-hidden p-0">
                 <Table>
@@ -347,7 +340,7 @@ export default function ServiceAccountsPage() {
           {/* Due for recert */}
           <TabsContent value="due" className="pt-4">
             {due.length === 0 ? (
-              <EmptyState icon={RefreshCcw} line="Nothing due for recertification." />
+              <EmptyState icon={RefreshCcw} title="Nothing due for recertification." />
             ) : (
               <Card className="p-4 text-sm">
                 {due.length} active account(s) need re-attestation (never attested or &gt; 90 days). Recertify
@@ -620,14 +613,5 @@ function NewRequestDialog({ onDone }: { onDone: () => void }) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function EmptyState({ icon: Icon, line }: { icon: typeof Bot; line: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-12 text-center">
-      <Icon className="size-7 text-muted-foreground" />
-      <p className="text-sm text-muted-foreground">{line}</p>
-    </div>
   );
 }
