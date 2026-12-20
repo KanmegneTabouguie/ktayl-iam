@@ -47,11 +47,13 @@ services (postgres · authentik · otel-collector · odoo · nats · n8n) — it
   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
   ```
 
-Every path ends with a **post-deploy health gate**: the pipeline polls `GET /api/health` (terminus — 200 +
-`{"status":"ok"}` only when the app is up *and* the DB ping succeeds) for ~90s. If it never goes healthy the
-job **fails** and dumps `compose ps` + the last 100 backend log lines. (The container keeps `restart:
-unless-stopped`; the red run is the signal — rollback is manual: re-dispatch *Deploy (prod)* with the last
-good tag.)
+Every path ends with a **post-deploy health gate + auto-rollback**: the pipeline polls `GET /api/health`
+(terminus — 200 + `{"status":"ok"}` only when the app is up *and* the DB ping succeeds) for ~90s. If the new
+image never goes healthy, the job **auto-rolls back** to the image tag that was running before the roll
+(captured up-front), re-checks its health, and **still fails** (red run) — a bad deploy always signals even
+when service is restored. If there is no distinct previous image (first-ever deploy) or the rollback is also
+unhealthy, it leaves prod as-is, dumps `compose ps` + the last 100 backend log lines, and fails for manual
+intervention.
 
 ## Live verification (L5 — the real-system check mocks can't do)
 

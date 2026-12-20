@@ -1,7 +1,8 @@
 name: Deploy (prod)
 
 # Independent deploy pipeline — owned by THIS repo (not shared-infra). It rolls the backend forward on
-# the Contabo box: copy the compose → docker compose pull → up -d → POST-DEPLOY HEALTH GATE. The box
+# the Contabo box: copy the compose → docker compose pull → up -d → HEALTH GATE → auto-rollback on fail.
+# The box
 # holds the secrets (deploy/.env.prod) + runs the shared-infra stack (shared-infra-net + postgres/
 # authentik/otel/odoo/nats/n8n).
 #
@@ -75,7 +76,7 @@ jobs:
           target: ${{ vars.DEPLOY_PATH || '~/ktayl-iam' }}
           strip_components: 1
 
-      - name: Pull + up -d + health gate (compose, box .env.prod)
+      - name: Pull + up -d + health gate + auto-rollback (compose, box .env.prod)
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.DEPLOY_HOST }}
@@ -86,32 +87,59 @@ jobs:
             set -euo pipefail
             cd "${{ vars.DEPLOY_PATH || '~/ktayl-iam' }}"
             test -f .env.prod || { echo "❌ .env.prod missing on the box"; exit 1; }
-            # pin the just-built image tag for this roll (falls back to .env.prod's value)
-            export KTAYL_IAM_BACKEND_TAG="${DEPLOY_TAG}"
-            echo "▶ deploying ktayl-iam-backend:${DEPLOY_TAG}"
-            docker compose -f docker-compose.prod.yml --env-file .env.prod pull
-            docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
-            docker compose -f docker-compose.prod.yml --env-file .env.prod ps
 
-            # --- post-deploy health gate -------------------------------------------------
-            # /api/health (terminus) returns {"status":"ok"} with HTTP 200 only when the app is up
-            # AND the DB ping succeeds. Poll ~90s (boot + migrations); fail the deploy if never healthy.
+            # Capture the CURRENTLY-running image tag BEFORE we touch anything — the rollback target.
+            # (The compose always pins a :<sha> tag, so splitting on the last ':' yields that tag.)
+            PREV_IMAGE="$(docker inspect --format '{{.Config.Image}}' ktayl-iam-backend 2>/dev/null || true)"
+            PREV_TAG=""; [ -n "$PREV_IMAGE" ] && PREV_TAG="${PREV_IMAGE##*:}"
+            echo "ℹ current image: ${PREV_IMAGE:-<none>}  (rollback tag: ${PREV_TAG:-<none>})"
+
+            roll() {  # $1 = image tag to run
+              export KTAYL_IAM_BACKEND_TAG="$1"
+              docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+              docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+              docker compose -f docker-compose.prod.yml --env-file .env.prod ps
+            }
+
+            # /api/health (terminus) returns {"status":"ok"} + HTTP 200 only when the app is up AND the
+            # DB ping succeeds. Poll ~90s (boot + migrations). Returns 0 if healthy, 1 otherwise.
+            check_health() {
+              for i in $(seq 1 30); do
+                if out=$(docker exec ktayl-iam-backend wget -qO- http://localhost:3000/api/health 2>/dev/null) \
+                   && echo "$out" | grep -q '"status":"ok"'; then
+                  echo "✅ healthy after ~$(( i * 3 ))s: $out"; return 0
+                fi
+                sleep 3
+              done
+              return 1
+            }
+
+            echo "▶ deploying ktayl-iam-backend:${DEPLOY_TAG}"
+            roll "${DEPLOY_TAG}"
+
             echo "⏳ waiting for /api/health to report ok…"
-            healthy=false
-            for i in $(seq 1 30); do
-              if out=$(docker exec ktayl-iam-backend wget -qO- http://localhost:3000/api/health 2>/dev/null) \
-                 && echo "$out" | grep -q '"status":"ok"'; then
-                healthy=true
-                echo "✅ healthy after ~$(( i * 3 ))s: $out"
-                break
-              fi
-              sleep 3
-            done
-            if [ "$healthy" != true ]; then
-              echo "❌ health gate FAILED — /api/health never reported ok. Diagnostics:"
-              docker compose -f docker-compose.prod.yml --env-file .env.prod ps || true
-              docker logs ktayl-iam-backend --tail 100 || true
+            if check_health; then
+              echo "🎉 deploy ${DEPLOY_TAG} is healthy"
+              exit 0
+            fi
+
+            # --- health gate FAILED → diagnostics, then auto-rollback --------------------
+            echo "❌ health gate FAILED for ${DEPLOY_TAG}. Diagnostics:"
+            docker compose -f docker-compose.prod.yml --env-file .env.prod ps || true
+            docker logs ktayl-iam-backend --tail 100 || true
+
+            if [ -z "$PREV_TAG" ] || [ "$PREV_TAG" = "$DEPLOY_TAG" ]; then
+              echo "⚠ no distinct previous image to roll back to (prev='${PREV_TAG:-none}') — left as-is."
               exit 1
             fi
+
+            echo "↩ rolling back to the previous image tag: ${PREV_TAG}"
+            if roll "${PREV_TAG}" && check_health; then
+              echo "✅ rolled back to ${PREV_TAG} — prod restored. The ${DEPLOY_TAG} roll FAILED (see above)."
+            else
+              echo "🔥 ROLLBACK to ${PREV_TAG} is ALSO unhealthy — manual intervention needed."
+              docker logs ktayl-iam-backend --tail 100 || true
+            fi
+            exit 1   # the intended deploy failed → always red, even when rollback restored service
         env:
           DEPLOY_TAG: ${{ steps.tag.outputs.tag }}
