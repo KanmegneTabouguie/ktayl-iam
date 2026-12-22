@@ -15,6 +15,8 @@ import { StatusStepper, type Step } from "@/components/status-stepper";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -207,16 +209,7 @@ export default function ExternalCollaboratorsPage() {
           Reassign a sponsor or disable them.
         </Card>
       )}
-      {error && (
-        <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">
-          <div className="flex items-center justify-between gap-3">
-            <span>Error: {error}</span>
-            <Button size="sm" variant="outline" onClick={reload}>
-              <RefreshCcw className="size-3.5" /> Retry
-            </Button>
-          </div>
-        </Card>
-      )}
+      {error && <ErrorState message={error} onRetry={reload} />}
 
       {loading ? (
         <div className="space-y-3">
@@ -233,7 +226,7 @@ export default function ExternalCollaboratorsPage() {
 
           <TabsContent value="pending" className="space-y-4 pt-4">
             {pending.length === 0 ? (
-              <EmptyState icon={ShieldCheck} line="No requests awaiting a decision." />
+              <EmptyState icon={ShieldCheck} title="No requests awaiting a decision." />
             ) : (
               pending.map((r) => {
                 const c = collaborators.find((x) => x.id === r.collaboratorId);
@@ -298,7 +291,7 @@ export default function ExternalCollaboratorsPage() {
 
           <TabsContent value="collaborators" className="pt-4">
             {collaborators.length === 0 ? (
-              <EmptyState icon={UserPlus} line="No external collaborators yet." />
+              <EmptyState icon={UserPlus} title="No external collaborators yet." />
             ) : (
               <Card className="overflow-hidden p-0">
                 <Table>
@@ -343,7 +336,7 @@ export default function ExternalCollaboratorsPage() {
 
           <TabsContent value="due" className="pt-4">
             {due.length === 0 ? (
-              <EmptyState icon={RefreshCcw} line="Nothing expiring in the next 30 days." />
+              <EmptyState icon={RefreshCcw} title="Nothing expiring in the next 30 days." />
             ) : (
               <Card className="p-4 text-sm">
                 {due.length} collaborator(s) expire within 30 days - renew them from the{" "}
@@ -636,15 +629,6 @@ function Field({
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       <Input id={id} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-    </div>
-  );
-}
-
-function EmptyState({ icon: Icon, line }: { icon: typeof UserPlus; line: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-12 text-center">
-      <Icon className="size-7 text-muted-foreground" />
-      <p className="text-sm text-muted-foreground">{line}</p>
     </div>
   );
 }

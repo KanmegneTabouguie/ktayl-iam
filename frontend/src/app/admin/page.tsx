@@ -14,6 +14,8 @@ import { PersonLabel } from "@/components/person-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -79,17 +81,12 @@ export default function CatalogPage() {
         role owner is approver #2 in four-eyes).
       </p>
 
-      {error && (
-        <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">Error: {error}</Card>
-      )}
+      {error && <ErrorState message={error} onRetry={reload} />}
 
       {loading ? (
         <Skeleton className="h-48 w-full" />
       ) : apps.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-12 text-center">
-          <Boxes className="size-7 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">No applications registered yet.</p>
-        </div>
+        <EmptyState icon={Boxes} title="No applications registered yet." />
       ) : (
         <div className="space-y-4">
           {apps.map((app) => (

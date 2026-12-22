@@ -13,6 +13,8 @@ import { AppShell } from "@/components/app-shell";
 import { RequestCard } from "@/components/access/request-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function MyRequestsPage() {
@@ -78,19 +80,19 @@ export default function MyRequestsPage() {
         </Button>
       }
     >
-      {error && (
-        <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">Error: {error}</Card>
-      )}
+      {error && <ErrorState message={error} onRetry={reload} />}
       {loading ? (
         <Skeleton className="h-40 w-full" />
       ) : mine.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-12 text-center">
-          <ListChecks className="size-7 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">You haven&apos;t requested any access yet.</p>
-          <Button asChild variant="brand" size="sm" className="mt-1">
-            <Link href="/me/request">Request access</Link>
-          </Button>
-        </div>
+        <EmptyState
+          icon={ListChecks}
+          title="You haven't requested any access yet."
+          action={
+            <Button asChild variant="brand" size="sm" className="mt-1">
+              <Link href="/me/request">Request access</Link>
+            </Button>
+          }
+        />
       ) : (
         <div className="space-y-6">
           {/* ADR-017 - batch "demandes": one instance, N roles, each with its own four-eyes */}

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import { AppShell } from "@/components/app-shell";
-import { Card } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RecertPanel, type RecertItemView } from "@/components/recert-panel";
 
@@ -63,7 +63,7 @@ export default function MyReviewsPage() {
         Access you own is <strong>re-reviewed once a year</strong>. For each item, confirm it is still needed
         (Certify) or remove it (Revoke). Un-reviewed access is auto-revoked after the grace window.
       </p>
-      {error && <Card className="mb-4 border-destructive/40 p-4 text-sm text-destructive">Error: {error}</Card>}
+      {error && <ErrorState message={error} onRetry={load} />}
       {loading ? (
         <Skeleton className="h-40 w-full" />
       ) : (

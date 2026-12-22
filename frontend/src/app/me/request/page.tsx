@@ -16,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -51,7 +52,7 @@ function rolesFor(apps: Application[], appId: string): Role[] {
 
 export default function RequestAccessPage() {
   const router = useRouter();
-  const { apps, loading, error } = useAccessData();
+  const { apps, loading, error, reload } = useAccessData();
   const [appId, setAppId] = useState("");
   const [roleId, setRoleId] = useState("");
   const [basket, setBasket] = useState<BasketItem[]>([]);
@@ -111,7 +112,7 @@ export default function RequestAccessPage() {
   return (
     <AppShell title="Request access">
       <Card className="max-w-lg p-6">
-        {error && <p className="mb-4 text-sm text-destructive">Error: {error}</p>}
+        {error && <ErrorState message={error} onRetry={reload} />}
         {loading ? (
           <div className="space-y-3">
             <Skeleton className="h-9 w-full" />
