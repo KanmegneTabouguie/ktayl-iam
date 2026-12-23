@@ -98,6 +98,8 @@ jobs:
           SSH_OPTS=(
             -o StrictHostKeyChecking=accept-new
             -o ConnectTimeout=30
+            -o IdentitiesOnly=yes          # use ONLY box_deploy (not runner agent/default keys)
+            -o BatchMode=yes               # publickey only — no password/interactive fallback
             -o ProxyCommand="cloudflared access ssh --hostname %h"
             -i ~/.ssh/box_deploy
           )
