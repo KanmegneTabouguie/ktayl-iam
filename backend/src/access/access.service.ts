@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -6,7 +6,7 @@ import type { AppConfig } from '../config/configuration.js';
 import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { Application } from '../catalog/entities/application.entity.js';
 import { AuditLog } from '../catalog/entities/audit-log.entity.js';
-import { AuthentikClient } from '../directory/authentik.client.js';
+import { DIRECTORY_PROVIDER, type DirectoryProvider } from '../directory/directory-provider.port.js';
 import { toCsv } from './csv.js';
 
 export interface UserAccessRow {
@@ -56,7 +56,7 @@ export class AccessService {
     private readonly apps: Repository<Application>,
     @InjectRepository(AuditLog)
     private readonly audit: Repository<AuditLog>,
-    private readonly authentik: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly authentik: DirectoryProvider,
     config: ConfigService,
   ) {
     this.workplaceGroup = config.get<AppConfig['lifecycle']>('lifecycle')!.workplaceGroup;

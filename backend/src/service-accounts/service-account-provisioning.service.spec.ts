@@ -22,11 +22,11 @@ function makeService(accountOverride: any = REQUESTED) {
     })),
   };
   const authentik = {
-    canProvision: true,
-    ensureServiceAccount: vi.fn(async () => 42),
+    configured: true,
+    ensureUser: vi.fn(async () => 42),
     ensureGroup: vi.fn(async () => ({ pk: 1, name: 'g' })),
     addUserToGroup: vi.fn(async () => undefined),
-    mintAppPassword: vi.fn(async () => 'ak-token-secret'),
+    mintServiceCredential: vi.fn(async () => 'ak-token-secret'),
   };
   const vault = { store: vi.fn(async (name: string) => ({ ref: `secret/platform/service-accounts/${name}`, written: true })) };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
@@ -44,10 +44,10 @@ describe('ServiceAccountProvisioningService', () => {
     const { svc, authentik, vault, accounts, audit } = makeService();
     const out = await svc.provision('sa-1', '100005');
 
-    expect(authentik.ensureServiceAccount).toHaveBeenCalledWith('ktayl-qa-finance', 'ktayl QA Finance');
+    expect(authentik.ensureUser).toHaveBeenCalledWith('ktayl-qa-finance', 'ktayl QA Finance', null, 'service');
     expect(authentik.addUserToGroup).toHaveBeenCalledTimes(2); // one per group
     expect(authentik.addUserToGroup).toHaveBeenCalledWith('ktayl-qa-finance', 'GROUP_Finance');
-    expect(authentik.mintAppPassword).toHaveBeenCalledWith('ktayl-qa-finance', 'sa-ktayl-qa-finance');
+    expect(authentik.mintServiceCredential).toHaveBeenCalledWith('ktayl-qa-finance', 'sa-ktayl-qa-finance');
     expect(vault.store).toHaveBeenCalledWith('ktayl-qa-finance', { token: 'ak-token-secret', username: 'ktayl-qa-finance' });
     expect(accounts.markProvisioned).toHaveBeenCalledWith('sa-1', 'ktayl-qa-finance', 'secret/platform/service-accounts/ktayl-qa-finance');
     expect(out.status).toBe('active');
@@ -62,7 +62,7 @@ describe('ServiceAccountProvisioningService', () => {
     const { svc, authentik, accounts } = makeService({ ...REQUESTED, status: 'active' });
     const out = await svc.provision('sa-1', '100005');
     expect(out.status).toBe('active');
-    expect(authentik.ensureServiceAccount).not.toHaveBeenCalled();
+    expect(authentik.ensureUser).not.toHaveBeenCalled();
     expect(accounts.markProvisioned).not.toHaveBeenCalled();
   });
 
@@ -73,7 +73,7 @@ describe('ServiceAccountProvisioningService', () => {
 
   it('refuses when Authentik is not configured (409)', async () => {
     const { svc, authentik } = makeService();
-    authentik.canProvision = false;
+    authentik.configured = false;
     await expect(svc.provision('sa-1', '100005')).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -88,7 +88,7 @@ describe('ServiceAccountProvisioningService', () => {
 
   it('on failure: NOT marked active, audits provision_failed, and rethrows (retryable)', async () => {
     const { svc, authentik, accounts, audit } = makeService();
-    authentik.mintAppPassword.mockRejectedValueOnce(new Error('Authentik 500'));
+    authentik.mintServiceCredential.mockRejectedValueOnce(new Error('Authentik 500'));
     await expect(svc.provision('sa-1', '100005')).rejects.toThrow('Authentik 500');
     expect(accounts.markProvisioned).not.toHaveBeenCalled();
     expect(audit.record).toHaveBeenCalledWith(

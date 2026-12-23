@@ -71,7 +71,7 @@ function makeService(
     removeUserFromGroup: vi.fn(async () => undefined),
     getUserGroups: vi.fn(async () => ['Workplace Users']),
     disableUser: vi.fn(async () => true),
-    canSetPassword: true,
+    capabilities: { setPassword: true },
     setPassword: vi.fn(async () => true),
   };
   const stalwart = { configured: true, createMailbox: vi.fn(async () => true), disableMailbox: vi.fn(async () => true) };
@@ -111,7 +111,7 @@ describe('LifecycleService joiner', () => {
     expect(id.status).toBe('active');
     // ADR-016: NO Stalwart createMailbox — the box auto-provisions from the Authentik email via LDAP
     expect(stalwart.createMailbox).not.toHaveBeenCalled();
-    expect(authentik.ensureUser).toHaveBeenCalledWith('100004', 'Sophie Bernard', 'sophie.bernard@devandre.sbs');
+    expect(authentik.ensureUser).toHaveBeenCalledWith('100004', 'Sophie Bernard', 'sophie.bernard@devandre.sbs', 'internal');
     expect(authentik.addUserToGroup).toHaveBeenCalledWith('100004', 'Workplace Users');
   });
 
@@ -126,7 +126,7 @@ describe('LifecycleService joiner', () => {
 
   it('does NOT set the Authentik password when no credential token is configured', async () => {
     const { svc, authentik } = makeService(repo, undefined, { defaultMailboxPassword: 'test-default-pw' });
-    (authentik as any).canSetPassword = false; // elevated token absent → skip (no crash, logged)
+    (authentik as any).capabilities = { setPassword: false }; // elevated token absent → skip (no crash, logged)
     await svc.handle(joiner('100006', 'Lea Martin'));
     expect(authentik.setPassword).not.toHaveBeenCalled();
     expect(repo.rows[0].authentikProvisioned).toBe(true); // provisioning still completes

@@ -20,7 +20,7 @@ function build(
   const config = { get: vi.fn((k: string) => (k === 'oidc' ? { adminGroup: 'admins' } : cfg)) };
   const authentik = {
     configured: true,
-    getApplicationPk: vi.fn(async () => 'app-pk-1'),
+    getApplicationRef: vi.fn(async () => 'app-pk-1'),
     findPolicyBinding: vi.fn(async () => null),
     bindPolicy: vi.fn(async () => 'binding-1'),
     unbindPolicy: vi.fn(async () => {}),
@@ -30,7 +30,7 @@ function build(
   };
   const apps = { find: vi.fn(async () => []), findOne: vi.fn(async () => null), save: vi.fn(async (a: any) => a) };
   const audit = { record: vi.fn(async () => {}) };
-  const svc = new ConditionalAccessService(config as any, authentik as any, apps as any, audit as any);
+  const svc = new ConditionalAccessService(config as any, authentik as any, authentik as any, apps as any, audit as any);
   return { svc, authentik, apps, audit };
 }
 
@@ -65,7 +65,7 @@ describe('ConditionalAccessService — S038 bindForApp (stateless primitive)', (
   it('does nothing (null) for a tier that needs no policy — no Authentik calls', async () => {
     const { svc, authentik } = build({ restrictedPolicy: 'mfa' });
     expect(await svc.bindForApp('homer', 'public')).toBeNull();
-    expect(authentik.getApplicationPk).not.toHaveBeenCalled();
+    expect(authentik.getApplicationRef).not.toHaveBeenCalled();
   });
 });
 
@@ -116,11 +116,11 @@ describe('ConditionalAccessService — S039 ensureBound (stateful, drift-healing
   it('skips cleanly when Authentik is not configured (degraded env)', async () => {
     const { svc, authentik } = build({ restrictedPolicy: 'mfa' }, { configured: false });
     expect(await svc.ensureBound(makeApp())).toMatchObject({ action: 'skipped', drift: false });
-    expect(authentik.getApplicationPk).not.toHaveBeenCalled();
+    expect(authentik.getApplicationRef).not.toHaveBeenCalled();
   });
 
   it('reports app-missing when the Authentik application is unknown', async () => {
-    const { svc } = build({ restrictedPolicy: 'mfa' }, { getApplicationPk: vi.fn(async () => null) });
+    const { svc } = build({ restrictedPolicy: 'mfa' }, { getApplicationRef: vi.fn(async () => null) });
     expect(await svc.ensureBound(makeApp())).toMatchObject({ action: 'app-missing', drift: true });
   });
 });

@@ -1,5 +1,5 @@
-import { ConflictException, Injectable, Logger, Optional } from '@nestjs/common';
-import { AuthentikClient } from '../directory/authentik.client.js';
+import { ConflictException, Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { DIRECTORY_PROVIDER, type DirectoryProvider } from '../directory/directory-provider.port.js';
 import { AuditService } from '../catalog/audit.service.js';
 import { ExternalCollaboratorService } from './external-collaborator.service.js';
 import type { ExternalCollaborator } from './entities/external-collaborator.entity.js';
@@ -27,7 +27,7 @@ export class ExternalCollaboratorProvisioningService {
   // eslint-disable-next-line max-params -- NestJS DI constructor (injected dependencies, cannot be an options object)
   constructor(
     private readonly collaborators: ExternalCollaboratorService,
-    private readonly authentik: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly authentik: DirectoryProvider,
     private readonly audit: AuditService,
     /** ADR-015 — the shared workplace tier (mailbox + birthright group), identical to an employee. */
     private readonly workplace: WorkplaceAccessService,
@@ -50,7 +50,7 @@ export class ExternalCollaboratorProvisioningService {
       // contact address. The contact/ESN email stays IAM-only (`c.email`); the invite link is handed over
       // out-of-band, so Authentik's email needn't be reachable.
       const workplaceEmail = c.workplaceEmail ?? (await this.workplace.allocateEmail(c.displayName, c.name));
-      await this.authentik.ensureExternalUser(c.name, c.displayName, workplaceEmail);
+      await this.authentik.ensureUser(c.name, c.displayName, workplaceEmail, 'external');
       // Scoped BUSINESS groups (named at request time) — these never become birthright (ADR-009).
       for (const group of c.groupRefs) {
         await this.authentik.ensureGroup(group);
@@ -96,7 +96,7 @@ export class ExternalCollaboratorProvisioningService {
     if (c.status === 'disabled') {
       throw new ConflictException(`external collaborator "${c.name}" is disabled and cannot be provisioned`);
     }
-    if (!this.authentik.canProvision) {
+    if (!this.authentik.configured) {
       throw new ConflictException('Authentik is not configured — cannot provision an external collaborator');
     }
   }

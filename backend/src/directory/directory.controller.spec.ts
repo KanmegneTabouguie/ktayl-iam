@@ -3,7 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DirectoryController } from './directory.controller.js';
-import { AuthentikClient } from './authentik.client.js';
+import { DIRECTORY_PROVIDER } from './directory-provider.port.js';
 import { HrClient } from './hr.client.js';
 import { ManagerResolverService } from './manager-resolver.service.js';
 
@@ -14,7 +14,7 @@ describe('DirectoryController (integration)', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [DirectoryController],
       providers: [
-        { provide: AuthentikClient, useValue: { configured: true, listUsers: async () => [{ username: '900011', groups: [] }], listGroups: async () => [{ name: 'ktayl-engineering', memberCount: 2 }] } },
+        { provide: DIRECTORY_PROVIDER, useValue: { configured: true, listUsers: async () => [{ username: '900011', groups: [] }], listGroups: async () => [{ name: 'ktayl-engineering', memberCount: 2 }] } },
         { provide: HrClient, useValue: { configured: false } },
         { provide: ManagerResolverService, useValue: { resolveManager: async (m: string) => ({ requester: m, manager: '900001', source: 'fallback', fallback: true, reason: 'x' }) } },
       ],

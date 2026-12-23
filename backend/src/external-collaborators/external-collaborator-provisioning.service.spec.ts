@@ -26,8 +26,8 @@ function makeService(override: any = REQUESTED) {
     })),
   };
   const authentik = {
-    canProvision: true,
-    ensureExternalUser: vi.fn(async () => 51),
+    configured: true,
+    ensureUser: vi.fn(async () => 51),
     ensureGroup: vi.fn(async () => ({ pk: 1, name: 'g' })),
     addUserToGroup: vi.fn(async () => undefined),
     createRecoveryLink: vi.fn(async () => 'https://auth.example/recovery/abc'),
@@ -55,7 +55,7 @@ describe('ExternalCollaboratorProvisioningService', () => {
     const { svc, authentik, collaborators, audit } = makeService();
     const out = await svc.provision('ec-1', '100005');
     // ADR-016: the Authentik user email = the COMPANY mailbox (allocated), not the contact address
-    expect(authentik.ensureExternalUser).toHaveBeenCalledWith('ext-acme-jdoe', 'Jane Doe (Acme)', 'jane.doe@devandre.sbs');
+    expect(authentik.ensureUser).toHaveBeenCalledWith('ext-acme-jdoe', 'Jane Doe (Acme)', 'jane.doe@devandre.sbs', 'external');
     expect(authentik.addUserToGroup).toHaveBeenCalledWith('ext-acme-jdoe', 'GROUP_Claims_ReadOnly');
     expect(authentik.createRecoveryLink).toHaveBeenCalledWith('ext-acme-jdoe');
     expect(collaborators.markProvisioned).toHaveBeenCalledWith('ec-1', 'ext-acme-jdoe', {
@@ -79,7 +79,7 @@ describe('ExternalCollaboratorProvisioningService', () => {
     // business access is STILL only the scoped group — no business birthright
     expect(authentik.addUserToGroup).toHaveBeenCalledWith('ext-acme-jdoe', 'GROUP_Claims_ReadOnly');
     // the Authentik user email IS the company mailbox (so the box resolves via LDAP)
-    expect(authentik.ensureExternalUser).toHaveBeenCalledWith('ext-acme-jdoe', 'Jane Doe (Acme)', 'jane.doe@devandre.sbs');
+    expect(authentik.ensureUser).toHaveBeenCalledWith('ext-acme-jdoe', 'Jane Doe (Acme)', 'jane.doe@devandre.sbs', 'external');
     const detail = audit.record.mock.calls.at(-1)![0].detail;
     expect(detail.workplaceGroup).toBe(true);
     expect(detail.mailboxProvisioned).toBe(true);
@@ -91,7 +91,7 @@ describe('ExternalCollaboratorProvisioningService', () => {
     const { svc, workplace, authentik } = makeService(already);
     await svc.provision('ec-1', '100005');
     expect(workplace.allocateEmail).not.toHaveBeenCalled(); // address already allocated
-    expect(authentik.ensureExternalUser).toHaveBeenCalledWith('ext-acme-jdoe', 'Jane Doe (Acme)', 'jane.doe@devandre.sbs');
+    expect(authentik.ensureUser).toHaveBeenCalledWith('ext-acme-jdoe', 'Jane Doe (Acme)', 'jane.doe@devandre.sbs', 'external');
     expect(workplace.grantWorkplaceGroup).toHaveBeenCalled(); // group add is itself idempotent
   });
 
@@ -116,7 +116,7 @@ describe('ExternalCollaboratorProvisioningService', () => {
     const { svc, authentik, collaborators } = makeService({ ...REQUESTED, status: 'active' });
     const out = await svc.provision('ec-1', '100005');
     expect(out.status).toBe('active');
-    expect(authentik.ensureExternalUser).not.toHaveBeenCalled();
+    expect(authentik.ensureUser).not.toHaveBeenCalled();
     expect(collaborators.markProvisioned).not.toHaveBeenCalled();
   });
 
@@ -127,7 +127,7 @@ describe('ExternalCollaboratorProvisioningService', () => {
 
   it('refuses when Authentik is not configured (409)', async () => {
     const { svc, authentik } = makeService();
-    authentik.canProvision = false;
+    authentik.configured = false;
     await expect(svc.provision('ec-1', '100005')).rejects.toBeInstanceOf(ConflictException);
   });
 
