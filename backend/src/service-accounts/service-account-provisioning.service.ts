@@ -1,5 +1,5 @@
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
-import { AuthentikClient } from '../directory/authentik.client.js';
+import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
+import { DIRECTORY_PROVIDER, type DirectoryProvider } from '../directory/directory-provider.port.js';
 import { AuditService } from '../catalog/audit.service.js';
 import { ServiceAccountService } from './service-account.service.js';
 import { VaultSecretStore } from './secret-store.js';
@@ -24,7 +24,7 @@ export class ServiceAccountProvisioningService {
 
   constructor(
     private readonly accounts: ServiceAccountService,
-    private readonly authentik: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly authentik: DirectoryProvider,
     private readonly vault: VaultSecretStore,
     private readonly audit: AuditService,
   ) {}
@@ -40,17 +40,17 @@ export class ServiceAccountProvisioningService {
         `service account "${account.name}" is disabled and cannot be provisioned`,
       );
     }
-    if (!this.authentik.canProvision) {
+    if (!this.authentik.configured) {
       throw new ConflictException('Authentik is not configured — cannot provision a service account');
     }
 
     try {
-      await this.authentik.ensureServiceAccount(account.name, account.displayName);
+      await this.authentik.ensureUser(account.name, account.displayName, null, 'service');
       for (const group of account.groupRefs) {
         await this.authentik.ensureGroup(group);
         await this.authentik.addUserToGroup(account.name, group);
       }
-      const key = await this.authentik.mintAppPassword(account.name, `sa-${account.name}`);
+      const key = await this.authentik.mintServiceCredential(account.name, `sa-${account.name}`);
       const stored = await this.vault.store(account.name, { token: key, username: account.name });
 
       const updated = await this.accounts.markProvisioned(account.id, account.name, stored.ref);

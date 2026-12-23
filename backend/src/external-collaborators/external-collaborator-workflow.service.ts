@@ -1,6 +1,7 @@
 import {
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -12,7 +13,7 @@ import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration.js';
 import { AuditService } from '../catalog/audit.service.js';
-import { AuthentikClient } from '../directory/authentik.client.js';
+import { DIRECTORY_PROVIDER, type DirectoryProvider } from '../directory/directory-provider.port.js';
 import { resolveApprovers } from '../workflow/approver-resolution.js';
 import {
   ExternalCollaboratorRequest,
@@ -56,7 +57,7 @@ export class ExternalCollaboratorWorkflowService {
     @InjectRepository(ExternalCollaboratorRequest)
     private readonly requests: Repository<ExternalCollaboratorRequest>,
     private readonly collaborators: ExternalCollaboratorService,
-    private readonly authentik: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly authentik: DirectoryProvider,
     private readonly audit: AuditService,
     config: ConfigService,
     /** S027 provisioning. @Optional so the S026 unit tests construct the workflow without it. */

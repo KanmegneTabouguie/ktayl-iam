@@ -30,6 +30,7 @@
 | [028](#adr-028) | **HR source of truth = Odoo (not ERPNext)**: the JML/manager authority moves ERPNext → **Odoo 17** (shared-infra). `HrClient` resolves the manager via **Odoo JSON-RPC** (`hr.employee.parent_id`, keyed on a matricule field, default `identification_id`) instead of ERPNext REST; the n8n writeback creates an Odoo `hr.employee` (idempotent on a custom `x_iam_collaborator_id`). Supersedes the ERPNext specifics of ADR-011/012/013 (the *worker-not-supplier* model + event seam are unchanged). Deployment target is the **shared-infra Docker Compose stack**, not k8s. | **Accepted** | SA/TL |
 | [029](#adr-029) | **Role access level = read \| write (first-class dimension)**: every role carries `access_level` (`read` = consult only · `write` = mutating), encoded in the code `ktayl-<scope>-<app>-<role>-<r\|w>` and filterable (`GET /roles?access=`). **Governance** — enforcement stays in the target app: the apps **you own** enforce it for real (underwriting/policy via scopes `policy:read\|write`; claims via its role authority matrix), third-party apps (n8n) honour only what their own RBAC allows. Backfilled from the role name; default `read` (least privilege). | **Accepted** | SA/SEC |
 | [017](#adr-017) | **Self-service "My Access" + batch access-requests with a trackable instance**: (A) `GET /access/me` (self-scoped) + a `/me/access` table showing the **complete** picture — governed grants (assignments) **merged with live Authentik groups** incl. the Workplace Users birthright, each row tagged by source; (B) a nullable **`batch_id` instance** groups N single-role requests into one "demande" — **each role keeps its own two-leg (manager + owner) four-eyes** — + a batch tracking view that shows per-role leg state so you see exactly **which role is blocked and on which leg**. Per-leg tracking + the stable request id already exist; this adds self-view + batch grouping. | **Accepted** | SA/SEC |
+| [030](#adr-030) | **IdP portability — a `DirectoryProvider` port + anti-corruption layer** (swap-readiness for Entra ID): extract the hexagonal IdP boundary the governance domain depends on, instead of the concrete `AuthentikClient` injected in ~18 modules; Authentik stays the only live adapter (zero behaviour change, Strangler step), a config discriminator + an `idp_*` column rename de-vendor the schema, and the divergent capabilities (group-name↔GUID, service credential, conditional access, group-claim overage) are each isolated behind a port method. Refines ADR-001; supersedes the ADR-026 *naming* choice. | **Proposed** | SA/TL |
 
 ## ADR-001 — Authentik = IdP + enforcement; a custom platform = the governance layer {#adr-001}
 **Context.** **Authentik is our "Entra"** — the directory where every employee lives + the runtime
@@ -1150,3 +1151,72 @@ SoD/recert can reason over it. **Limit (honest):** for target apps the IAM decla
 scope/group), the app enforces — read/write is only as strong as the target app's own authz. **Revisit:** if
 a finer matrix than read/write is needed (e.g. read/write/approve/admin), promote `access_level` to a small
 ordered capability set.
+
+## ADR-030 — IdP portability: a `DirectoryProvider` port + anti-corruption layer {#adr-030}
+**Status: PROPOSED** (2026-12) · Refines **ADR-001** (Authentik = IdP + enforcement); touches ADR-003/008/019/020/026. Owner: SA/TL.
+
+**Context.** ADR-001 chose Authentik as *"our Entra"* (IdP + enforcement) with the custom platform as the
+governance layer, provisioning *"Authentik groups + memberships via the Authentik API."* That API coupling was
+never abstracted. An evaluation — *"could ktayl switch to **Microsoft Entra ID** without breaking the existing
+implementation?"* — found the code is **centralized but not abstracted**:
+- **Authentication is ~portable.** `auth/oidc.strategy.ts` is generic `passport-openidconnect`, config-driven.
+  **But** the authZ gate keys off a **`groups` claim of group NAMES** (`groups.includes(adminGroup)`), while
+  **Entra emits group object-GUIDs** and **drops the claim past ~200 groups** (group overage → a Graph callback).
+  The admin/staff gate would **silently fail** on Entra.
+- **Provisioning is NOT portable.** The IdP is reached through **one concrete class, `AuthentikClient`**, injected
+  into **~18 modules** — **no interface/port** — leaking Authentik's model (integer `pk`, `AkGroup`, REST paths
+  `/core/users|groups|tokens`, `type:'service_account'`, `intent:'app_password'`, `PolicyBinding`s).
+- **The vendor leaked into the domain + schema** — `authentik_group_ref` / `authentik_app_ref` /
+  `authentik_policy_ref` / `authentik_username` / `authentik_provisioned` across entities + **13 migrations**;
+  the ubiquitous language is *"a role mapped to a named **Authentik** group."*
+- Several concepts are **redesigns, not remaps**: groups-by-name (Authentik, unique) vs objectId-GUID (Entra);
+  app-password tokens vs service-principal secrets; `PolicyBinding`s vs Conditional Access; recovery links vs B2B
+  invitations. (The team *can* build vendor-neutral ports well — `scim/scim.client.ts` is a clean one; the IdP
+  integration simply wasn't built that way.)
+
+**Decision.** Introduce the boundary that makes the IdP pluggable **without changing behaviour today** (Authentik
+stays the only live adapter) — a Strangler, not a rewrite:
+1. **A `DirectoryProvider` port** (`backend/src/directory/directory-provider.port.ts`, drafted with this ADR) =
+   the hexagonal boundary the domain depends on. Extracted verbatim from `AuthentikClient`'s *consumer-facing*
+   surface; the leaky internals (`getUserPk`, `getGroupByName`, integer `pk`, `AkGroup`) stay **private to each
+   adapter**. The domain speaks **matricule + group NAME**; the adapter maps those to the IdP's own id behind the
+   port. Conditional access is a **separate optional port** (`ConditionalAccessProvider`) because IdPs model it
+   differently; a `capabilities` descriptor lets the domain branch on the divergent operations.
+2. **`AuthentikDirectoryProvider`** — a thin adapter wrapping the existing `AuthentikClient` **unchanged**. The 18
+   consumers switch their injected type `AuthentikClient` → `@Inject(DIRECTORY_PROVIDER)`: **zero behaviour change**.
+3. **Anti-corruption layer** in each adapter maps domain `group NAME ↔ vendor id` (Authentik `pk` / Entra GUID) and
+   the user-kind (`internal|external|service`) to the vendor representation — the domain stops knowing about `pk`/`path`/`type`.
+4. **Config discriminator** `IDP_PROVIDER = authentik | entra` selects the adapter; rename `AUTHENTIK_*` → `IDP_*`
+   (keep `AUTHENTIK_*` as deprecated aliases for one release, per the ADR-027 deprecation discipline).
+5. **Schema de-vendoring** — rename `authentik_*` columns → `idp_*` (one mechanical rename migration, data unchanged)
+   so persistence no longer names a vendor. *This supersedes the ADR-026 choice to keep `authentikGroupRef` un-renamed
+   — the naming only; the enforcement binding is unchanged.*
+6. **Group-claim portability** — the OIDC gate resolves the admin/staff group via a **stable id the adapter provides**
+   (Authentik: the name; Entra: the group's objectId) and the Entra adapter handles **overage** (Graph `getMemberGroups`),
+   so authorization survives either IdP.
+7. **`EntraDirectoryProvider`** (Microsoft Graph) is the second adapter, built **only when the switch is real**
+   (need-first, ADR-006 ethos). Each capability gap below is isolated behind a port method → only the adapter changes.
+
+**Capability gaps — the redesign points, each isolated by the port:**
+| Domain operation | Authentik (today) | Entra ID (Graph) | Port seam |
+|---|---|---|---|
+| Group identity | name (unique) | objectId GUID | ACL name↔GUID map in the adapter |
+| Service-account credential | app-password token (`view_key`) | service-principal secret/cert | `mintServiceCredential` + `capabilities.serviceCredential` |
+| Self-credential / invite | recovery link | B2B invitation / SSPR | `createRecoveryLink` + `capabilities.recoveryLink` |
+| Initial password | `set_password` | — (SSPR/federated) | `setPassword` + `capabilities.setPassword=false` |
+| Conditional access | `PolicyBinding` | CA policy | `ConditionalAccessProvider` (optional) |
+| Group claim (authZ) | names in id_token | GUIDs + overage | adapter-provided group id + overage fetch |
+
+**Rejected.** (a) *Reimplement `AuthentikClient`'s exact signature for Graph, keep the class* — carries the vendor
+name + leaky return types forever, no clean boundary. (b) *Do nothing / "port it if it ever happens"* — leaves a
+cross-cutting, untested assumption in the most security-critical seam (the group-claim gate breaks on Entra with no
+warning). (c) *Full rip-and-replace to Entra now* — no need exists; Authentik works and is self-hosted (ADR-006). (d)
+*One god-port incl. conditional access* — the CA model genuinely differs; a separate optional port is the honest shape.
+
+**Consequences.** A clean hexagonal boundary at the IdP seam: the domain depends on `DirectoryProvider`, not a vendor,
+so a future switch is *"write a second adapter + a column rename"*, not an 18-module edit. Cost now is small +
+Strangler-safe: the port + the Authentik adapter + the consumer re-type + the mechanical `idp_*` rename — **no
+behaviour change**. The capability gaps are **documented, not hidden**. **Revisit trigger:** build
+`EntraDirectoryProvider` only when a real switch is decided; until then the port + Authentik adapter are the whole
+delivery. For the certification, this is the **architecture-evaluation + evolution artefact** (BC02/concevoir): it
+shows the IdP coupling was assessed against DIP/hexagonal principles and given a bounded, testable path to portability.

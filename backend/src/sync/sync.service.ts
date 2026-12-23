@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -7,7 +7,7 @@ import type { AppConfig } from '../config/configuration.js';
 import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { Role } from '../catalog/entities/role.entity.js';
 import { AuditService } from '../catalog/audit.service.js';
-import { AuthentikClient } from '../directory/authentik.client.js';
+import { DIRECTORY_PROVIDER, type DirectoryProvider } from '../directory/directory-provider.port.js';
 import { ConditionalAccessService } from '../conditional-access/conditional-access.service.js';
 import { ScimService } from '../scim/scim.service.js';
 import { computeDrift } from './reconcile-diff.js';
@@ -39,7 +39,7 @@ export class SyncService {
     private readonly assignments: Repository<Assignment>,
     @InjectRepository(Role)
     private readonly roles: Repository<Role>,
-    private readonly ak: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly ak: DirectoryProvider,
     private readonly audit: AuditService,
     config: ConfigService,
     private readonly conditionalAccess: ConditionalAccessService,

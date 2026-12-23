@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -6,7 +6,7 @@ import type { AppConfig } from '../config/configuration.js';
 import { Identity } from '../lifecycle/entities/identity.entity.js';
 import { ExternalCollaborator } from '../external-collaborators/entities/external-collaborator.entity.js';
 import { StalwartClient } from '../lifecycle/stalwart.client.js';
-import { AuthentikClient } from '../directory/authentik.client.js';
+import { DIRECTORY_PROVIDER, type DirectoryProvider } from '../directory/directory-provider.port.js';
 import { allocateUniqueEmail, deriveLocalPart } from '../lifecycle/email.js';
 
 /**
@@ -31,7 +31,7 @@ export class WorkplaceAccessService {
     @InjectRepository(ExternalCollaborator)
     private readonly externals: Repository<ExternalCollaborator>,
     private readonly stalwart: StalwartClient,
-    private readonly authentik: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly authentik: DirectoryProvider,
     config: ConfigService,
   ) {
     this.cfg = config.get<AppConfig['lifecycle']>('lifecycle')!;

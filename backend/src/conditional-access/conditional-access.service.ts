@@ -1,11 +1,16 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { AppConfig } from '../config/configuration.js';
 import { Application, type AppTier } from '../catalog/entities/application.entity.js';
-import { AuthentikClient } from '../directory/authentik.client.js';
+import {
+  DIRECTORY_PROVIDER,
+  type DirectoryProvider,
+  CONDITIONAL_ACCESS_PROVIDER,
+  type ConditionalAccessProvider,
+} from '../directory/directory-provider.port.js';
 import { AuditService } from '../catalog/audit.service.js';
 
 /** The outcome of ensuring an app's tier policy is bound (S039). `drift` = the live state was off and corrected. */
@@ -33,9 +38,11 @@ export class ConditionalAccessService {
   private readonly cfg: AppConfig['conditionalAccess'];
   private readonly adminGroup: string;
 
+  // eslint-disable-next-line max-params -- NestJS DI: two IdP ports (directory reads + conditional-access engine, ADR-030) + config + repo + audit
   constructor(
     config: ConfigService,
-    private readonly authentik: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly authentik: DirectoryProvider,
+    @Inject(CONDITIONAL_ACCESS_PROVIDER) private readonly ca: ConditionalAccessProvider,
     @InjectRepository(Application)
     private readonly apps: Repository<Application>,
     private readonly audit: AuditService,
@@ -69,11 +76,11 @@ export class ConditionalAccessService {
   async bindForApp(authentikAppRef: string, tier: AppTier): Promise<string | null> {
     const policy = this.resolvePolicyForTier(tier);
     if (!policy) return null;
-    const appPk = await this.authentik.getApplicationPk(authentikAppRef);
+    const appPk = await this.ca.getApplicationRef(authentikAppRef);
     if (!appPk) {
       throw new Error(`Conditional Access: Authentik application "${authentikAppRef}" not found`);
     }
-    return this.authentik.bindPolicy(appPk, policy);
+    return this.ca.bindPolicy(appPk, policy);
   }
 
   /**
@@ -92,7 +99,7 @@ export class ConditionalAccessService {
       return this.reportMisconfigured(app, e);
     }
 
-    const appPk = await this.authentik.getApplicationPk(app.authentikAppRef);
+    const appPk = await this.ca.getApplicationRef(app.authentikAppRef);
     if (!appPk) {
       this.log.warn(`conditional-access: Authentik application "${app.authentikAppRef}" not found`);
       return { app: app.name, action: 'app-missing', drift: true };
@@ -117,7 +124,7 @@ export class ConditionalAccessService {
   /** The tier needs no policy: remove a stale tracked binding (governed downgrade cleanup). */
   private async unbindStale(app: Application): Promise<EnsureResult> {
     if (!app.authentikPolicyRef) return { app: app.name, action: 'noop', drift: false };
-    await this.authentik.unbindPolicy(app.authentikPolicyRef);
+    await this.ca.unbindPolicy(app.authentikPolicyRef);
     app.authentikPolicyRef = null;
     await this.apps.save(app);
     await this.audit.record({
@@ -133,8 +140,8 @@ export class ConditionalAccessService {
 
   /** The tier needs `policy`: ensure it is bound (heal if missing = drift) + persist the ref. */
   private async ensureBindingPresent(app: Application, appPk: string, policy: string): Promise<EnsureResult> {
-    const existing = await this.authentik.findPolicyBinding(appPk, policy);
-    const bindingId = existing ?? (await this.authentik.bindPolicy(appPk, policy));
+    const existing = await this.ca.findPolicyBinding(appPk, policy);
+    const bindingId = existing ?? (await this.ca.bindPolicy(appPk, policy));
     const drift = !existing || app.authentikPolicyRef !== bindingId;
     if (app.authentikPolicyRef !== bindingId) {
       app.authentikPolicyRef = bindingId;
@@ -248,7 +255,7 @@ export class ConditionalAccessService {
     );
     const gaps: string[] = [];
     for (const a of admins) {
-      const devices = await this.authentik.listMfaDevices(a.username);
+      const devices = await this.ca.listMfaDevices(a.username);
       const hasSecondFactor = devices.some((d) => d && !d.includes('static'));
       if (!hasSecondFactor) gaps.push(a.username);
     }

@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { AuthentikClient } from '../directory/authentik.client.js';
+import { DIRECTORY_PROVIDER, type DirectoryProvider } from '../directory/directory-provider.port.js';
 import { ExternalCollaboratorService } from './external-collaborator.service.js';
 import type { ExternalCollaborator } from './entities/external-collaborator.entity.js';
 import { WorkplaceAccessService } from '../workplace/workplace-access.service.js';
@@ -22,7 +22,7 @@ export class ExternalCollaboratorSentinelService {
 
   constructor(
     private readonly collaborators: ExternalCollaboratorService,
-    private readonly authentik: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly authentik: DirectoryProvider,
     /** ADR-015 — tear down the company mailbox on suspend, mirroring the employee Leaver. */
     private readonly workplace: WorkplaceAccessService,
   ) {}

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -19,7 +20,11 @@ import {
 import { Assignment } from '../catalog/entities/assignment.entity.js';
 import { AuditService } from '../catalog/audit.service.js';
 import { ManagerResolverService } from '../directory/manager-resolver.service.js';
-import { AuthentikClient, type DirectoryUser } from '../directory/authentik.client.js';
+import {
+  DIRECTORY_PROVIDER,
+  type DirectoryProvider,
+  type DirectoryUser,
+} from '../directory/directory-provider.port.js';
 import { SyncService } from '../sync/sync.service.js';
 import { MailerService } from '../mail/mailer.service.js';
 import { SodService, type SodConflict } from '../sod/sod.service.js';
@@ -52,7 +57,7 @@ export class WorkflowService {
     private readonly audit: AuditService,
     private readonly sync: SyncService,
     private readonly mailer: MailerService,
-    private readonly authentik: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly authentik: DirectoryProvider,
     config: ConfigService,
     private readonly sod: SodService,
   ) {

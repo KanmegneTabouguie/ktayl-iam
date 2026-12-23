@@ -1,5 +1,5 @@
-import { Controller, Get, Param } from '@nestjs/common';
-import { AuthentikClient } from './authentik.client.js';
+import { Controller, Get, Inject, Param } from '@nestjs/common';
+import { DIRECTORY_PROVIDER, type DirectoryProvider } from './directory-provider.port.js';
 import { HrClient } from './hr.client.js';
 import { ManagerResolverService } from './manager-resolver.service.js';
 
@@ -11,7 +11,7 @@ import { ManagerResolverService } from './manager-resolver.service.js';
 @Controller('directory')
 export class DirectoryController {
   constructor(
-    private readonly authentik: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly authentik: DirectoryProvider,
     private readonly hr: HrClient,
     private readonly resolver: ManagerResolverService,
   ) {}

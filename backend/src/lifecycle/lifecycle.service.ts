@@ -1,8 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThan, Repository } from 'typeorm';
-import { AuthentikClient } from '../directory/authentik.client.js';
+import { DIRECTORY_PROVIDER, type DirectoryProvider } from '../directory/directory-provider.port.js';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/configuration.js';
 import { Assignment } from '../catalog/entities/assignment.entity.js';
@@ -60,7 +60,7 @@ export class LifecycleService {
   constructor(
     @InjectRepository(Identity) private readonly identities: Repository<Identity>,
     @InjectRepository(Assignment) private readonly assignments: Repository<Assignment>,
-    private readonly authentik: AuthentikClient,
+    @Inject(DIRECTORY_PROVIDER) private readonly authentik: DirectoryProvider,
     private readonly stalwart: StalwartClient,
     private readonly workplace: WorkplaceAccessService,
     config: ConfigService,
@@ -136,13 +136,13 @@ export class LifecycleService {
   private async provisionAuthentik(id: Identity, matricule: string): Promise<void> {
     if (id.authentikProvisioned || !this.authentik.configured) return;
     try {
-      await this.authentik.ensureUser(matricule, id.fullName, id.email);
+      await this.authentik.ensureUser(matricule, id.fullName, id.email, 'internal');
       await this.authentik.addUserToGroup(matricule, this.cfg.workplaceGroup);
       // Set the shared INITIAL password ONCE — this block only runs the first time (authentikProvisioned
       // guards it), so a later re-process never clobbers a password the employee rotated. One credential:
       // the SSO login AND the mail login (Stalwart binds against Authentik via LDAP). Needs the elevated
       // token; a blank default → no password set → the employee uses the recovery flow (ADR-016).
-      if (this.cfg.defaultMailboxPassword && this.authentik.canSetPassword) {
+      if (this.cfg.defaultMailboxPassword && this.authentik.capabilities.setPassword) {
         await this.authentik.setPassword(matricule, this.cfg.defaultMailboxPassword);
         id.initialMailboxPassword = this.cfg.defaultMailboxPassword; // deliver-then-rotate (welcome flow)
       }
