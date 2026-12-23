@@ -9,8 +9,10 @@ services (postgres · authentik · otel-collector · odoo · nats · n8n) — it
 - **Route** → `https://iam.kanmegne.com` via a **file-provider** entry in shared-infra
   (`traefik/dynamic.prod/ktayl-iam.yml`). (Traefik v3.5 can't negotiate the hardened box daemon's Docker
   provider, so label self-registration isn't usable; the deploy pipeline stays decoupled regardless.)
-- **Deploy** → `.github/workflows/deploy.yml` SSHes the box: copy compose → `pull` → `up -d` → **health gate**.
-  Auto-deploys on merge to `main` (after CI passes), and also on a published Release or manual dispatch.
+- **Deploy** → `.github/workflows/deploy.yml` reaches the box **through Cloudflare Access SSH**
+  (`ssh.int.kanmegne.com`, service token — the box has NO public SSH, ADR 0004), copies the compose, then runs
+  `deploy/remote-deploy.sh` on the box: `pull` → `up -d` → **/api/health gate → auto-rollback**. Same proven
+  mechanism as retrieva's CD. Auto-deploys on merge to `main` (after CI passes), plus Release + manual dispatch.
 
 ## One-time prerequisites (on/for the box)
 
@@ -31,8 +33,14 @@ services (postgres · authentik · otel-collector · odoo · nats · n8n) — it
    (`shared-infra/terraform/cloudflare-tunnel.tf`) → `traefik:80`.
 7. **Secrets** — copy `deploy/.env.prod.example` → `~/ktayl-iam/.env.prod` on the box and fill it
    (manage with sops). `HR_LIFECYCLE_SIGNING_KEY` **must match** the HR producer's key.
-8. **GitHub repo secrets** for the deploy workflow: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`
-   (+ optional var `DEPLOY_PATH`, default `~/ktayl-iam`).
+8. **GitHub repo secrets** for the deploy workflow (the box is reached via Cloudflare Access SSH, no public
+   SSH). **Simplest: reuse retrieva's values — same box, same `deploy` user, same `ssh.int` Access app:**
+   - `CF_ACCESS_CLIENT_ID` + `CF_ACCESS_CLIENT_SECRET` — a Cloudflare Access **service token** (Zero Trust →
+     Access → Service Auth). The `ssh.int` Access app's `allow` policy must include it (already true for retrieva).
+   - `BOX_SSH_PRIVATE_KEY` — the `deploy` user's private key (OpenSSH, no passphrase), its public half in the
+     box's `~deploy/.ssh/authorized_keys` (already true for retrieva).
+   - Optional vars (defaults shown): `BOX_SSH_HOST` = `ssh.int.kanmegne.com`, `BOX_SSH_USER` = `deploy`.
+   - The box must hold `~/ktayl-iam/.env.prod` (step 7). The on-box roll logic lives in `deploy/remote-deploy.sh`.
 
 ## Deploy
 
