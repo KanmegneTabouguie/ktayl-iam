@@ -1,22 +1,28 @@
 name: Deploy (prod)
 
-# Independent deploy pipeline — owned by THIS repo (not shared-infra). It rolls the backend forward on
-# the Contabo box: copy the compose → docker compose pull → up -d → HEALTH GATE → auto-rollback on fail.
-# The box
-# holds the secrets (deploy/.env.prod) + runs the shared-infra stack (shared-infra-net + postgres/
-# authentik/otel/odoo/nats/n8n).
+# =============================================================================
+# CD — ktayl-iam backend → the Contabo box (shared-infra tenant).
 #
-# TRIGGERS (three ways in):
-#   1. workflow_run  — CONTINUOUS DEPLOYMENT: fires after the "CI" workflow SUCCEEDS on a push to main,
-#      and deploys that commit's image (CI builds :<sha> first, so this never races the build). This is
-#      the auto-deploy-on-merge path.
-#   2. release:published — deploy the released commit (kept for tagged, changelog'd releases).
-#   3. workflow_dispatch — manual deploy of an explicit tag.
+# The box has NO public SSH (ADR 0004: Cloudflare-only connectivity). So this reaches it
+# exactly how retrieva's proven pipeline does: through the Cloudflare Access SSH route
+# (ssh.int.kanmegne.com) using an Access SERVICE TOKEN, then SSHes the box to pull the
+# freshly-built ghcr image and roll the backend — with a /api/health gate + auto-rollback.
 #
-# Required repo secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key).
-# Optional vars: DEPLOY_PATH (default ~/ktayl-iam). The box must be able to pull the ghcr image
-# (package public, or a one-time `docker login ghcr.io` on the box).
-# NOTE: workflow_run triggers only once this file is on the default branch (main).
+# Division of labour: CI builds & pushes ghcr.io/kanmegnetabouguie/ktayl-iam-backend:<sha>;
+# this deploys it. The FRONTEND is NOT here — it auto-deploys to Vercel.
+#
+# TRIGGERS: workflow_run (after "CI" succeeds on a push to main = auto-deploy on merge),
+#           release:published, and manual workflow_dispatch.
+#
+# ─── Required repo SECRETS (reuse retrieva's values — same box, user, Access app) ───
+#   CF_ACCESS_CLIENT_ID      Cloudflare Access service-token Client-Id   (ssh.int app)
+#   CF_ACCESS_CLIENT_SECRET  Cloudflare Access service-token Client-Secret
+#   BOX_SSH_PRIVATE_KEY      Private key of the box `deploy` user (OpenSSH, no passphrase)
+# ─── Optional repo VARIABLES (sane defaults below) ───
+#   BOX_SSH_HOST (default ssh.int.kanmegne.com) · BOX_SSH_USER (default deploy)
+# The Access app gating ssh.int.* must include the service token in an `allow` policy
+# (already true for retrieva). The box must hold ~/ktayl-iam/.env.prod (it does — app is live).
+# =============================================================================
 
 on:
   workflow_run:
@@ -33,19 +39,24 @@ on:
         default: latest
 
 concurrency:
-  group: deploy-prod
+  group: ktayl-iam-prod-deploy      # serialise this repo's deploys
   cancel-in-progress: false
 
 jobs:
   deploy:
     name: Roll the backend forward on the box
     runs-on: ubuntu-latest
-    environment: production
     # For the CI-driven path, only deploy when CI actually PASSED on a push to main (not a PR run).
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
+    env:
+      BOX_SSH_HOST: ${{ vars.BOX_SSH_HOST || 'ssh.int.kanmegne.com' }}
+      BOX_SSH_USER: ${{ vars.BOX_SSH_USER || 'deploy' }}
+      # cloudflared reads the Access service token from these for `access ssh`.
+      TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
       - name: Resolve image tag + source ref
         id: tag
@@ -66,80 +77,38 @@ jobs:
         with:
           ref: ${{ steps.tag.outputs.ref }}
 
-      - name: Copy the compose to the box
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          source: deploy/docker-compose.prod.yml
-          target: ${{ vars.DEPLOY_PATH || '~/ktayl-iam' }}
-          strip_components: 1
+      - name: Install cloudflared
+        run: |
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
+          sudo chmod +x /usr/local/bin/cloudflared
+          cloudflared --version
 
-      - name: Pull + up -d + health gate + auto-rollback (compose, box .env.prod)
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          envs: DEPLOY_TAG
-          script: |
-            set -euo pipefail
-            cd "${{ vars.DEPLOY_PATH || '~/ktayl-iam' }}"
-            test -f .env.prod || { echo "❌ .env.prod missing on the box"; exit 1; }
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.BOX_SSH_PRIVATE_KEY }}" > ~/.ssh/box_deploy
+          chmod 600 ~/.ssh/box_deploy
 
-            # Capture the CURRENTLY-running image tag BEFORE we touch anything — the rollback target.
-            # (The compose always pins a :<sha> tag, so splitting on the last ':' yields that tag.)
-            PREV_IMAGE="$(docker inspect --format '{{.Config.Image}}' ktayl-iam-backend 2>/dev/null || true)"
-            PREV_TAG=""; [ -n "$PREV_IMAGE" ] && PREV_TAG="${PREV_IMAGE##*:}"
-            echo "ℹ current image: ${PREV_IMAGE:-<none>}  (rollback tag: ${PREV_TAG:-<none>})"
-
-            roll() {  # $1 = image tag to run
-              export KTAYL_IAM_BACKEND_TAG="$1"
-              docker compose -f docker-compose.prod.yml --env-file .env.prod pull
-              docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
-              docker compose -f docker-compose.prod.yml --env-file .env.prod ps
-            }
-
-            # /api/health (terminus) returns {"status":"ok"} + HTTP 200 only when the app is up AND the
-            # DB ping succeeds. Poll ~90s (boot + migrations). Returns 0 if healthy, 1 otherwise.
-            check_health() {
-              for i in $(seq 1 30); do
-                if out=$(docker exec ktayl-iam-backend wget -qO- http://localhost:3000/api/health 2>/dev/null) \
-                   && echo "$out" | grep -q '"status":"ok"'; then
-                  echo "✅ healthy after ~$(( i * 3 ))s: $out"; return 0
-                fi
-                sleep 3
-              done
-              return 1
-            }
-
-            echo "▶ deploying ktayl-iam-backend:${DEPLOY_TAG}"
-            roll "${DEPLOY_TAG}"
-
-            echo "⏳ waiting for /api/health to report ok…"
-            if check_health; then
-              echo "🎉 deploy ${DEPLOY_TAG} is healthy"
-              exit 0
-            fi
-
-            # --- health gate FAILED → diagnostics, then auto-rollback --------------------
-            echo "❌ health gate FAILED for ${DEPLOY_TAG}. Diagnostics:"
-            docker compose -f docker-compose.prod.yml --env-file .env.prod ps || true
-            docker logs ktayl-iam-backend --tail 100 || true
-
-            if [ -z "$PREV_TAG" ] || [ "$PREV_TAG" = "$DEPLOY_TAG" ]; then
-              echo "⚠ no distinct previous image to roll back to (prev='${PREV_TAG:-none}') — left as-is."
-              exit 1
-            fi
-
-            echo "↩ rolling back to the previous image tag: ${PREV_TAG}"
-            if roll "${PREV_TAG}" && check_health; then
-              echo "✅ rolled back to ${PREV_TAG} — prod restored. The ${DEPLOY_TAG} roll FAILED (see above)."
-            else
-              echo "🔥 ROLLBACK to ${PREV_TAG} is ALSO unhealthy — manual intervention needed."
-              docker logs ktayl-iam-backend --tail 100 || true
-            fi
-            exit 1   # the intended deploy failed → always red, even when rollback restored service
+      - name: Deploy (copy compose + pull + health gate + auto-rollback) over Cloudflare Access
         env:
           DEPLOY_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          SSH_OPTS=(
+            -o StrictHostKeyChecking=accept-new
+            -o ConnectTimeout=30
+            -o ProxyCommand="cloudflared access ssh --hostname %h"
+            -i ~/.ssh/box_deploy
+          )
+          TARGET="${BOX_SSH_USER}@${BOX_SSH_HOST}"
+          echo "▶ ${DEPLOY_TAG} → ${TARGET} (via Cloudflare Access)"
+          # ensure the app dir exists, ship the latest compose, then run the on-box deploy script
+          ssh "${SSH_OPTS[@]}" "$TARGET" 'mkdir -p ~/ktayl-iam'
+          scp "${SSH_OPTS[@]}" deploy/docker-compose.prod.yml "$TARGET:ktayl-iam/docker-compose.prod.yml"
+          # DEPLOY_TAG intentionally expands locally (safe git sha) → passed as the remote script's $1
+          # shellcheck disable=SC2029
+          ssh "${SSH_OPTS[@]}" "$TARGET" "bash -s -- '${DEPLOY_TAG}'" < deploy/remote-deploy.sh
+
+      - name: Summary
+        if: always()
+        run: echo "Deploy of ktayl-iam-backend:${{ steps.tag.outputs.tag }} → box finished (see job logs)" >> "$GITHUB_STEP_SUMMARY"
