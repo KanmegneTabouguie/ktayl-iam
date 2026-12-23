@@ -10,7 +10,8 @@ services (postgres · authentik · otel-collector · odoo · nats · n8n) — it
   (`traefik/dynamic.prod/ktayl-iam.yml`). (Traefik v3.5 can't negotiate the hardened box daemon's Docker
   provider, so label self-registration isn't usable; the deploy pipeline stays decoupled regardless.)
 - **Deploy** → `.github/workflows/deploy.yml` reaches the box **through Cloudflare Access SSH**
-  (`ssh.int.kanmegne.com`, service token — the box has NO public SSH, ADR 0004), copies the compose, then runs
+  (`retrieva-deploy.kanmegne.com` — the single-level CI SSH host whose edge TLS is covered by Universal SSL;
+  the 2-level `ssh.int.*` admin host has no edge cert — service token; box has NO public SSH, ADR 0004), copies the compose, then runs
   `deploy/remote-deploy.sh` on the box: `pull` → `up -d` → **/api/health gate → auto-rollback**. Same proven
   mechanism as retrieva's CD. Auto-deploys on merge to `main` (after CI passes), plus Release + manual dispatch.
 
@@ -39,7 +40,8 @@ services (postgres · authentik · otel-collector · odoo · nats · n8n) — it
      Access → Service Auth). The `ssh.int` Access app's `allow` policy must include it (already true for retrieva).
    - `BOX_SSH_PRIVATE_KEY` — the `deploy` user's private key (OpenSSH, no passphrase), its public half in the
      box's `~deploy/.ssh/authorized_keys` (already true for retrieva).
-   - Optional vars (defaults shown): `BOX_SSH_HOST` = `ssh.int.kanmegne.com`, `BOX_SSH_USER` = `deploy`.
+   - Optional vars (defaults shown): `BOX_SSH_HOST` = `retrieva-deploy.kanmegne.com` (single-level CI SSH host —
+     NOT the 2-level `ssh.int.*` admin host, which has no edge TLS cert), `BOX_SSH_USER` = `deploy`.
    - The box must hold `~/ktayl-iam/.env.prod` (step 7). The on-box roll logic lives in `deploy/remote-deploy.sh`.
 
 ## Deploy
