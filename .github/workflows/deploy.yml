@@ -5,7 +5,8 @@ name: Deploy (prod)
 #
 # The box has NO public SSH (ADR 0004: Cloudflare-only connectivity). So this reaches it
 # exactly how retrieva's proven pipeline does: through the Cloudflare Access SSH route
-# (ssh.int.kanmegne.com) using an Access SERVICE TOKEN, then SSHes the box to pull the
+# (retrieva-deploy.kanmegne.com — a SINGLE-level host so Universal SSL covers the edge TLS; the
+# 2-level ssh.int.* has no edge cert and fails the handshake) using an Access SERVICE TOKEN, then SSHes to pull the
 # freshly-built ghcr image and roll the backend — with a /api/health gate + auto-rollback.
 #
 # Division of labour: CI builds & pushes ghcr.io/kanmegnetabouguie/ktayl-iam-backend:<sha>;
@@ -19,7 +20,7 @@ name: Deploy (prod)
 #   CF_ACCESS_CLIENT_SECRET  Cloudflare Access service-token Client-Secret
 #   BOX_SSH_PRIVATE_KEY      Private key of the box `deploy` user (OpenSSH, no passphrase)
 # ─── Optional repo VARIABLES (sane defaults below) ───
-#   BOX_SSH_HOST (default ssh.int.kanmegne.com) · BOX_SSH_USER (default deploy)
+#   BOX_SSH_HOST (default retrieva-deploy.kanmegne.com) · BOX_SSH_USER (default deploy)
 # The Access app gating ssh.int.* must include the service token in an `allow` policy
 # (already true for retrieva). The box must hold ~/ktayl-iam/.env.prod (it does — app is live).
 # =============================================================================
@@ -52,7 +53,7 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
     env:
-      BOX_SSH_HOST: ${{ vars.BOX_SSH_HOST || 'ssh.int.kanmegne.com' }}
+      BOX_SSH_HOST: ${{ vars.BOX_SSH_HOST || 'retrieva-deploy.kanmegne.com' }}
       BOX_SSH_USER: ${{ vars.BOX_SSH_USER || 'deploy' }}
       # cloudflared reads the Access service token from these for `access ssh`.
       TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
