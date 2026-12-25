@@ -14,6 +14,10 @@ permissions:
   contents: read
 
 jobs:
+  # Golden-path DevSecOps backbone (identical across repos — gitleaks blocks, Trivy report-only).
+  security:
+    uses: KanmegneTabouguie/.github/.github/workflows/security-scan.yml@main
+
   backend:
     name: Backend — lint + build + test
     runs-on: ubuntu-latest
