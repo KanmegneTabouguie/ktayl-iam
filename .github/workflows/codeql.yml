@@ -1,0 +1,21 @@
+name: CodeQL
+
+# SAST via the golden-path reusable workflow (KanmegneTabouguie/.github). NestJS + frontend = TS.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "27 3 * * 1"   # weekly (Mon 03:27 UTC)
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  codeql:
+    uses: KanmegneTabouguie/.github/.github/workflows/codeql.yml@main
+    with:
+      language: javascript-typescript
