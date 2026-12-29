@@ -108,7 +108,7 @@ jobs:
       - name: Attest the SBOM to the image (keyless)
         run: cosign attest --yes --predicate sbom.spdx.json --type spdxjson ${IMAGE}@${{ steps.build.outputs.digest }}
       - name: Upload SBOM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom-ktayl-iam-backend
           path: sbom.spdx.json
