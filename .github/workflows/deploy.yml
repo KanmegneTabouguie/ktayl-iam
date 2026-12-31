@@ -47,6 +47,10 @@ jobs:
   deploy:
     name: Roll the backend forward on the box
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read         # pull the image to verify
+      attestations: read     # read the SLSA provenance attestation
     # For the CI-driven path, only deploy when CI actually PASSED on a push to main (not a PR run).
     if: >-
       github.event_name != 'workflow_run' ||
@@ -73,6 +77,24 @@ jobs:
               echo "tag=${{ github.event.inputs.tag || 'latest' }}" >> "$GITHUB_OUTPUT"
               echo "ref=${{ github.sha }}" >> "$GITHUB_OUTPUT" ;;
           esac
+
+      # --- verify-before-deploy: fail-closed if the image isn't signed by our CI (golden path) ---
+      - name: Install cosign
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac  # v3
+      - name: Verify image signature + SLSA provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          IMG="${IMAGE:-ghcr.io/kanmegnetabouguie/ktayl-iam-backend}:${{ steps.tag.outputs.tag }}"
+          echo "${GH_TOKEN}" | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "▶ verifying ${IMG} before deploy"
+          cosign verify \
+            --certificate-identity-regexp "^https://github.com/KanmegneTabouguie/" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "${IMG}" >/dev/null
+          gh attestation verify "oci://${IMG}" --owner KanmegneTabouguie
+          echo "✅ signature + SLSA provenance verified — proceeding to deploy"
 
       - uses: actions/checkout@v7
         with:
