@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.22](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.21...ktayl-iam-v0.1.22) (2026-12-31)
+
+
+### Features
+
+* **supply-chain:** SLSA build provenance + verify-before-deploy ([#212](https://github.com/KanmegneTabouguie/ktayl-iam/issues/212)) ([1ba1558](https://github.com/KanmegneTabouguie/ktayl-iam/commit/1ba1558f33546cc5be36c2032baf62499b1a3027))
+
 ## [0.1.21](https://github.com/KanmegneTabouguie/ktayl-iam/compare/ktayl-iam-v0.1.20...ktayl-iam-v0.1.21) (2026-12-29)
 
 
