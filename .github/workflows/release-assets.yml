@@ -1,0 +1,25 @@
+name: Release assets
+
+# On each published release (release-please), dual-tag the backend image with the SemVer and attach
+# an SBOM to the Release — via the golden-path reusables. The :<sha> image is built by CI on the
+# release commit; if this races CI and the image isn't ready yet, re-run this workflow.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write      # release-sbom uploads the SBOM asset
+  packages: write      # image-semver-tag pushes the SemVer tags
+
+jobs:
+  semver-tag:
+    uses: KanmegneTabouguie/.github/.github/workflows/image-semver-tag.yml@main
+    with:
+      image: ghcr.io/kanmegnetabouguie/ktayl-iam-backend
+      version: ${{ github.event.release.tag_name }}
+      source-tag: ${{ github.sha }}
+
+  release-sbom:
+    uses: KanmegneTabouguie/.github/.github/workflows/release-sbom.yml@main
+    with:
+      image: ghcr.io/kanmegnetabouguie/ktayl-iam-backend:${{ github.sha }}
